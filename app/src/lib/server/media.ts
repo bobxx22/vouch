@@ -10,6 +10,7 @@ import {
   createUploadTarget,
   publicUrl,
   readLocalFile,
+  UPLOAD_TYPES,
   type UploadTarget,
   type Visibility,
 } from "./storage";
@@ -19,16 +20,6 @@ const MB = 1024 * 1024;
 const UPLOADS_PER_DAY = 120;
 const BYTES_PER_DAY = 400 * MB;
 
-/** Accepted upload types with their size limits and file extensions. */
-const TYPES: Record<string, { ext: string; maxBytes: number }> = {
-  "image/jpeg": { ext: "jpg", maxBytes: 8 * MB },
-  "image/png": { ext: "png", maxBytes: 8 * MB },
-  "image/webp": { ext: "webp", maxBytes: 8 * MB },
-  "image/gif": { ext: "gif", maxBytes: 8 * MB },
-  "video/mp4": { ext: "mp4", maxBytes: 40 * MB },
-  "video/webm": { ext: "webm", maxBytes: 40 * MB },
-  "application/pdf": { ext: "pdf", maxBytes: 10 * MB },
-};
 
 export type NewUpload = {
   key: string;
@@ -44,7 +35,7 @@ export async function startUpload(
   sizeBytes: number,
   visibility: Visibility,
 ): Promise<NewUpload> {
-  const type = TYPES[contentType];
+  const type = Object.hasOwn(UPLOAD_TYPES, contentType) ? UPLOAD_TYPES[contentType] : undefined;
   if (!type) fail(400, "This file type is not supported.");
   if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) fail(400, "Empty file.");
   if (sizeBytes > type.maxBytes) {

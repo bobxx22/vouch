@@ -30,6 +30,17 @@ const BUCKETS: Record<Visibility, string> = {
   private: "vouch-private",
 };
 
+/** Accepted upload types with their size limits and file extensions. */
+export const UPLOAD_TYPES: Record<string, { ext: string; maxBytes: number }> = {
+  "image/jpeg": { ext: "jpg", maxBytes: 8 * 1024 * 1024 },
+  "image/png": { ext: "png", maxBytes: 8 * 1024 * 1024 },
+  "image/webp": { ext: "webp", maxBytes: 8 * 1024 * 1024 },
+  "image/gif": { ext: "gif", maxBytes: 8 * 1024 * 1024 },
+  "video/mp4": { ext: "mp4", maxBytes: 40 * 1024 * 1024 },
+  "video/webm": { ext: "webm", maxBytes: 40 * 1024 * 1024 },
+  "application/pdf": { ext: "pdf", maxBytes: 10 * 1024 * 1024 },
+};
+
 const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9/_.-]{0,200}$/;
 
 export function isValidKey(key: string): boolean {
@@ -56,8 +67,12 @@ function supabase(): SupabaseClient | undefined {
 async function ensureBuckets(client: SupabaseClient): Promise<void> {
   globalForStorage.__vouchBuckets ??= (async () => {
     for (const visibility of ["public", "private"] as const) {
+      // The bucket enforces what the upload route promises: a signed upload link cannot be
+      // used for a bigger file or another type than the ones the app accepts.
       const { error } = await client.storage.createBucket(BUCKETS[visibility], {
         public: visibility === "public",
+        fileSizeLimit: Math.max(...Object.values(UPLOAD_TYPES).map((type) => type.maxBytes)),
+        allowedMimeTypes: Object.keys(UPLOAD_TYPES),
       });
       if (error && !/already exists/i.test(error.message)) throw error;
     }
