@@ -1,4 +1,4 @@
-use anchor_lang::prelude::*;
+use anchor_lang::{prelude::*, solana_program::bpf_loader_upgradeable};
 use anchor_spl::token::Mint;
 
 use crate::{constants::*, error::VouchError, state::GlobalConfig};
@@ -24,16 +24,31 @@ pub struct AdminInitializeConfig<'info> {
     pub config: Account<'info, GlobalConfig>,
     /// The token every post is denominated in.
     pub mint: Account<'info, Mint>,
-    /// Only the upgrade authority may create the config, so nobody can front-run the deployer.
+    /// CHECK: this program's ProgramData account (PDA of the upgradeable loader, owned by it).
+    /// The handler reads the upgrade authority from it: only that key may create the config,
+    /// so nobody can front-run the deployer.
     #[account(
-        constraint = program.programdata_address()? == Some(program_data.key()) @ VouchError::NotUpgradeAuthority
+        seeds = [crate::ID.as_ref()],
+        bump,
+        seeds::program = bpf_loader_upgradeable::ID,
+        owner = bpf_loader_upgradeable::ID @ VouchError::NotUpgradeAuthority
     )]
-    pub program: Program<'info, crate::program::Vouch>,
-    #[account(
-        constraint = program_data.upgrade_authority_address == Some(admin.key()) @ VouchError::NotUpgradeAuthority
-    )]
-    pub program_data: Account<'info, ProgramData>,
+    pub program_data: UncheckedAccount<'info>,
     pub system_program: Program<'info, System>,
+}
+
+/// Reads the upgrade authority out of a ProgramData account.
+///
+/// Layout: `u32` variant (3 = ProgramData), `u64` slot, `Option<Pubkey>` authority.
+/// Parsed by hand to keep a generic deserializer out of the binary.
+fn upgrade_authority(program_data: &[u8]) -> Option<Pubkey> {
+    const VARIANT_PROGRAM_DATA: [u8; 4] = [3, 0, 0, 0];
+    if program_data.len() < 45 || program_data[..4] != VARIANT_PROGRAM_DATA || program_data[12] != 1 {
+        return None;
+    }
+    let mut key = [0u8; 32];
+    key.copy_from_slice(&program_data[13..45]);
+    Some(Pubkey::new_from_array(key))
 }
 
 pub fn handle_admin_initialize_config(
@@ -41,6 +56,13 @@ pub fn handle_admin_initialize_config(
     args: InitializeConfigArgs,
 ) -> Result<()> {
     require!(args.faucet_cooldown_secs >= 0, VouchError::FaucetCooldown);
+    {
+        let program_data = ctx.accounts.program_data.try_borrow_data()?;
+        require!(
+            upgrade_authority(&program_data) == Some(ctx.accounts.admin.key()),
+            VouchError::NotUpgradeAuthority
+        );
+    }
 
     let config = &mut ctx.accounts.config;
     config.admin = ctx.accounts.admin.key();

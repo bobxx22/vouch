@@ -4590,6 +4590,7 @@ dependencies = [
  "anchor-spl",
  "ephemeral-vrf-sdk",
  "litesvm",
+ "solana-account",
  "solana-keypair",
  "solana-message 4.3.0",
  "solana-sha256-hasher",

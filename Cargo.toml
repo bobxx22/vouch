@@ -12,6 +12,8 @@ rust-version = "1.89.0"
 overflow-checks = true
 lto = "fat"
 codegen-units = 1
+# Optimize for size: program rent is paid per byte, compute is not the bottleneck here.
+opt-level = "z"
 [profile.release.build-override]
 opt-level = 3
 incremental = false

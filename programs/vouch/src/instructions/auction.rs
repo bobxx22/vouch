@@ -2,8 +2,8 @@
 
 use anchor_lang::{prelude::*, Discriminator};
 use ephemeral_vrf_sdk::{
-    anchor::{vrf, vrf_callback},
-    consts::{program_identity_pubkey, DEFAULT_QUEUE},
+    anchor::vrf,
+    consts::{program_identity_pubkey, scoped_vrf_identity_const, DEFAULT_QUEUE},
     instructions::{create_request_randomness_ix_const, RequestRandomnessParams},
     types::SerializableAccountMeta,
 };
@@ -21,6 +21,11 @@ use crate::{
 /// PDA `["identity"]` of this program. It signs randomness requests, which is how the VRF
 /// program knows a request really comes from here.
 const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
+
+/// PDA `["identity", this program]` of the VRF program. The oracle's fulfilment makes the VRF
+/// program sign the callback with it, after verifying the randomness proof on-chain.
+/// Derived at compile time: deriving it per call would cost far more compute than the callback.
+const VRF_IDENTITY: Pubkey = Pubkey::new_from_array(scoped_vrf_identity_const(&crate::ID).0);
 
 const SLOT_HASHES_ID: Pubkey = pubkey!("SysvarS1otHashes111111111111111111111111111");
 
@@ -159,11 +164,12 @@ pub fn handle_creator_spin_wheel(ctx: Context<CreatorSpinWheel>) -> Result<()> {
 // Spin: oracle callback
 // ---------------------------------------------------------------------------
 
-/// `#[vrf_callback]` adds `vrf_program_identity`: a signer that only the VRF program can
-/// produce, and only after it verified the oracle's proof on-chain.
-#[vrf_callback]
 #[derive(Accounts)]
 pub struct VrfSettleAuction<'info> {
+    /// A signer only the VRF program can produce, and only after it verified the oracle's
+    /// proof on-chain. This is the whole access control of the callback.
+    #[account(address = VRF_IDENTITY)]
+    pub vrf_program_identity: Signer<'info>,
     #[account(mut)]
     pub post: Box<Account<'info, Post>>,
     #[account(
