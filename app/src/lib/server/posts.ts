@@ -28,8 +28,6 @@ const KIND_FILTER: Record<PostKindName, PostKind> = {
   auction: PostKind.Auction,
 };
 
-const OPEN_STATUSES = new Set(["active", "delivering", "inReview", "disputed", "spinning"]);
-
 function fundedRatio(post: PostDto): number {
   const goal = Number(post.goalAmount);
   return goal > 0 ? Number(post.raisedAmount) / goal : 0;
@@ -70,7 +68,10 @@ export async function getFeed(options: FeedOptions = {}): Promise<PostDto[]> {
   );
 
   if (!options.includeClosed) {
-    feed = feed.filter((post) => OPEN_STATUSES.has(post.status));
+    // The deck is for posts that can be backed right now. Posts that are funded and in
+    // progress (delivering, in review, waiting for the wheel) stay on the creator's profile,
+    // where "Support" would not be a dead end.
+    feed = feed.filter((post) => post.status === "active" && post.deadlineTs > now);
   }
 
   switch (options.sort ?? "new") {
