@@ -1,0 +1,312 @@
+# Architecture
+
+How Vouch works, in plain language: what lives on-chain, what does not, where the money sits at every
+moment, how the wheel is fair, and how supporter-only stories are gated.
+
+- [The split](#the-split)
+- [Accounts](#accounts)
+- [Instructions](#instructions)
+- [Money flows](#money-flows)
+- [The wheel and the VRF](#the-wheel-and-the-vrf)
+- [Supporter-only stories](#supporter-only-stories)
+- [Sign-in, content and proofs](#sign-in-content-and-proofs)
+- [Blinks](#blinks)
+- [Security notes](#security-notes)
+- [Known limits](#known-limits)
+
+## The split
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI[Next.js app<br/>wallet signs every payment]
+  end
+  subgraph Server["Next.js server (route handlers)"]
+    API[API: sessions, content,<br/>stories, Blinks, RPC proxy]
+  end
+  subgraph Solana["Solana devnet"]
+    P[Vouch program]
+    V[(Escrow vaults<br/>one per post)]
+    VRF[MagicBlock VRF program<br/>+ oracle]
+  end
+  DB[(Postgres<br/>text, follows, stories)]
+  ST[(File storage<br/>public + private)]
+
+  UI -- transactions --> P
+  UI -- JSON --> API
+  API -- reads accounts --> P
+  API --> DB
+  API --> ST
+  P -- token CPI --> V
+  P -- request randomness --> VRF
+  VRF -- verified callback --> P
+```
+
+**On-chain (the source of truth):** who owns which username, every post and its state, every dollar in
+escrow, who contributed how much, lifetime support per (creator, supporter), the creator's bond, the proof
+hash, votes, disputes, the VRF output and the auction result, reputation counters.
+
+**Off-chain (convenience, never money):** descriptions and pictures, bios, follows, likes, comments,
+stories, the proof file itself. The database can be wiped and nobody loses a cent; the feed is rebuilt from
+program accounts.
+
+The server holds no user keys and never moves user funds. It signs only one kind of transaction with its own
+key: the devnet faucet.
+
+## Accounts
+
+All program accounts are PDAs of the Vouch program. Amounts are in base units of the configured mint (USDC
+has 6 decimals).
+
+| Account | Seeds | What it holds |
+|---|---|---|
+| `GlobalConfig` | `["config"]` | admin, arbiter, the accepted mint, pause flag, faucet settings. On devnet it is also the mint authority of the test token. |
+| `Profile` | `["profile", wallet]` | username, number of posts, reputation counters: total received, tips, asks funded, promises kept and broken, auctions held. |
+| `UsernameRecord` | `["username", name]` | owner of the name. The account existing is what makes a username unique. |
+| `Post` | `["post", creator, post_id]` | kind (ask, promise, auction), status, goal, raised / claimed / refunded amounts, deadline, hash of the off-chain content, and for promises: bond, delivery deadline, proof hash, review window, approvals, dispute. |
+| Vault | `["vault", post]` | an SPL token account owned by the post PDA. **This is the escrow**: only the program can move tokens out, and only along the rules below. |
+| `Auction` | `["auction", post]` | mode, options with amounts and backer counts, and after settlement the 32-byte VRF output, the winner and the elimination order. |
+| `Contribution` | `["contribution", post, supporter]` | how much this supporter has in this post, and whether they approved the proof. Closed on refund. |
+| `SupporterStats` | `["supporter", creator, supporter]` | lifetime support from one wallet to one creator. Contributions and tips add to it, refunds subtract. Stories are gated on this number. |
+| `FaucetReceipt` | `["faucet", wallet]` | last claim time, for the devnet faucet cooldown. |
+
+`post_id` is the creator's running post counter, so post addresses can be derived without an index.
+
+## Instructions
+
+Names start with who may call them.
+
+| Instruction | Who | What it does |
+|---|---|---|
+| `admin_initialize_config` | program upgrade authority | one-time setup: admin, arbiter, mint |
+| `admin_update_config` | admin | change arbiter, pause, faucet settings |
+| `public_claim_faucet` | anyone | mint test tokens to a wallet (devnet), with a per-wallet cooldown |
+| `user_create_profile` | any wallet | create the profile and reserve the username |
+| `creator_create_ask` / `_promise` / `_auction` | profile owner | create a post and its vault; a promise also moves the bond into the vault |
+| `creator_add_option` | creator | add an option to an open auction |
+| `supporter_contribute` | anyone but the creator | move tokens into the vault; for auctions, add weight to an option (or introduce a new one if the creator allows it) |
+| `supporter_tip_creator` | anyone but the creator | send tokens straight to the creator's wallet and count them as support |
+| `creator_claim` | creator | take what the post's state entitles them to |
+| `public_refund_supporter` | anyone, for a given supporter | return a contribution (and a share of a slashed bond) to that supporter |
+| `creator_cancel_post` | creator | cancel and open refunds |
+| `creator_submit_proof` | creator | record the SHA-256 of the proof, open the review window |
+| `supporter_approve_proof` | supporter of the post | vote that the promise was kept, weighted by contribution |
+| `supporter_dispute_proof` | supporter of the post | freeze the payout for the arbiter |
+| `arbiter_resolve_dispute` | arbiter | rule for the creator or for the supporters |
+| `creator_spin_wheel` | creator | freeze the auction and request randomness from the VRF |
+| `vrf_settle_auction` | the VRF program only | receive verified randomness and compute the result |
+| `creator_settle_auction` | creator | finish an auction that needs no randomness |
+| `public_sync_post` | anyone | write a due time-based transition to the account |
+
+### Time without a keeper
+
+Posts change state with time: a deadline passes, a review window ends. There is no bot. Every instruction
+starts by calling `Post::sync(now)`, which applies all transitions that are already due, and then acts on the
+result. The web app applies the same function to what it reads, so the screen shows the state the program
+would act on. Every non-final state has a time-out that ends in either a payout or refunds, so escrowed
+money cannot get stuck, whoever disappears.
+
+## Money flows
+
+Tokens only ever move between a user's token account and the post's vault, in these instructions:
+`supporter_contribute` (in), `creator_create_promise` (bond in), `creator_claim` (out to the creator),
+`public_refund_supporter` (out to the supporter). Tips never touch a vault.
+
+### Ask
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active
+  Active --> Succeeded: deadline, keep-what-you-raise
+  Active --> Succeeded: deadline, goal reached
+  Active --> Failed: deadline, all-or-nothing, goal missed
+  Active --> Cancelled: creator cancels (nothing claimed yet)
+  Active --> Paid: all-or-nothing, goal reached, creator claims
+  Succeeded --> Paid: creator claims
+  Failed --> [*]: supporters refund themselves
+  Cancelled --> [*]: supporters refund themselves
+```
+
+- **Keep what you raise:** the creator may claim whatever is in the vault at any time. No refunds, and the
+  app says so before every contribution.
+- **All or nothing:** nothing can be claimed until the goal is reached. If the deadline passes below the
+  goal, each supporter takes their own money back.
+
+### Promise
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active: creator locks a bond
+  Active --> Delivering: deadline, goal reached
+  Active --> Failed: deadline, goal missed (bond returns)
+  Active --> Cancelled: creator cancels before the goal (bond returns)
+  Delivering --> InReview: creator submits proof hash
+  Delivering --> Failed: delivery deadline missed (bond slashed)
+  Active --> InReview: funded early, creator submits proof
+  InReview --> Succeeded: approved
+  InReview --> Disputed: any supporter disputes
+  Disputed --> Succeeded: arbiter rules for the creator
+  Disputed --> Failed: arbiter rules for supporters (bond slashed)
+  Disputed --> Failed: no ruling in 14 days (no slash)
+  Succeeded --> Paid: creator claims escrow + bond
+  Failed --> [*]: supporters refund (+ bond share if slashed)
+```
+
+- The **bond** (at least 10% of the goal) is the creator's own money, locked in the same vault.
+- The proof file lives off-chain; its **SHA-256 is written on-chain**, and the post page lets anyone hash the
+  file in the browser and compare.
+- **Approval rule:** everyone approved → paid at once. A majority by contributed amount approved → paid after
+  half of the review window (so a creator cannot fund their own majority and cash out instantly). Nobody
+  objected by the end of the window → approved by silence.
+- **Dispute:** one supporter is enough to freeze the payout. The arbiter (a wallet in the config) rules. If the
+  creator loses, supporters get everything back plus the bond, split pro rata. An arbiter who never rules
+  cannot lock funds: after 14 days the promise unwinds without a slash.
+- Giving up after the goal is reached, or missing the delivery deadline, slashes the bond the same way.
+
+### Auction
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active
+  Active --> Spinning: creator requests the wheel
+  Spinning --> Succeeded: VRF callback computes the result
+  Active --> Succeeded: creator settles (top-wins, or one backed option)
+  Active --> Cancelled: creator cancels before the wheel
+  Active --> Failed: abandoned for 7 days after the deadline
+  Spinning --> Failed: no result for 7 days
+  Succeeded --> Paid: creator claims the pot
+  Cancelled --> [*]: backers refund themselves
+  Failed --> [*]: backers refund themselves
+```
+
+An auction is a **paid vote, not a bet**. Backers add weight to an option; all of the money goes to the
+creator. There is no instruction that pays a backer anything that depends on the random result: the only way
+tokens return to a backer is a refund of exactly what they put in, when the auction is cancelled or abandoned.
+
+## The wheel and the VRF
+
+Three ways an auction ends:
+
+| Mode | Rule |
+|---|---|
+| Elimination wheel | Rounds. Each round one option is knocked out; the chance to be knocked out is **inversely** proportional to the option's amount (weight `2^60 / amount`). The last one standing wins. |
+| Single spin | One draw; the chance to win is proportional to the option's amount. |
+| Top option wins | No randomness: the largest amount wins, ties go to the earlier option. |
+
+**Where the randomness comes from.** `creator_spin_wheel` makes a CPI to the MagicBlock VRF program and
+freezes the auction (`Spinning`): from this moment no contribution, option or cancellation is accepted. An
+oracle produces a verifiable random value; the VRF program checks the proof **on-chain** and then calls our
+`vrf_settle_auction` with the 32 random bytes. That callback only accepts one signer: a PDA that only the VRF
+program can sign with, derived for our program. So the result cannot be supplied by the creator, by us, or by
+anyone who is not the VRF program after a verified proof. If the oracle does not answer, the creator can
+request again after 150 seconds.
+
+**How the bytes become a result.** Entirely inside the program:
+
+```
+draw(n)   = low 128 bits of sha256(randomness || n)   // n = round number
+target    = draw(n) mod total_weight_of_remaining_options
+picked    = the option whose cumulative weight interval contains target
+```
+
+The program stores the randomness, the winner and the elimination order in the `Auction` account.
+
+**What the browser does.** It never picks anything. It reads the stored randomness and amounts, runs the same
+function (ported to TypeScript and checked against test vectors printed by the Rust code), and animates the
+wheel so that the pointer lands exactly on `target / total_weight` of each round. If its own result ever
+differed from the stored winner, the page would say so instead of showing "verified". Anyone can repeat the
+check from the account data alone.
+
+## Supporter-only stories
+
+A creator can post a story for everyone, for followers, for backers of one post, or for supporters whose
+**lifetime support reaches a threshold** ("$5+").
+
+```mermaid
+sequenceDiagram
+  participant V as Viewer's browser
+  participant S as Server
+  participant C as Chain
+  participant F as Private storage
+  V->>S: list stories of creator (session cookie)
+  S->>C: read SupporterStats(creator, viewer)
+  C-->>S: total = $2
+  S-->>V: story is locked: blurred preview only, no media link
+  V->>C: tip $3 (wallet signs)
+  V->>S: list stories again
+  S->>C: read SupporterStats(creator, viewer)
+  C-->>S: total = $5
+  S->>F: create signed link (5 minutes)
+  S-->>V: story unlocked + link
+```
+
+- The number checked is `SupporterStats.total_amount`, written only by the program in `supporter_contribute`
+  and `supporter_tip_creator` (and reduced by refunds). The server reads it fresh for every request; nothing
+  the browser says can raise it.
+- Story media is always uploaded to **private** storage, whatever the audience. A viewer without access
+  receives a ~1 KB blurred thumbnail that the creator's browser produced, and no link at all.
+- The server knows who the viewer is from the sign-in session. Switching the connected wallet ends the old
+  session immediately.
+
+## Sign-in, content and proofs
+
+- **Sign-in:** the server issues a nonce, the wallet signs a readable message ("Sign in to Vouch… it is free
+  and sends no transaction"), the server rebuilds the exact message and verifies the ed25519 signature, then
+  sets an HTTP-only session cookie. No passwords, no email.
+- **Post content:** the description and media list are hashed (`sha256` of a canonical JSON). The creator's
+  transaction commits to that hash, and the server files the content under it. Content can therefore not be
+  attached to a post whose creator did not sign for it, or changed afterwards.
+- **Proofs** work the same way: the file's hash goes on-chain, the file goes to storage.
+- **RPC key:** the browser talks to `/api/rpc`, a proxy with a method allow-list, so the keyed RPC endpoint is
+  never in the client bundle.
+
+## Blinks
+
+Every post and every profile is also a [Solana Action](https://solana.com/developers/guides/advanced/actions):
+
+- `GET /api/actions/contribute/<post>` and `GET /api/actions/tip/<username>` describe the action (title,
+  picture, buttons, the escrow rule in one sentence).
+- `POST` with `{ "account": "<wallet>" }` returns an **unsigned** transaction built by the same instruction
+  builders the app uses. The wallet that pressed the button signs it; the server signs nothing.
+- `/actions.json` maps `/p/*` and `/u/*` pages to their actions, so a pasted link can be unfurled into buttons.
+
+## Security notes
+
+Program:
+
+- Every account is checked by seeds and canonical bump; ownership and types by Anchor; `has_one` for the
+  creator; the callback by the VRF identity signer; the mint by address against the config.
+- All arithmetic is checked; the release profile keeps overflow checks on.
+- Double spending is prevented structurally: a refund closes the `Contribution` account, a claim moves a
+  running `claimed_amount`, the bond has `bond_returned` / `bond_slashed` flags.
+- Refunds are permissionless but can only pay the supporter's own token account, and the rent of the closed
+  account returns to the supporter.
+- A creator cannot back their own post or tip themselves, so support totals cannot be self-inflated.
+- Only classic SPL Token mints are accepted (what USDC uses), which keeps Token-2022 extensions (transfer
+  fees, hooks, permanent delegates) out of the escrow.
+- 58 tests (unit tests of the wheel math and state machine, plus integration tests in LiteSVM that run the
+  compiled program together with the real SPL Token and VRF programs).
+
+Web:
+
+- Session cookies are HTTP-only and `SameSite=Lax`; state-changing routes also check the `Origin` header.
+- Uploads are declared first (type and size allow-list), bound to the uploader's wallet, and private files are
+  only served through short-lived signed links.
+- The database has row level security enabled with no policies, so a leaked public key of the database
+  project cannot read or write anything; all access goes through the server after a wallet session check.
+- Blink endpoints are open by design (the Actions spec requires CORS `*`); they never touch a session and only
+  return unsigned transactions.
+
+## Known limits
+
+- **Devnet only.** The token is a test mint with a faucet. The program takes the mint from its config, so
+  pointing it at real USDC is configuration, but a mainnet launch needs an audit first.
+- **One arbiter.** Disputes are decided by a single configured wallet. It cannot take funds (only choose
+  between "pay the creator" and "refund supporters"), but it is a trusted role. The roadmap replaces it with a
+  panel.
+- **Proof quality is a human judgment.** The chain proves which file was submitted and who approved it, not
+  that the marathon was actually run.
+- **Off-chain content is hosted by the app.** Hashes make tampering detectable; they do not make the content
+  permanent.
+- **The demo wallet** built into the app is for trying things out with test tokens. Its keys live in the
+  browser's storage.

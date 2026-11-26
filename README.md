@@ -1,12 +1,224 @@
 # Vouch
 
-**Support people, not promises.** A social app on Solana for asks, bonded promises, streamer wheel auctions and
-supporter-only stories — every dollar sits in escrow, every promise and every spin is verifiable on-chain.
+**Support people, not promises.** Asks, bonded promises, streamer wheel auctions and supporter-only stories on
+Solana. Every dollar sits in escrow, every promise has a bond behind it, and every spin of the wheel can be
+re-computed by anyone from on-chain data.
 
-> Work in progress for the Dev3pack Global Hackathon (27–29 Nov 2026). The full README (architecture, how to run,
-> what was built before vs. during the hackathon) lands with the first deployable version.
-> See [PROGRESS.md](PROGRESS.md) for the current state.
+[![CI](https://github.com/bobxx22/vouch/actions/workflows/ci.yml/badge.svg)](https://github.com/bobxx22/vouch/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-14F195.svg)](LICENSE)
+
+| | |
+|---|---|
+| Live app | _added at submission_ |
+| Demo video | _added at submission_ |
+| Program (devnet) | [`BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk`](https://explorer.solana.com/address/BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk?cluster=devnet) |
+| Test USDC mint (devnet) | [`75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc`](https://explorer.solana.com/address/75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc?cluster=devnet) |
+| How it works | [docs/architecture.md](docs/architecture.md) |
+
+Built for the Dev3pack Global Hackathon (27–29 November 2026).
+
+## The problem
+
+People already pay each other's bills, fund strangers' promises and vote with money on what a streamer does
+next. It happens in fiat apps and donation widgets, where:
+
+- an "I'll do X if we raise $500" is just a sentence. Nothing happens to the money if X never happens;
+- a "wheel of fortune" on stream is a browser animation the streamer controls;
+- "supporters only" content is whatever a platform's database says it is.
+
+Everything rests on trust in the person asking and in the platform in the middle.
+
+## What Vouch does about it
+
+| You see | What backs it on Solana |
+|---|---|
+| **Ask**: "$1,000 for my dog's surgery" | Money goes into a per-post escrow account. All-or-nothing asks refund themselves: if the goal is missed, each supporter takes their money back, no approval needed. |
+| **Promise**: "I run a marathon if we raise $500" | The creator locks a **bond**. Funds stay in escrow until a proof is submitted (its SHA-256 goes on-chain) and supporters accept it. A broken promise refunds everyone and splits the bond between them. |
+| **Wheel auction**: "Which game do I finish next?" | A paid vote. The result comes from a **verifiable random function**; the program computes the winner on-chain and the page replays exactly that result, round by round. Backers win nothing: it is a vote, not a bet. |
+| **Supporter-only stories**: "Supporters $5+" | The program keeps a running total of what each wallet gave each creator. The server reads that number from the chain before it hands out a link. |
+| **Blinks** | Every post and profile is a Solana Action: people can back or tip from wherever the link is posted. |
+| **Reputation** | Promises kept and broken, amounts received: counters in the creator's on-chain profile, written only by the program. |
+
+## Try it in a minute
+
+1. Open the app and press **Connect wallet → Demo wallet**. It gives you three throw-away devnet accounts
+   in your browser, so you can play creator and supporter without installing anything. (Wallet Standard
+   wallets such as Phantom, Solflare and Backpack, and Mobile Wallet Adapter wallets on Android, connect
+   the same way: switch them to devnet first.)
+2. Open **Faucet** and press **Get test funds**: 1,000 test USDC and a little SOL arrive, you sign nothing.
+3. Swipe the feed: left skips, right opens the contribution sheet. Or open a post and back it.
+4. Tap a story ring with a lock. Tip the creator the missing amount and watch the story open.
+5. Create an auction with a 3-minute deadline, switch to another demo account, back two options, switch
+   back, spin the wheel, then open **Show every draw** and the oracle's transaction.
+
+## How the important parts work
+
+A longer, plain-language version with diagrams is in [docs/architecture.md](docs/architecture.md).
+
+```mermaid
+flowchart LR
+  UI[Next.js app] -- signed transactions --> P[Vouch program]
+  UI -- JSON --> API[Next.js route handlers]
+  API -- reads accounts --> P
+  API --> DB[(Postgres:<br/>text, follows, stories)]
+  API --> ST[(Storage:<br/>public + private files)]
+  P --> V[(Escrow vault per post)]
+  P -- CPI: request randomness --> VRF[MagicBlock VRF]
+  VRF -- verified callback --> P
+```
+
+**Escrow.** Each post owns a token account at a program-derived address. Tokens enter it in
+`supporter_contribute` and leave it only in `creator_claim` or `public_refund_supporter`, each guarded by the
+post's state. There is no admin withdrawal.
+
+**No keeper.** State changes that depend on time (deadline passed, review window over) are applied lazily at
+the start of every instruction. Every non-final state has a time-out that ends in a payout or in refunds, so
+money cannot be stranded by someone going silent, including the arbiter.
+
+**Bond and review.** A promise needs a bond of at least 10% of its goal. After the proof: unanimous approval
+pays at once; a majority by amount pays after half of the review window; silence approves at the end; a
+single dispute freezes the payout for the arbiter. Losing a dispute, giving up after being funded, or missing
+the delivery deadline slashes the bond to the supporters, pro rata.
+
+**The wheel.** `creator_spin_wheel` freezes the auction and makes a CPI to the VRF program. The oracle's
+proof is verified on-chain by the VRF program, which then calls back into Vouch; the callback accepts only a
+signer that the VRF program alone can produce. Vouch derives every round as `sha256(randomness || round)`,
+stores the randomness, the knock-out order and the winner. The browser runs the same function (a TypeScript
+port checked against vectors printed by the Rust code) and animates the wheel to the exact landing angle of
+each round. The frontend never generates an outcome.
+
+**Not gambling.** All auction money goes to the creator. No instruction pays a backer anything that depends
+on the random result; the only path back to a backer is a refund of their own contribution when an auction is
+cancelled or abandoned.
+
+**Story gating.** Stories are stored privately. For a supporters-only story the server reads
+`SupporterStats(creator, viewer)` from the chain on every request and compares it with the story's threshold;
+only then does it issue a five-minute signed link. Everyone else gets a ~1 KB blurred preview and a "Tip $X to
+unlock" button that sends a real on-chain tip.
+
+## What is used from Solana
+
+- **Anchor 1.2 program** (Rust): 21 instructions, PDA escrow vaults, an explicit status machine, on-chain
+  reputation and supporter totals. 58 tests, most of them running the compiled program in LiteSVM next to the
+  real SPL Token and VRF programs.
+- **Verifiable randomness** through a CPI to MagicBlock VRF with a program-signed request and an
+  identity-checked callback.
+- **Solana Actions / Blinks** for every post and profile, built from the same instruction builders as the app.
+- **@solana/kit 8** plugin clients, **Wallet Standard** wallets, **Mobile Wallet Adapter** registration for
+  Android / Seeker, installable as a PWA.
+- **Codama**-generated TypeScript client from the IDL (CI fails if it drifts).
+- **Sign-In With Solana** sessions; an RPC proxy so the keyed endpoint never ships to the browser.
+- Explorer links on every money action; the escrow vault of every post is one tap away.
+
+## Repository
+
+```
+programs/vouch/      Anchor program
+  src/instructions/    one file per area: create, contribute, settle, promise, auction, tip, ...
+  src/state/           accounts and the post state machine
+  src/wheel.rs         the wheel math (pure functions, unit tested)
+  tests/               LiteSVM integration tests + VRF program fixture
+idl/vouch.json       committed IDL
+app/                 Next.js 16 app (App Router, React 19, Tailwind 4)
+  src/app/             pages and API route handlers (including /api/actions/* Blinks)
+  src/components/      feed, post, auction wheel, promise panel, stories, profile, wallet
+  src/lib/solana/      instruction builders, PDAs, wheel port, status mirror
+  src/lib/server/      chain reads, database, storage, sessions, story gating
+  src/generated/vouch/ generated program client (do not edit)
+  scripts/             devnet setup, smoke test, seeding, arbiter tool
+db/schema.sql        off-chain schema (same statements the app applies on start)
+docs/                architecture, demo script
+```
+
+## Run it locally
+
+Requirements: Node 24+, pnpm 12. For the program: Rust (the pinned toolchain installs itself), Solana CLI
+4.3 and Anchor CLI 1.2.2.
+
+```bash
+cd app
+pnpm install
+pnpm dev            # http://localhost:3000
+```
+
+That is enough to use the app against the deployed devnet program: with no configuration it uses the public
+devnet RPC, an embedded Postgres (PGlite) and a local folder for uploads under `app/.data/`.
+
+Optional settings go into `.env.local` in the repository root; [.env.example](.env.example) explains each
+one. The sponsored faucet needs a funded devnet keypair (`DEPLOYER_KEYPAIR_PATH` or `FAUCET_SECRET_KEY`);
+without it, wallets that already hold SOL can still claim test USDC themselves.
+
+Program:
+
+```bash
+anchor build                 # builds target/deploy/vouch.so and the IDL
+cargo test -p vouch          # unit + LiteSVM integration tests (needs the build above)
+cd app && pnpm generate      # regenerate the TypeScript client from the IDL
+```
+
+Useful scripts (run from `app/`):
+
+| Command | What it does |
+|---|---|
+| `pnpm test` | wheel math against the Rust vectors |
+| `pnpm typecheck` / `pnpm lint` / `pnpm build` | the same checks CI runs |
+| `pnpm script devnet-setup` | one-time: create the test mint and the program config |
+| `pnpm script devnet-smoke` | full auction flow on devnet against the live VRF oracle |
+| `pnpm script seed` | demo creators, posts, support, comments and stories (re-runnable) |
+| `pnpm script seed stories` | refresh the 24-hour demo stories |
+| `pnpm script resolve-dispute <post> <creator\|supporters>` | the arbiter's ruling from the command line |
+| `pnpm script db-schema` | write `db/schema.sql` |
+
+## Deploying
+
+The app is a standard Next.js project in `app/`.
+
+1. **Database and storage:** create a Supabase project. Nothing has to be created by hand: the app applies the
+   schema on start and creates its two storage buckets (`vouch-public`, `vouch-private`). The same SQL is in
+   [db/schema.sql](db/schema.sql) if you prefer to run it yourself.
+2. **Hosting:** import the repository into Vercel with **Root Directory = `app`** and set:
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_APP_URL` | the public URL of the deployment |
+| `SESSION_SECRET` | 32+ random bytes, hex |
+| `HELIUS_API_KEY` or `SOLANA_RPC_URL` | a devnet RPC with decent rate limits |
+| `DATABASE_URL` | Supabase → Connect → Transaction pooler connection string |
+| `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project settings → API |
+| `FAUCET_SECRET_KEY` | JSON array of a dedicated devnet keypair with a few SOL |
+
+3. Run `SEED_APP_URL=https://<your-app> pnpm script seed` once to fill the new database with the demo content.
+
+## Built before and during the hackathon
+
+The hackathon rules allow starting early and ask for transparency. The commit history is the record; in short:
+
+- **Before kickoff (26 November 2026):** the program with its tests and the devnet deployment, the test mint
+  and faucet, the generated client, and the web app: wallet connection and demo wallet, sign-in, swipe feed,
+  post pages, creating all three kinds of posts, contributions, claims and refunds, the three wheel modes with
+  on-chain VRF, the promise flow with proofs, votes and disputes, profiles with follows and tips,
+  supporter-only stories, Blinks, seed data, CI and this documentation.
+- **During the hackathon (27–29 November 2026):** cloud deployment, testing on real phones and wallets,
+  fixes and polish from that testing, the demo video. _This list is updated at submission._
+
+Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and
+`create-next-app`.
+
+## Roadmap
+
+- Mainnet with real USDC, after an external audit of the program.
+- A panel of arbiters with stake instead of a single configured wallet.
+- KYC and limits for large raises.
+- **Trader pools**: supporters fund a trader's strategy through a vault (built on Drift Vaults), with the same
+  bond-and-reputation mechanics.
+- Packaging for the Solana dApp Store (the app is already an installable PWA with Mobile Wallet Adapter).
+- Notifications for deadlines, proofs and disputes.
+
+## Team
+
+Built by [@bobxx22](https://github.com/bobxx22).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The VRF program binary under `programs/vouch/tests/fixtures/` is a test fixture copied from
+devnet and remains under its own license; see the note in that folder.

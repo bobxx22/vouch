@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SOLANA_VERSION: "4.3.2"
+  ANCHOR_VERSION: "1.2.2"
+
+jobs:
+  program:
+    name: Program (build, tests, IDL)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # rust-toolchain.toml pins the compiler; this installs it.
+      - name: Rust toolchain
+        run: rustup show
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Solana CLI
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v${SOLANA_VERSION}/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - name: Install Anchor CLI
+        run: |
+          curl -sSfL \
+            "https://github.com/solana-foundation/anchor/releases/download/v${ANCHOR_VERSION}/anchor-${ANCHOR_VERSION}-x86_64-unknown-linux-gnu" \
+            -o "$HOME/.cargo/bin/anchor"
+          chmod +x "$HOME/.cargo/bin/anchor"
+          anchor --version
+          solana --version
+
+      # CI has no program keypair (it never leaves the deployer's machine), so the check that
+      # compares it with `declare_id!` is skipped. The program ID in the source is the real one.
+      - name: Build
+        run: anchor build --ignore-keys
+        env:
+          NO_DNA: "1"
+
+      # The tests run the compiled program inside LiteSVM together with the real SPL Token and
+      # VRF programs, so this step needs the build above.
+      - name: Tests
+        run: cargo test -p vouch
+
+      - name: Committed IDL matches the build
+        run: diff <(jq -S . target/idl/vouch.json) <(jq -S . idl/vouch.json)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vouch-program
+          path: |
+            target/deploy/vouch.so
+            target/idl/vouch.json
+          if-no-files-found: error
+
+  app:
+    name: Web app (types, lint, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: app/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Generated program client matches the IDL
+        run: |
+          pnpm generate
+          git diff --exit-code -- src/generated
+
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
