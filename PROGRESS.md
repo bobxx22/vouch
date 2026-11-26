@@ -200,12 +200,12 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - Decision: transactions are built as v0 for now (every wallet signs them and all of ours fit in 1232 bytes); the client
   version is a single config value. Useful commands: `anchor build`, `cargo test -p vouch`, `cd app && pnpm generate`,
   `pnpm script devnet-setup`, `pnpm script devnet-smoke`, `pnpm test`.
-- **26 Nov, 11:00** — Second session. The preview browser came back with empty storage, so the first demo accounts
+- **26 Nov, 10:40** — Second session. The preview browser came back with empty storage, so the first demo accounts
   were gone: added the development seed for the demo wallet and re-ran every flow with fresh accounts. Found and fixed
   along the way: "not enough USDC" shown when SOL for rent was missing; the faucet refusing SOL during the USDC cooldown;
   the phone feed needing a scroll to reach the money and the buttons.
-- **26 Nov, 12:00** — `pnpm script seed` (4 creators, 12 posts, 20 contributions, 2 tips, follows, comments, 8 stories),
+- **26 Nov, 11:00** — `pnpm script seed` (4 creators, 12 posts, 20 contributions, 2 tips, follows, comments, 8 stories),
   CI workflow, README, `docs/architecture.md`, `docs/demo-script.md`. Deployer balance after seeding: 2.18 SOL.
-- **26 Nov, 13:30** — Security review and fixes (decision 23), stress fixtures and layout fixes (decision 24), link
+- **26 Nov, 11:30** — Security review and fixes (decision 23), stress fixtures and layout fixes (decision 24), link
   previews (decision 25). `pnpm typecheck`, `pnpm lint`, `pnpm test` (27), `pnpm build` and `cargo test -p vouch` (58)
   all pass. CI has not run yet (nothing is pushed).
