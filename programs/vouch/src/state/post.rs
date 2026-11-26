@@ -98,10 +98,13 @@ pub struct Post {
     pub outcome_recorded: bool,
 
     // -- auction -------------------------------------------------------------
-    /// When randomness was last requested.
+    /// When randomness was first requested. If the oracle never answers, refunds open
+    /// `AUCTION_GRACE_SECS` after this moment, however often the creator asks again.
     pub spin_requested_ts: i64,
+    /// When randomness was last requested: the wait before asking again counts from here.
+    pub last_spin_ts: i64,
 
-    pub _reserved: [u8; 64],
+    pub _reserved: [u8; 56],
     #[max_len(80)]
     pub title: String,
 }
@@ -246,7 +249,8 @@ mod tests {
             bond_returned: false,
             outcome_recorded: false,
             spin_requested_ts: 0,
-            _reserved: [0; 64],
+            last_spin_ts: 0,
+            _reserved: [0; 56],
             title: String::new(),
         }
     }

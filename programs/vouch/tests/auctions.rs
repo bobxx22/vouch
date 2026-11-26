@@ -393,3 +393,59 @@ fn spin_that_is_never_answered_ends_in_refunds() {
     assert_eq!(env.token_balance(&ann.token), 100 * USDC);
     assert_eq!(env.post(&post).status, PostStatus::Failed);
 }
+
+/// Asking the oracle again must not restart the clock that opens refunds: otherwise a creator
+/// could keep backers' money frozen for as long as the oracle stays silent.
+#[test]
+fn asking_again_does_not_postpone_refunds() {
+    let mut env = Env::new();
+    env.load_vrf();
+    let creator = env.creator("streamer", 0);
+    let ann = env.user(100 * USDC);
+    let post = env.create_auction(&creator, AuctionMode::WheelElimination, &["red", "green"]);
+    ok(env.back_option(&ann, &post, 0, 30 * USDC));
+    ok(env.back_option(&ann, &post, 1, 20 * USDC));
+
+    ok(env.spin(&creator, &post));
+    let first_request = env.now();
+
+    // Six days of silence, then the creator asks again.
+    env.advance(AUCTION_GRACE_SECS - DAY);
+    ok(env.spin(&creator, &post));
+    let state = env.post(&post);
+    assert_eq!(state.status, PostStatus::Spinning);
+    assert_eq!(state.spin_requested_ts, first_request, "the refund clock starts at the first request");
+    assert_eq!(state.last_spin_ts, env.now());
+    // The wait between two requests is measured from the latest one.
+    env.advance(SPIN_RETRY_SECS - 1);
+    assert_error(env.spin(&creator, &post), VouchError::SpinInProgress);
+
+    // Seven days after the first request the escrow opens, whatever happened in between.
+    env.set_time(first_request + AUCTION_GRACE_SECS);
+    assert_error(env.spin(&creator, &post), VouchError::InvalidPostStatus);
+    ok(env.refund(&ann, &post));
+    assert_eq!(env.token_balance(&ann.token), 100 * USDC);
+    assert_eq!(env.post(&post).status, PostStatus::Failed);
+}
+
+/// Once the grace period is over the auction is refundable, even if nobody has written that
+/// status to the account yet. An answer that arrives after that must not settle it.
+#[test]
+fn late_answer_cannot_settle_an_expired_spin() {
+    let mut env = Env::new();
+    env.load_vrf();
+    let creator = env.creator("streamer", 0);
+    let ann = env.user(100 * USDC);
+    let post = env.create_auction(&creator, AuctionMode::WheelElimination, &["red", "green"]);
+    ok(env.back_option(&ann, &post, 0, 30 * USDC));
+    ok(env.back_option(&ann, &post, 1, 20 * USDC));
+    ok(env.spin(&creator, &post));
+
+    env.advance(AUCTION_GRACE_SECS);
+    assert_error(env.deliver_randomness(&post, RANDOMNESS), VouchError::NotSpinning);
+    assert_eq!(env.auction(&post).winner_index, NO_WINNER);
+
+    ok(env.refund(&ann, &post));
+    assert_eq!(env.token_balance(&ann.token), 100 * USDC);
+    assert_error(env.claim(&creator, &post), VouchError::NothingToClaim);
+}

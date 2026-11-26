@@ -75,7 +75,7 @@ pub const MAX_DELIVERY_SECS: i64 = 365 * 24 * 60 * 60;
 pub const ARBITER_TIMEOUT_SECS: i64 = 14 * 24 * 60 * 60;
 
 /// An auction whose creator never finishes it becomes refundable 7 days after its deadline
-/// (or 7 days after an unanswered randomness request).
+/// (or 7 days after the first randomness request, if no answer ever arrives).
 #[constant]
 pub const AUCTION_GRACE_SECS: i64 = 7 * 24 * 60 * 60;
 

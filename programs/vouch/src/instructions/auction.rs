@@ -99,10 +99,17 @@ pub fn handle_creator_spin_wheel(ctx: Context<CreatorSpinWheel>) -> Result<()> {
 
         require!(post.kind == PostKind::Auction, VouchError::WrongPostKind);
         match post.status {
-            PostStatus::Active => {}
+            // The first request starts the clock that opens refunds if no answer ever comes.
+            // Asking again never restarts it, so a silent oracle cannot be used to keep the
+            // escrow closed.
+            PostStatus::Active => post.spin_requested_ts = now,
             // The previous request expired on the oracle queue without an answer.
+            // (`max` covers auctions that started spinning before `last_spin_ts` existed.)
             PostStatus::Spinning => require!(
-                now >= post.spin_requested_ts.saturating_add(SPIN_RETRY_SECS),
+                now >= post
+                    .last_spin_ts
+                    .max(post.spin_requested_ts)
+                    .saturating_add(SPIN_RETRY_SECS),
                 VouchError::SpinInProgress
             ),
             _ => return err!(VouchError::InvalidPostStatus),
@@ -116,7 +123,7 @@ pub fn handle_creator_spin_wheel(ctx: Context<CreatorSpinWheel>) -> Result<()> {
         );
 
         post.status = PostStatus::Spinning;
-        post.spin_requested_ts = now;
+        post.last_spin_ts = now;
 
         hashv(&[
             post_key.as_ref(),
@@ -187,6 +194,8 @@ pub fn handle_vrf_settle_auction(ctx: Context<VrfSettleAuction>, randomness: [u8
     let post = &mut ctx.accounts.post;
     let auction = &mut ctx.accounts.auction;
 
+    // An answer that arrives after the grace period finds the auction already refundable.
+    post.sync(now);
     require!(
         post.kind == PostKind::Auction && post.status == PostStatus::Spinning,
         VouchError::NotSpinning

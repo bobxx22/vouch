@@ -3231,7 +3231,15 @@
           {
             "name": "spin_requested_ts",
             "docs": [
-              "When randomness was last requested."
+              "When randomness was first requested. If the oracle never answers, refunds open",
+              "`AUCTION_GRACE_SECS` after this moment, however often the creator asks again."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "last_spin_ts",
+            "docs": [
+              "When randomness was last requested: the wait before asking again counts from here."
             ],
             "type": "i64"
           },
@@ -3240,7 +3248,7 @@
             "type": {
               "array": [
                 "u8",
-                64
+                56
               ]
             }
           },
@@ -3706,7 +3714,7 @@
       "name": "AUCTION_GRACE_SECS",
       "docs": [
         "An auction whose creator never finishes it becomes refundable 7 days after its deadline",
-        "(or 7 days after an unanswered randomness request)."
+        "(or 7 days after the first randomness request, if no answer ever arrives)."
       ],
       "type": "i64",
       "value": "604800"

@@ -119,8 +119,13 @@ export type Post = {
   bondReturned: boolean;
   /** True once the outcome was written to the creator's profile counters. */
   outcomeRecorded: boolean;
-  /** When randomness was last requested. */
+  /**
+   * When randomness was first requested. If the oracle never answers, refunds open
+   * `AUCTION_GRACE_SECS` after this moment, however often the creator asks again.
+   */
   spinRequestedTs: bigint;
+  /** When randomness was last requested: the wait before asking again counts from here. */
+  lastSpinTs: bigint;
   reserved: ReadonlyUint8Array;
   title: string;
 };
@@ -168,8 +173,13 @@ export type PostArgs = {
   bondReturned: boolean;
   /** True once the outcome was written to the creator's profile counters. */
   outcomeRecorded: boolean;
-  /** When randomness was last requested. */
+  /**
+   * When randomness was first requested. If the oracle never answers, refunds open
+   * `AUCTION_GRACE_SECS` after this moment, however often the creator asks again.
+   */
   spinRequestedTs: number | bigint;
+  /** When randomness was last requested: the wait before asking again counts from here. */
+  lastSpinTs: number | bigint;
   reserved: ReadonlyUint8Array;
   title: string;
 };
@@ -207,7 +217,8 @@ export function getPostEncoder(): Encoder<PostArgs> {
       ["bondReturned", getBooleanEncoder()],
       ["outcomeRecorded", getBooleanEncoder()],
       ["spinRequestedTs", getI64Encoder()],
-      ["reserved", fixEncoderSize(getBytesEncoder(), 64)],
+      ["lastSpinTs", getI64Encoder()],
+      ["reserved", fixEncoderSize(getBytesEncoder(), 56)],
       ["title", addEncoderSizePrefix(getUtf8Encoder(), getU32Encoder())],
     ]),
     (value) => ({ ...value, discriminator: POST_DISCRIMINATOR }),
@@ -246,7 +257,8 @@ export function getPostDecoder(): Decoder<Post> {
     ["bondReturned", getBooleanDecoder()],
     ["outcomeRecorded", getBooleanDecoder()],
     ["spinRequestedTs", getI64Decoder()],
-    ["reserved", fixDecoderSize(getBytesDecoder(), 64)],
+    ["lastSpinTs", getI64Decoder()],
+    ["reserved", fixDecoderSize(getBytesDecoder(), 56)],
     ["title", addDecoderSizePrefix(getUtf8Decoder(), getU32Decoder())],
   ]);
 }
