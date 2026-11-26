@@ -5,9 +5,10 @@ can resume after an interruption: read this file first, then `git status` and `g
 
 ## Status
 
-- **Current phase:** 1 → 2 (program deployed; web app scaffold next)
-- **Last finished step:** program deployed to devnet, 58 tests green (15 unit + 43 LiteSVM integration)
-- **Next step:** create the devnet test mint + config, generate the TS client, devnet smoke test of the wheel with the live VRF oracle
+- **Current phase:** 2 — web app core
+- **Last finished step:** devnet end-to-end smoke test (auction → backing → spin → live VRF callback in ~1.1 s → local
+  verification of the wheel → claim) passes; TS client generated; test mint + config live
+- **Next step:** web app foundations (design tokens, wallet, sessions, data layer), then faucet → profile → create → feed → post page
 - **Submission deadline:** Sunday 29 Nov 2026 (exact UTC hour is shown in the participant dashboard — to confirm).
   Target: everything submitted-ready 6+ hours earlier.
 
@@ -25,7 +26,8 @@ Working name: **Vouch** (alternatives considered: **Kept**, **Vow**). One consta
 | Cluster | devnet |
 | Program ID | `BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk` (deployed 26 Nov, slot 526387199, 460,960 bytes, upgradeable) |
 | Deployer / admin | `6v8Wy9TEhfZXzdXVspXYs7bh42N7B7z9jALkz83yxKoC` |
-| Test USDC mint | — |
+| Test USDC mint | `75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc` (6 decimals, mint authority = config PDA, Metaplex metadata) |
+| Config PDA | `82vJofMgsiForcmGvXyAw7KMK1t22AXNBVH4aAx3VGp1` (admin = arbiter = deployer; faucet 1,000 USDC / 10 min) |
 | Live URL | — |
 | Repository | — (local only until the first push is approved) |
 
@@ -78,8 +80,8 @@ Program keypair backup: `~/.config/solana/vouch-program-keypair.json` (never com
 | Phase | Scope | Estimate | State |
 |---|---|---|---|
 | 0 | Toolchain, decisions, scaffold | 1 h | done (26 Nov) |
-| 1 | Program: config, faucet, profiles, asks, promises (bond, proof, votes, disputes), auctions (3 modes, VRF), tips, supporter stats; LiteSVM tests; devnet deploy; generated TS client | 6–8 h | deployed; client generation left |
-| 2 | Web core: wallet, sign-in, feed with swipes, create post, contribute, refund, claim, faucet page, profile, follow, tip | 8–10 h | — |
+| 1 | Program: config, faucet, profiles, asks, promises (bond, proof, votes, disputes), auctions (3 modes, VRF), tips, supporter stats; LiteSVM tests; devnet deploy; generated TS client | 6–8 h | done (26 Nov) |
+| 2 | Web core: wallet, sign-in, feed with swipes, create post, contribute, refund, claim, faucet page, profile, follow, tip | 8–10 h | in progress |
 | 3 | Auction UI: options, live totals, wheel (elimination → instant → top wins), fairness verification | 4–5 h | — |
 | 4 | Stories with supporter gating, full promise flow UI, Blinks (Solana Actions) | 6–7 h | — |
 | 5 | Supabase + Vercel, seed data, README, architecture doc, demo script, security + UI stress passes | 6 h | — |
@@ -117,4 +119,11 @@ Things that cannot be scripted (accounts, logins, approvals):
 - **26 Nov, 06:25** — Program written and tested: 21 instructions, explicit status machine, wheel math as a pure module with
   unit tests, LiteSVM suite running the real SPL Token and VRF programs (the randomness request is a real CPI; the callback is
   delivered by impersonating the VRF identity PDA). Deployed to devnet. Deployer balance after deploy: 2.65 SOL.
+- **26 Nov, 06:30** — Next.js 16.4 app scaffolded in `app/` (React 19.3, Tailwind 4, Kit 8.6). Program client generated with
+  Codama into `app/src/generated/vouch` (IDL committed in `idl/`). `pnpm script devnet-setup` created the test mint and the
+  config. Wheel math ported to TypeScript and checked against 24 vectors printed by the Rust implementation.
+  `pnpm script devnet-smoke` runs the whole auction flow on devnet against the live oracle. Deployer balance: 2.53 SOL.
+- Decision: transactions are built as v0 for now (every wallet signs them and all of ours fit in 1232 bytes); the client
+  version is a single config value. Useful commands: `anchor build`, `cargo test -p vouch`, `cd app && pnpm generate`,
+  `pnpm script devnet-setup`, `pnpm script devnet-smoke`, `pnpm test`.
 
