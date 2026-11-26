@@ -1,0 +1,41 @@
+/**
+ * Shared helpers for the command-line scripts (devnet setup, smoke test, seeding).
+ * Run them from `app/` with `pnpm script <name>`; they read `../.env.local`.
+ */
+import os from "node:os";
+import path from "node:path";
+
+import { createClient } from "@solana/kit";
+import { solanaRpc } from "@solana/kit-plugin-rpc";
+import { signerFromFile } from "@solana/kit-plugin-signer";
+
+export const RPC_URL = process.env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
+
+export function expandHome(file: string): string {
+  return file.startsWith("~") ? path.join(os.homedir(), file.slice(1)) : file;
+}
+
+export function deployerKeypairPath(): string {
+  return expandHome(process.env.DEPLOYER_KEYPAIR_PATH ?? "~/.config/solana/id.json");
+}
+
+/** Kit client whose payer and identity are the deployer keypair. */
+export async function createDeployerClient() {
+  return await createClient()
+    .use(signerFromFile(deployerKeypairPath()))
+    .use(solanaRpc({ rpcUrl: RPC_URL }));
+}
+
+export type DeployerClient = Awaited<ReturnType<typeof createDeployerClient>>;
+
+export function usdc(amount: number): bigint {
+  return BigInt(Math.round(amount * 1_000_000));
+}
+
+export function formatUsdc(baseUnits: bigint): string {
+  return (Number(baseUnits) / 1_000_000).toFixed(2);
+}
+
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}

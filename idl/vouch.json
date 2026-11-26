@@ -1,0 +1,3862 @@
+{
+  "address": "BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk",
+  "metadata": {
+    "name": "vouch",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Escrowed asks, bonded promises, VRF wheel auctions and supporter stats"
+  },
+  "instructions": [
+    {
+      "name": "admin_initialize_config",
+      "docs": [
+        "One-time setup by the program's upgrade authority."
+      ],
+      "discriminator": [
+        0,
+        219,
+        215,
+        13,
+        206,
+        65,
+        18,
+        86
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "docs": [
+            "The token every post is denominated in."
+          ]
+        },
+        {
+          "name": "program_data",
+          "docs": [
+            "The handler reads the upgrade authority from it: only that key may create the config,",
+            "so nobody can front-run the deployer."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  161,
+                  179,
+                  60,
+                  233,
+                  169,
+                  115,
+                  33,
+                  244,
+                  235,
+                  94,
+                  109,
+                  19,
+                  107,
+                  92,
+                  156,
+                  203,
+                  129,
+                  254,
+                  21,
+                  33,
+                  224,
+                  21,
+                  163,
+                  26,
+                  149,
+                  164,
+                  3,
+                  142,
+                  125,
+                  153,
+                  183,
+                  253
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "InitializeConfigArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "admin_update_config",
+      "discriminator": [
+        224,
+        243,
+        100,
+        135,
+        120,
+        165,
+        43,
+        244
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "UpdateConfigArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "arbiter_resolve_dispute",
+      "discriminator": [
+        119,
+        133,
+        39,
+        117,
+        237,
+        205,
+        130,
+        108
+      ],
+      "accounts": [
+        {
+          "name": "arbiter",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "post",
+          "writable": true
+        },
+        {
+          "name": "creator_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post.creator",
+                "account": "Post"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "creator_wins",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "creator_add_option",
+      "discriminator": [
+        91,
+        23,
+        248,
+        33,
+        210,
+        75,
+        95,
+        164
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "signer": true,
+          "relations": [
+            "post"
+          ]
+        },
+        {
+          "name": "post",
+          "writable": true
+        },
+        {
+          "name": "auction",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "label",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "creator_cancel_post",
+      "discriminator": [
+        85,
+        106,
+        0,
+        171,
+        194,
+        242,
+        204,
+        169
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "signer": true,
+          "relations": [
+            "post"
+          ]
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "post",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "creator_claim",
+      "docs": [
+        "Pays the creator what the post's current state entitles them to."
+      ],
+      "discriminator": [
+        229,
+        219,
+        40,
+        85,
+        171,
+        183,
+        45,
+        142
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "signer": true,
+          "relations": [
+            "post"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "post",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_token",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "creator_create_ask",
+      "discriminator": [
+        75,
+        89,
+        174,
+        227,
+        172,
+        117,
+        255,
+        50
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "post",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "account",
+                "path": "profile.post_count",
+                "account": "Profile"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "Escrow of this post; only the post PDA can move tokens out of it."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "CreateAskArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "creator_create_auction",
+      "discriminator": [
+        249,
+        44,
+        183,
+        225,
+        249,
+        217,
+        62,
+        8
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "post",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "account",
+                "path": "profile.post_count",
+                "account": "Profile"
+              }
+            ]
+          }
+        },
+        {
+          "name": "auction",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "CreateAuctionArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "creator_create_promise",
+      "docs": [
+        "Creates a promise and locks the creator's bond in the vault."
+      ],
+      "discriminator": [
+        95,
+        203,
+        49,
+        41,
+        37,
+        80,
+        186,
+        37
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "post",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "account",
+                "path": "profile.post_count",
+                "account": "Profile"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_token",
+          "docs": [
+            "The bond is taken from here."
+          ],
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "CreatePromiseArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "creator_settle_auction",
+      "docs": [
+        "Finishes an auction that needs no randomness."
+      ],
+      "discriminator": [
+        109,
+        213,
+        231,
+        58,
+        85,
+        68,
+        72,
+        159
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "signer": true,
+          "relations": [
+            "post"
+          ]
+        },
+        {
+          "name": "post",
+          "writable": true
+        },
+        {
+          "name": "auction",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "creator_spin_wheel",
+      "docs": [
+        "Freezes the auction and requests verifiable randomness for the wheel."
+      ],
+      "discriminator": [
+        72,
+        142,
+        88,
+        75,
+        253,
+        187,
+        86,
+        129
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "docs": [
+            "Pays the oracle fee."
+          ],
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "post"
+          ]
+        },
+        {
+          "name": "post",
+          "writable": true
+        },
+        {
+          "name": "auction",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        },
+        {
+          "name": "oracle_queue",
+          "writable": true,
+          "address": "Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh"
+        },
+        {
+          "name": "slot_hashes",
+          "address": "SysvarS1otHashes111111111111111111111111111"
+        },
+        {
+          "name": "program_identity",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  100,
+                  101,
+                  110,
+                  116,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vrf_program",
+          "address": "Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "creator_submit_proof",
+      "discriminator": [
+        200,
+        244,
+        43,
+        226,
+        139,
+        111,
+        239,
+        20
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "signer": true,
+          "relations": [
+            "post"
+          ]
+        },
+        {
+          "name": "post",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "proof_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "public_claim_faucet",
+      "docs": [
+        "Mints test tokens to `recipient` (devnet only: requires the config PDA to be mint authority)."
+      ],
+      "discriminator": [
+        200,
+        118,
+        150,
+        147,
+        195,
+        46,
+        148,
+        192
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "recipient"
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "writable": true
+        },
+        {
+          "name": "recipient_token",
+          "writable": true
+        },
+        {
+          "name": "receipt",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  97,
+                  117,
+                  99,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "recipient"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "public_refund_supporter",
+      "docs": [
+        "Refunds one supporter of a failed or cancelled post. Anyone can send it."
+      ],
+      "discriminator": [
+        243,
+        46,
+        38,
+        150,
+        141,
+        124,
+        203,
+        112
+      ],
+      "accounts": [
+        {
+          "name": "supporter",
+          "writable": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "post",
+          "writable": true
+        },
+        {
+          "name": "creator_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post.creator",
+                "account": "Post"
+              }
+            ]
+          }
+        },
+        {
+          "name": "contribution",
+          "docs": [
+            "Closing the account is what prevents a second refund."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  116,
+                  114,
+                  105,
+                  98,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              },
+              {
+                "kind": "account",
+                "path": "supporter"
+              }
+            ]
+          }
+        },
+        {
+          "name": "supporter_stats",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  117,
+                  112,
+                  112,
+                  111,
+                  114,
+                  116,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post.creator",
+                "account": "Post"
+              },
+              {
+                "kind": "account",
+                "path": "supporter"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        },
+        {
+          "name": "supporter_token",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "public_sync_post",
+      "docs": [
+        "Writes due time-based status transitions to the account."
+      ],
+      "discriminator": [
+        47,
+        176,
+        65,
+        63,
+        234,
+        36,
+        177,
+        61
+      ],
+      "accounts": [
+        {
+          "name": "post",
+          "writable": true
+        },
+        {
+          "name": "creator_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post.creator",
+                "account": "Post"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "supporter_approve_proof",
+      "discriminator": [
+        182,
+        223,
+        35,
+        87,
+        226,
+        135,
+        35,
+        252
+      ],
+      "accounts": [
+        {
+          "name": "supporter",
+          "signer": true
+        },
+        {
+          "name": "post",
+          "writable": true
+        },
+        {
+          "name": "contribution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  116,
+                  114,
+                  105,
+                  98,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              },
+              {
+                "kind": "account",
+                "path": "supporter"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "supporter_contribute",
+      "docs": [
+        "Contributes to a post's escrow. Auctions also need the option being backed."
+      ],
+      "discriminator": [
+        85,
+        182,
+        250,
+        1,
+        151,
+        232,
+        112,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "supporter",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "post",
+          "writable": true
+        },
+        {
+          "name": "auction",
+          "docs": [
+            "Required when the post is an auction."
+          ],
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        },
+        {
+          "name": "supporter_token",
+          "writable": true
+        },
+        {
+          "name": "contribution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  116,
+                  114,
+                  105,
+                  98,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              },
+              {
+                "kind": "account",
+                "path": "supporter"
+              }
+            ]
+          }
+        },
+        {
+          "name": "supporter_stats",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  117,
+                  112,
+                  112,
+                  111,
+                  114,
+                  116,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post.creator",
+                "account": "Post"
+              },
+              {
+                "kind": "account",
+                "path": "supporter"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "option_index",
+          "type": {
+            "option": "u8"
+          }
+        },
+        {
+          "name": "new_option_label",
+          "type": {
+            "option": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "supporter_dispute_proof",
+      "discriminator": [
+        36,
+        196,
+        94,
+        173,
+        189,
+        5,
+        87,
+        81
+      ],
+      "accounts": [
+        {
+          "name": "supporter",
+          "signer": true
+        },
+        {
+          "name": "post",
+          "writable": true
+        },
+        {
+          "name": "contribution",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  116,
+                  114,
+                  105,
+                  98,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              },
+              {
+                "kind": "account",
+                "path": "supporter"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "reason_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "supporter_tip_creator",
+      "discriminator": [
+        68,
+        38,
+        167,
+        83,
+        195,
+        32,
+        186,
+        22
+      ],
+      "accounts": [
+        {
+          "name": "supporter",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_profile",
+          "writable": true
+        },
+        {
+          "name": "creator_token",
+          "writable": true
+        },
+        {
+          "name": "supporter_token",
+          "writable": true
+        },
+        {
+          "name": "supporter_stats",
+          "docs": [
+            "Additive counter at a PDA derived from the signer; see `SupporterContribute`."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  117,
+                  112,
+                  112,
+                  111,
+                  114,
+                  116,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator_profile.authority",
+                "account": "Profile"
+              },
+              {
+                "kind": "account",
+                "path": "supporter"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "user_create_profile",
+      "docs": [
+        "Creates the caller's profile and reserves a unique username."
+      ],
+      "discriminator": [
+        177,
+        174,
+        64,
+        198,
+        117,
+        117,
+        97,
+        139
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "username_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114,
+                  110,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "username"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "username",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "vrf_settle_auction",
+      "docs": [
+        "Oracle callback: only the VRF program can call it, with proven randomness."
+      ],
+      "discriminator": [
+        1,
+        223,
+        76,
+        64,
+        111,
+        122,
+        26,
+        68
+      ],
+      "accounts": [
+        {
+          "name": "vrf_program_identity",
+          "docs": [
+            "A signer only the VRF program can produce, and only after it verified the oracle's",
+            "proof on-chain. This is the whole access control of the callback."
+          ],
+          "signer": true,
+          "address": "3e7UjziXSSYTSsyKaFNkG8r9AZtEeDZAopd5XP8f9PUW"
+        },
+        {
+          "name": "post",
+          "writable": true
+        },
+        {
+          "name": "auction",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "post"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "randomness",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Auction",
+      "discriminator": [
+        218,
+        94,
+        247,
+        242,
+        126,
+        233,
+        131,
+        81
+      ]
+    },
+    {
+      "name": "Contribution",
+      "discriminator": [
+        182,
+        187,
+        14,
+        111,
+        72,
+        167,
+        242,
+        212
+      ]
+    },
+    {
+      "name": "FaucetReceipt",
+      "discriminator": [
+        226,
+        121,
+        83,
+        120,
+        145,
+        233,
+        226,
+        179
+      ]
+    },
+    {
+      "name": "GlobalConfig",
+      "discriminator": [
+        149,
+        8,
+        156,
+        202,
+        160,
+        252,
+        176,
+        217
+      ]
+    },
+    {
+      "name": "Post",
+      "discriminator": [
+        8,
+        147,
+        90,
+        186,
+        185,
+        56,
+        192,
+        150
+      ]
+    },
+    {
+      "name": "Profile",
+      "discriminator": [
+        184,
+        101,
+        165,
+        188,
+        95,
+        63,
+        127,
+        188
+      ]
+    },
+    {
+      "name": "SupporterStats",
+      "discriminator": [
+        195,
+        201,
+        78,
+        124,
+        250,
+        12,
+        83,
+        18
+      ]
+    },
+    {
+      "name": "UsernameRecord",
+      "discriminator": [
+        42,
+        172,
+        136,
+        41,
+        240,
+        123,
+        100,
+        204
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "AuctionSettled",
+      "discriminator": [
+        61,
+        151,
+        131,
+        170,
+        95,
+        203,
+        219,
+        147
+      ]
+    },
+    {
+      "name": "Claimed",
+      "discriminator": [
+        217,
+        192,
+        123,
+        72,
+        108,
+        150,
+        248,
+        33
+      ]
+    },
+    {
+      "name": "Contributed",
+      "discriminator": [
+        196,
+        199,
+        157,
+        136,
+        180,
+        222,
+        100,
+        118
+      ]
+    },
+    {
+      "name": "DisputeResolved",
+      "discriminator": [
+        121,
+        64,
+        249,
+        153,
+        139,
+        128,
+        236,
+        187
+      ]
+    },
+    {
+      "name": "PostCreated",
+      "discriminator": [
+        209,
+        178,
+        232,
+        24,
+        158,
+        92,
+        77,
+        227
+      ]
+    },
+    {
+      "name": "PostStatusChanged",
+      "discriminator": [
+        250,
+        34,
+        110,
+        197,
+        177,
+        170,
+        69,
+        200
+      ]
+    },
+    {
+      "name": "ProfileCreated",
+      "discriminator": [
+        134,
+        233,
+        199,
+        153,
+        77,
+        206,
+        128,
+        94
+      ]
+    },
+    {
+      "name": "PromiseDisputed",
+      "discriminator": [
+        112,
+        2,
+        51,
+        187,
+        196,
+        215,
+        92,
+        185
+      ]
+    },
+    {
+      "name": "ProofApproved",
+      "discriminator": [
+        25,
+        208,
+        158,
+        124,
+        237,
+        98,
+        157,
+        113
+      ]
+    },
+    {
+      "name": "ProofSubmitted",
+      "discriminator": [
+        160,
+        51,
+        85,
+        70,
+        249,
+        89,
+        5,
+        139
+      ]
+    },
+    {
+      "name": "Refunded",
+      "discriminator": [
+        35,
+        103,
+        149,
+        246,
+        196,
+        123,
+        221,
+        99
+      ]
+    },
+    {
+      "name": "SpinRequested",
+      "discriminator": [
+        5,
+        102,
+        137,
+        134,
+        36,
+        245,
+        26,
+        73
+      ]
+    },
+    {
+      "name": "Tipped",
+      "discriminator": [
+        5,
+        180,
+        227,
+        203,
+        87,
+        116,
+        150,
+        135
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NotUpgradeAuthority",
+      "msg": "Only the program upgrade authority can initialize the config"
+    },
+    {
+      "code": 6001,
+      "name": "NotAdmin",
+      "msg": "Only the config admin can do this"
+    },
+    {
+      "code": 6002,
+      "name": "NotArbiter",
+      "msg": "Only the arbiter can resolve a dispute"
+    },
+    {
+      "code": 6003,
+      "name": "NotCreator",
+      "msg": "Only the post creator can do this"
+    },
+    {
+      "code": 6004,
+      "name": "Paused",
+      "msg": "The program is paused: new posts and contributions are disabled"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidUsername",
+      "msg": "Username must be 3-20 characters of a-z, 0-9 or underscore"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidTitle",
+      "msg": "Title must be 1-80 bytes"
+    },
+    {
+      "code": 6007,
+      "name": "AmountTooSmall",
+      "msg": "Amount is below the minimum"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidGoal",
+      "msg": "Goal must be greater than zero"
+    },
+    {
+      "code": 6009,
+      "name": "InvalidDeadline",
+      "msg": "Deadline must be between one minute and 180 days from now"
+    },
+    {
+      "code": 6010,
+      "name": "BondTooSmall",
+      "msg": "Bond must be at least 10% of the goal"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidReviewPeriod",
+      "msg": "Review period is out of range"
+    },
+    {
+      "code": 6012,
+      "name": "InvalidDeliveryPeriod",
+      "msg": "Delivery period is out of range"
+    },
+    {
+      "code": 6013,
+      "name": "InvalidTokenAccount",
+      "msg": "Token account does not match the configured mint or expected owner"
+    },
+    {
+      "code": 6014,
+      "name": "WrongPostKind",
+      "msg": "This instruction does not apply to this kind of post"
+    },
+    {
+      "code": 6015,
+      "name": "PostNotActive",
+      "msg": "The post is not open for contributions"
+    },
+    {
+      "code": 6016,
+      "name": "InvalidPostStatus",
+      "msg": "The post is not in a state that allows this action"
+    },
+    {
+      "code": 6017,
+      "name": "SelfContribution",
+      "msg": "You cannot back your own post"
+    },
+    {
+      "code": 6018,
+      "name": "NothingToClaim",
+      "msg": "Nothing to claim"
+    },
+    {
+      "code": 6019,
+      "name": "GoalNotReached",
+      "msg": "The goal has not been reached yet"
+    },
+    {
+      "code": 6020,
+      "name": "RefundNotAvailable",
+      "msg": "Refunds are not available for this post"
+    },
+    {
+      "code": 6021,
+      "name": "CannotCancel",
+      "msg": "The post can no longer be cancelled"
+    },
+    {
+      "code": 6022,
+      "name": "ProofNotExpected",
+      "msg": "The promise is not waiting for a proof"
+    },
+    {
+      "code": 6023,
+      "name": "NotInReview",
+      "msg": "The promise is not under review"
+    },
+    {
+      "code": 6024,
+      "name": "AlreadyApproved",
+      "msg": "You already approved this proof"
+    },
+    {
+      "code": 6025,
+      "name": "NotASupporter",
+      "msg": "Only supporters of this post can vote"
+    },
+    {
+      "code": 6026,
+      "name": "NotDisputed",
+      "msg": "The promise is not disputed"
+    },
+    {
+      "code": 6027,
+      "name": "NotEnoughOptions",
+      "msg": "An auction needs at least two options unless viewers can add their own"
+    },
+    {
+      "code": 6028,
+      "name": "TooManyOptions",
+      "msg": "An auction can have at most 16 options"
+    },
+    {
+      "code": 6029,
+      "name": "InvalidOptionLabel",
+      "msg": "Option label must be 1-32 bytes"
+    },
+    {
+      "code": 6030,
+      "name": "DuplicateOption",
+      "msg": "An option with this label already exists"
+    },
+    {
+      "code": 6031,
+      "name": "InvalidOptionIndex",
+      "msg": "Unknown option index"
+    },
+    {
+      "code": 6032,
+      "name": "OptionRequired",
+      "msg": "Pick an option to back in an auction"
+    },
+    {
+      "code": 6033,
+      "name": "OptionNotExpected",
+      "msg": "Options only exist on auctions"
+    },
+    {
+      "code": 6034,
+      "name": "ViewerOptionsDisabled",
+      "msg": "Viewers cannot add options to this auction"
+    },
+    {
+      "code": 6035,
+      "name": "AuctionMismatch",
+      "msg": "Auction account does not belong to this post"
+    },
+    {
+      "code": 6036,
+      "name": "NotEnoughBackedOptions",
+      "msg": "At least two options need backing before the wheel can spin"
+    },
+    {
+      "code": 6037,
+      "name": "WheelNotUsed",
+      "msg": "This auction mode does not use the wheel"
+    },
+    {
+      "code": 6038,
+      "name": "WheelRequired",
+      "msg": "This auction needs the wheel: request a spin instead"
+    },
+    {
+      "code": 6039,
+      "name": "SpinInProgress",
+      "msg": "A spin was requested recently, wait before asking again"
+    },
+    {
+      "code": 6040,
+      "name": "NotSpinning",
+      "msg": "The auction is not waiting for randomness"
+    },
+    {
+      "code": 6041,
+      "name": "FaucetDisabled",
+      "msg": "The faucet is disabled"
+    },
+    {
+      "code": 6042,
+      "name": "FaucetCooldown",
+      "msg": "Faucet cooldown has not passed yet"
+    },
+    {
+      "code": 6043,
+      "name": "MathOverflow",
+      "msg": "Arithmetic overflow"
+    }
+  ],
+  "types": [
+    {
+      "name": "Auction",
+      "docs": [
+        "Auction-specific state of a post. PDA: `[\"auction\", post]`.",
+        "",
+        "Backers never receive anything from an auction: all tokens go to the creator.",
+        "The wheel only decides which option the creator has to honour."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "mode",
+            "type": {
+              "defined": {
+                "name": "AuctionMode"
+              }
+            }
+          },
+          {
+            "name": "allow_viewer_options",
+            "docs": [
+              "Whether supporters may add their own options."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "min_contribution",
+            "docs": [
+              "Smallest contribution accepted."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "new_option_min",
+            "docs": [
+              "Smallest contribution that may introduce a new option."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "settled_ts",
+            "type": "i64"
+          },
+          {
+            "name": "randomness",
+            "docs": [
+              "VRF output the result was derived from. All zeroes for `TopWins`."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "winner_index",
+            "docs": [
+              "Index into `options`, or `NO_WINNER` until settled."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "elimination_order",
+            "docs": [
+              "Option indices in knock-out order (elimination mode only)."
+            ],
+            "type": "bytes"
+          },
+          {
+            "name": "options",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "AuctionOption"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuctionMode",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "WheelElimination"
+          },
+          {
+            "name": "WheelInstant"
+          },
+          {
+            "name": "TopWins"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuctionOption",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "amount",
+            "docs": [
+              "Total tokens backing this option. This is its weight on the wheel."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "backers",
+            "docs": [
+              "Number of contributions made to this option."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "label",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuctionSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "randomness",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "elimination_order",
+            "type": "bytes"
+          },
+          {
+            "name": "winner_index",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Claimed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "bond_returned",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Contributed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "supporter",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "option_index",
+            "docs": [
+              "Auction option that was backed, `u8::MAX` for asks and promises."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "raised_amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Contribution",
+      "docs": [
+        "What one supporter put into one post. PDA: `[\"contribution\", post, supporter]`.",
+        "",
+        "Closed (rent back to the supporter) when the contribution is refunded."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "supporter",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Total contributed to this post."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "approved",
+            "docs": [
+              "Promise review: whether this supporter approved the proof."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "first_ts",
+            "type": "i64"
+          },
+          {
+            "name": "last_ts",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreateAskArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "title",
+            "type": "string"
+          },
+          {
+            "name": "content_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "goal_amount",
+            "type": "u64"
+          },
+          {
+            "name": "deadline_ts",
+            "type": "i64"
+          },
+          {
+            "name": "funding_mode",
+            "type": {
+              "defined": {
+                "name": "FundingMode"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreateAuctionArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "title",
+            "type": "string"
+          },
+          {
+            "name": "content_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "deadline_ts",
+            "docs": [
+              "Contributions close at this time; the creator can finish the auction earlier."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "mode",
+            "type": {
+              "defined": {
+                "name": "AuctionMode"
+              }
+            }
+          },
+          {
+            "name": "options",
+            "type": {
+              "vec": "string"
+            }
+          },
+          {
+            "name": "allow_viewer_options",
+            "type": "bool"
+          },
+          {
+            "name": "min_contribution",
+            "type": "u64"
+          },
+          {
+            "name": "new_option_min",
+            "docs": [
+              "Smallest contribution that may introduce a new option (ignored unless viewers can add options)."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreatePromiseArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "title",
+            "type": "string"
+          },
+          {
+            "name": "content_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "goal_amount",
+            "type": "u64"
+          },
+          {
+            "name": "deadline_ts",
+            "docs": [
+              "Funding closes at this time."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bond_amount",
+            "docs": [
+              "Creator's own tokens locked as a guarantee; at least 10% of the goal."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "delivery_secs",
+            "docs": [
+              "Seconds after the funding deadline within which the proof must be submitted."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "review_secs",
+            "docs": [
+              "Length of the supporters' review window."
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DisputeResolved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator_wins",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FaucetReceipt",
+      "docs": [
+        "Faucet rate limit of one wallet. PDA: `[\"faucet\", recipient]`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "last_claim_ts",
+            "type": "i64"
+          },
+          {
+            "name": "total_claimed",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FundingMode",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "KeepWhatYouRaise"
+          },
+          {
+            "name": "AllOrNothing"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GlobalConfig",
+      "docs": [
+        "Program-wide settings. Single PDA: `[\"config\"]`.",
+        "",
+        "The PDA is also the mint authority of the devnet test token, which is what lets the",
+        "faucet instruction mint without any server-side key."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "docs": [
+              "Can update this config."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "docs": [
+              "Rules on disputed promises."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "docs": [
+              "The only token the program accepts (USDC, or the devnet test mint)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "docs": [
+              "Kill switch: blocks new posts, contributions and tips. Claims and refunds always work."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "faucet_amount",
+            "docs": [
+              "Tokens minted per faucet claim, in base units. Zero disables the faucet."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "faucet_cooldown_secs",
+            "docs": [
+              "Minimum seconds between two faucet claims of the same wallet."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializeConfigArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "arbiter",
+            "type": "pubkey"
+          },
+          {
+            "name": "faucet_amount",
+            "type": "u64"
+          },
+          {
+            "name": "faucet_cooldown_secs",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Post",
+      "docs": [
+        "A post and the bookkeeping of its escrow. PDA: `[\"post\", creator, id]`.",
+        "",
+        "Tokens sit in a vault token account (`[\"vault\", post]`) whose authority is this PDA.",
+        "Amounts are tracked here and never derived from the vault balance, so tokens sent to the",
+        "vault directly cannot distort the accounting."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "docs": [
+              "Sequential per creator."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "kind",
+            "type": {
+              "defined": {
+                "name": "PostKind"
+              }
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "PostStatus"
+              }
+            }
+          },
+          {
+            "name": "funding_mode",
+            "docs": [
+              "Asks choose; promises are always all-or-nothing, auctions always keep what they raise."
+            ],
+            "type": {
+              "defined": {
+                "name": "FundingMode"
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "goal_amount",
+            "type": "u64"
+          },
+          {
+            "name": "raised_amount",
+            "docs": [
+              "Sum of all contributions ever made (refunds do not reduce it)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "claimed_amount",
+            "docs": [
+              "Paid out to the creator so far (excluding the bond)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "refunded_amount",
+            "docs": [
+              "Returned to supporters so far (excluding bond shares)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "supporter_count",
+            "type": "u32"
+          },
+          {
+            "name": "created_ts",
+            "type": "i64"
+          },
+          {
+            "name": "deadline_ts",
+            "docs": [
+              "Contributions close at this time."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "content_hash",
+            "docs": [
+              "SHA-256 of the off-chain post content (description, media), binding it to this account."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "bond_amount",
+            "docs": [
+              "Creator's own tokens locked in the vault as a guarantee."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "deliver_by_ts",
+            "docs": [
+              "The proof must be submitted before this time."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "review_secs",
+            "docs": [
+              "Length of the review window that starts when the proof is submitted."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "review_deadline_ts",
+            "type": "i64"
+          },
+          {
+            "name": "proof_hash",
+            "docs": [
+              "SHA-256 of the proof file."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "proof_ts",
+            "type": "i64"
+          },
+          {
+            "name": "approve_amount",
+            "docs": [
+              "Sum of the contributions of supporters who approved the proof."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "disputed_by",
+            "type": "pubkey"
+          },
+          {
+            "name": "dispute_ts",
+            "type": "i64"
+          },
+          {
+            "name": "bond_slashed",
+            "docs": [
+              "True once the promise is broken: supporters get the bond on top of their refund."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "bond_returned",
+            "docs": [
+              "True once the bond went back to the creator."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "outcome_recorded",
+            "docs": [
+              "True once the outcome was written to the creator's profile counters."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "spin_requested_ts",
+            "docs": [
+              "When randomness was last requested."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          },
+          {
+            "name": "title",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PostCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "kind",
+            "type": {
+              "defined": {
+                "name": "PostKind"
+              }
+            }
+          },
+          {
+            "name": "goal_amount",
+            "type": "u64"
+          },
+          {
+            "name": "deadline_ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PostKind",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Ask"
+          },
+          {
+            "name": "Promise"
+          },
+          {
+            "name": "Auction"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PostStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Delivering"
+          },
+          {
+            "name": "InReview"
+          },
+          {
+            "name": "Disputed"
+          },
+          {
+            "name": "Spinning"
+          },
+          {
+            "name": "Succeeded"
+          },
+          {
+            "name": "Paid"
+          },
+          {
+            "name": "Failed"
+          },
+          {
+            "name": "Cancelled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PostStatusChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "PostStatus"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Profile",
+      "docs": [
+        "On-chain identity and reputation of a creator. PDA: `[\"profile\", authority]`.",
+        "",
+        "Display name, bio and avatar live off-chain; everything here is written only by the program,",
+        "so the counters cannot be faked."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "created_ts",
+            "type": "i64"
+          },
+          {
+            "name": "post_count",
+            "docs": [
+              "Number of posts created so far; also the id of the next post."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_received",
+            "docs": [
+              "Tokens actually paid out to this creator: claims plus tips."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_tips",
+            "docs": [
+              "Part of `total_received` that came from direct tips."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "asks_funded",
+            "type": "u32"
+          },
+          {
+            "name": "promises_kept",
+            "type": "u32"
+          },
+          {
+            "name": "promises_broken",
+            "type": "u32"
+          },
+          {
+            "name": "auctions_held",
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "username",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ProfileCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "username",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PromiseDisputed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "supporter",
+            "type": "pubkey"
+          },
+          {
+            "name": "reason_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ProofApproved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "supporter",
+            "type": "pubkey"
+          },
+          {
+            "name": "approve_amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ProofSubmitted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "proof_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "review_deadline_ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Refunded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "supporter",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "bond_share",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SpinRequested",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post",
+            "type": "pubkey"
+          },
+          {
+            "name": "caller_seed",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SupporterStats",
+      "docs": [
+        "Lifetime support from one wallet to one creator. PDA: `[\"supporter\", creator, supporter]`.",
+        "",
+        "Updated by contributions and tips, reduced by refunds. Story gating reads this account:",
+        "\"supporters who gave me at least $X\" is a single on-chain number."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "supporter",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_amount",
+            "docs": [
+              "Contributions plus tips minus refunds, in token base units."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "tx_count",
+            "docs": [
+              "Number of contributions and tips."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "first_ts",
+            "type": "i64"
+          },
+          {
+            "name": "last_ts",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tipped",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "supporter",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "total_amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdateConfigArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "arbiter",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "paused",
+            "type": {
+              "option": "bool"
+            }
+          },
+          {
+            "name": "faucet_amount",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "faucet_cooldown_secs",
+            "type": {
+              "option": "i64"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "UsernameRecord",
+      "docs": [
+        "Reserves a username. PDA: `[\"username\", username]`. Lets anyone resolve `@name` to a wallet."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ],
+  "constants": [
+    {
+      "name": "ARBITER_TIMEOUT_SECS",
+      "docs": [
+        "If the arbiter does not rule on a dispute within 14 days the promise is unwound:",
+        "supporters are refunded and the bond goes back to the creator."
+      ],
+      "type": "i64",
+      "value": "1209600"
+    },
+    {
+      "name": "AUCTION_GRACE_SECS",
+      "docs": [
+        "An auction whose creator never finishes it becomes refundable 7 days after its deadline",
+        "(or 7 days after an unanswered randomness request)."
+      ],
+      "type": "i64",
+      "value": "604800"
+    },
+    {
+      "name": "AUCTION_SEED",
+      "type": "bytes",
+      "value": "[97, 117, 99, 116, 105, 111, 110]"
+    },
+    {
+      "name": "CONFIG_SEED",
+      "type": "bytes",
+      "value": "[99, 111, 110, 102, 105, 103]"
+    },
+    {
+      "name": "CONTRIBUTION_SEED",
+      "type": "bytes",
+      "value": "[99, 111, 110, 116, 114, 105, 98, 117, 116, 105, 111, 110]"
+    },
+    {
+      "name": "FAUCET_SEED",
+      "type": "bytes",
+      "value": "[102, 97, 117, 99, 101, 116]"
+    },
+    {
+      "name": "MAX_DELIVERY_SECS",
+      "type": "i64",
+      "value": "31536000"
+    },
+    {
+      "name": "MAX_DURATION_SECS",
+      "type": "i64",
+      "value": "15552000"
+    },
+    {
+      "name": "MAX_OPTIONS",
+      "docs": [
+        "Auction options: at most 16, labels up to 32 bytes."
+      ],
+      "type": "u8",
+      "value": "16"
+    },
+    {
+      "name": "MAX_OPTION_LABEL_LEN",
+      "type": "u8",
+      "value": "32"
+    },
+    {
+      "name": "MAX_REVIEW_SECS",
+      "type": "i64",
+      "value": "2592000"
+    },
+    {
+      "name": "MAX_TITLE_LEN",
+      "type": "u8",
+      "value": "80"
+    },
+    {
+      "name": "MAX_USERNAME_LEN",
+      "type": "u8",
+      "value": "20"
+    },
+    {
+      "name": "MIN_AMOUNT",
+      "docs": [
+        "Smallest contribution or tip, in token base units (0.01 USDC with 6 decimals)."
+      ],
+      "type": "u64",
+      "value": "10000"
+    },
+    {
+      "name": "MIN_BOND_BPS",
+      "docs": [
+        "A promise creator locks at least 10% of the goal as a bond."
+      ],
+      "type": "u64",
+      "value": "1000"
+    },
+    {
+      "name": "MIN_DELIVERY_SECS",
+      "docs": [
+        "Time the creator has to deliver after funding closes: one minute to 365 days."
+      ],
+      "type": "i64",
+      "value": "60"
+    },
+    {
+      "name": "MIN_DURATION_SECS",
+      "docs": [
+        "A post stays open between one minute and 180 days."
+      ],
+      "type": "i64",
+      "value": "60"
+    },
+    {
+      "name": "MIN_REVIEW_SECS",
+      "docs": [
+        "Supporters get between one minute and 30 days to review a submitted proof."
+      ],
+      "type": "i64",
+      "value": "60"
+    },
+    {
+      "name": "MIN_USERNAME_LEN",
+      "docs": [
+        "Usernames are 3..=20 characters of `a-z`, `0-9` and `_`."
+      ],
+      "type": "u8",
+      "value": "3"
+    },
+    {
+      "name": "NO_WINNER",
+      "docs": [
+        "`winner_index` value while an auction has no winner yet."
+      ],
+      "type": "u8",
+      "value": "255"
+    },
+    {
+      "name": "POST_SEED",
+      "type": "bytes",
+      "value": "[112, 111, 115, 116]"
+    },
+    {
+      "name": "PROFILE_SEED",
+      "type": "bytes",
+      "value": "[112, 114, 111, 102, 105, 108, 101]"
+    },
+    {
+      "name": "SPIN_RETRY_SECS",
+      "docs": [
+        "A randomness request expires on the oracle queue after 120 s; the creator may ask again after this."
+      ],
+      "type": "i64",
+      "value": "150"
+    },
+    {
+      "name": "SUPPORTER_SEED",
+      "type": "bytes",
+      "value": "[115, 117, 112, 112, 111, 114, 116, 101, 114]"
+    },
+    {
+      "name": "USERNAME_SEED",
+      "type": "bytes",
+      "value": "[117, 115, 101, 114, 110, 97, 109, 101]"
+    },
+    {
+      "name": "VAULT_SEED",
+      "type": "bytes",
+      "value": "[118, 97, 117, 108, 116]"
+    }
+  ]
+}
