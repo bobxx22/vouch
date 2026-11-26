@@ -40,7 +40,7 @@ const SPIN_EASE = [0.23, 1, 0.32, 1] as const;
 
 export type WheelOption = { label: string; amount: bigint };
 
-type Stage =
+export type WheelStage =
   | { name: "open" }
   | { name: "waiting" }
   | { name: "spinning"; round: number }
@@ -54,6 +54,8 @@ type WheelProps = {
   phase: "open" | "waiting" | "settled";
   /** VRF output from the auction account, once settled. */
   randomness?: Uint8Array;
+  /** Reports what the wheel is showing, so the page can reveal the result in step with it. */
+  onStageChange?: (stage: WheelStage) => void;
   className?: string;
 };
 
@@ -94,7 +96,7 @@ function openingCandidates(options: WheelOption[], mode: AuctionModeName): Wheel
     .map(({ index, weight }) => ({ index, weight }));
 }
 
-export function Wheel({ options, mode, phase, randomness, className }: WheelProps) {
+export function Wheel({ options, mode, phase, randomness, onStageChange, className }: WheelProps) {
   const reduceMotion = useReducedMotion();
   const rotation = useMotionValue(0);
   const runId = useRef(0);
@@ -109,9 +111,15 @@ export function Wheel({ options, mode, phase, randomness, className }: WheelProp
       : settleElimination(amounts, randomness);
   }, [phase, randomness, mode, amounts]);
 
-  const [stage, setStage] = useState<Stage>(() =>
+  const [stage, setStage] = useState<WheelStage>(() =>
     phase === "settled" ? { name: "done" } : phase === "waiting" ? { name: "waiting" } : { name: "open" },
   );
+
+  const reportStage = useRef(onStageChange);
+  reportStage.current = onStageChange;
+  useEffect(() => {
+    reportStage.current?.(stage);
+  }, [stage]);
 
   // Order of the backed options fixes each option's colour for the whole auction.
   const colorOf = useMemo(() => {
@@ -342,7 +350,9 @@ export function Wheel({ options, mode, phase, randomness, className }: WheelProp
                         <text
                           x={CENTER}
                           y={CENTER - (HUB_RADIUS + RADIUS) / 2}
-                          transform={`rotate(-90 ${CENTER} ${CENTER - (HUB_RADIUS + RADIUS) / 2})`}
+                          // Labels run along the radius; on the left half they are flipped so
+                          // that no label is upside down when the wheel is at rest.
+                          transform={`rotate(${mid % 360 > 180 ? 90 : -90} ${CENTER} ${CENTER - (HUB_RADIUS + RADIUS) / 2})`}
                           textAnchor="middle"
                           dominantBaseline="central"
                           fontSize={slice.span > 28 ? 17 : 14}

@@ -24,7 +24,7 @@ import {
   settleTop,
 } from "@/lib/solana/wheel";
 
-import { sliceColor, Wheel, type WheelOption } from "./wheel";
+import { sliceColor, Wheel, type WheelOption, type WheelStage } from "./wheel";
 
 /** Seconds after which an unanswered randomness request may be repeated (program constant). */
 const SPIN_RETRY_SECS = 150;
@@ -56,6 +56,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
   const tx = useTx();
   const now = useNow();
   const [newOption, setNewOption] = useState("");
+  const [wheelStage, setWheelStage] = useState<WheelStage | null>(null);
 
   const options = useMemo<WheelOption[]>(
     () => auction.options.map((option) => ({ label: option.label, amount: BigInt(option.amount) })),
@@ -69,6 +70,16 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
   const randomness = useMemo(() => fromHex(auction.randomness), [auction.randomness]);
   const open = acceptsMoney(post, now || undefined);
   const invalidate = [["post", post.address], ["feed"]];
+
+  // While the wheel replays the rounds, the list and the verdict follow it instead of
+  // giving the ending away: only rounds that already landed count as revealed.
+  const revealing = wheelStage?.name === "spinning" || wheelStage?.name === "landed";
+  const revealedRounds =
+    wheelStage?.name === "spinning"
+      ? wheelStage.round
+      : wheelStage?.name === "landed"
+        ? wheelStage.round + 1
+        : Number.POSITIVE_INFINITY;
 
   // Recompute the result locally and compare it with what the program stored.
   const verification = useMemo(() => {
@@ -152,6 +163,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
             mode={auction.mode}
             phase={settled ? "settled" : waiting ? "waiting" : "open"}
             randomness={hasRandomness ? randomness : undefined}
+            onStageChange={setWheelStage}
           />
         ) : null}
 
@@ -160,7 +172,9 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
             {settled
               ? usesWheel
-                ? "The wheel has stopped. The result below was derived on-chain from verifiable randomness."
+                ? revealing
+                  ? "The result is already on-chain. The wheel is replaying it round by round."
+                  : "The wheel has stopped. The result below was derived on-chain from verifiable randomness."
                 : "The auction is closed. The option with the most money won."
               : waiting
                 ? "The auction is frozen. The VRF oracle is delivering randomness straight to the program."
@@ -172,8 +186,13 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
               const amount = amounts[index]!;
               const color = colorOf(index);
               const outRound = auction.eliminationOrder.indexOf(index);
-              const isWinner = settled && auction.winnerIndex === index;
-              const isOut = settled && !isWinner && amount > 0n;
+              const isWinner = settled && !revealing && auction.winnerIndex === index;
+              const isOut =
+                settled &&
+                amount > 0n &&
+                (revealing
+                  ? auction.mode === "wheelElimination" && outRound >= 0 && outRound < revealedRounds
+                  : !isWinner);
               return (
                 <li
                   key={option.label}
@@ -199,7 +218,11 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                     <span className="block text-[12px] text-muted">
                       {isWinner
                         ? "Winner"
-                        : settled
+                        : settled && revealing && !isOut
+                          ? amount === 0n
+                            ? "Not backed"
+                            : "Still on the wheel"
+                          : settled
                           ? amount === 0n
                             ? "Not backed"
                             : outRound >= 0
@@ -314,7 +337,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
         </div>
       </div>
 
-      {settled && verification ? (
+      {settled && verification && !revealing ? (
         <div className="border-t border-line p-5 md:p-6">
           <div className="flex items-start gap-3">
             {verification.matches ? (
