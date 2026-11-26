@@ -1,0 +1,257 @@
+"use client";
+
+import {
+  type Address,
+  address,
+  getBase58Decoder,
+  type Instruction,
+  type TransactionSigner,
+} from "@solana/kit";
+import {
+  useConnectedWallet,
+  useWallets,
+  useWalletStatus,
+} from "@solana/kit-plugin-wallet/react";
+import { useClient } from "@solana/react";
+import { type QueryKey, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { toast } from "sonner";
+
+import { useUi } from "@/app/providers";
+import { buildSignInMessage } from "@/lib/shared/siws";
+import { explorerTxUrl } from "@/lib/solana/deployment";
+import { usdcAta } from "@/lib/solana/pdas";
+
+import { api } from "./api";
+import { describeError } from "./errors";
+import type { AppClient } from "./solana";
+
+export function useApp(): AppClient {
+  return useClient<AppClient>();
+}
+
+// ---------------------------------------------------------------------------
+// Wallet
+// ---------------------------------------------------------------------------
+
+export function useWallet() {
+  const client = useApp();
+  const connected = useConnectedWallet(client);
+  const status = useWalletStatus(client);
+  const wallets = useWallets(client);
+  // The server always renders "no wallet yet". Hold the same answer for the first client
+  // render so that hydration matches, then show what the browser actually knows.
+  const mounted = useMounted();
+  return {
+    client,
+    /** Address of the connected account, if any. */
+    address: mounted && connected ? address(connected.account.address) : undefined,
+    signer: (mounted && connected?.signer) || undefined,
+    walletName: connected?.wallet.name,
+    walletIcon: connected?.wallet.icon,
+    status,
+    /** False while the wallet plugin is still discovering wallets or reconnecting. */
+    ready: mounted && status !== "pending" && status !== "reconnecting",
+    wallets,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Session (Sign-In With Solana)
+// ---------------------------------------------------------------------------
+
+export function useSession() {
+  const query = useQuery({
+    queryKey: ["session"],
+    queryFn: api.session,
+    staleTime: 60_000,
+  });
+  return { wallet: query.data?.wallet ?? null, isLoading: query.isLoading };
+}
+
+/**
+ * Returns a function that makes sure the server session belongs to the connected wallet,
+ * asking the wallet to sign the sign-in message when it does not. Resolves to `false` when
+ * there is no wallet or the user declines.
+ */
+export function useEnsureSession() {
+  const { client, address: wallet } = useWallet();
+  const { openWallet } = useUi();
+  const queryClient = useQueryClient();
+
+  return useCallback(async (): Promise<boolean> => {
+    if (!wallet) {
+      openWallet();
+      return false;
+    }
+    const current = await queryClient.fetchQuery({
+      queryKey: ["session"],
+      queryFn: api.session,
+      staleTime: 60_000,
+    });
+    if (current.wallet === wallet) return true;
+
+    try {
+      const challenge = await api.challenge();
+      const message = buildSignInMessage({ ...challenge, address: wallet });
+      const signature = await client.wallet.signMessage(new TextEncoder().encode(message));
+      await api.verify(wallet, getBase58Decoder().decode(signature));
+      queryClient.setQueryData(["session"], { wallet });
+      await queryClient.invalidateQueries({ queryKey: ["me"] });
+      return true;
+    } catch (error) {
+      toast.error("Sign-in was not completed", { description: describeError(error) });
+      return false;
+    }
+  }, [client, wallet, openWallet, queryClient]);
+}
+
+/** The signed-in wallet's profile and follow list. Disabled until a session exists. */
+export function useMe() {
+  const { wallet } = useSession();
+  return useQuery({
+    queryKey: ["me", wallet],
+    queryFn: api.me,
+    enabled: Boolean(wallet),
+    staleTime: 15_000,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Balances
+// ---------------------------------------------------------------------------
+
+export function useBalances(owner: Address | undefined) {
+  const client = useApp();
+  return useQuery({
+    queryKey: ["balances", owner],
+    enabled: Boolean(owner),
+    refetchInterval: 20_000,
+    queryFn: async () => {
+      const ata = await usdcAta(owner!);
+      const [sol, token] = await Promise.all([
+        client.rpc.getBalance(owner!, { commitment: "confirmed" }).send(),
+        client.rpc
+          .getTokenAccountBalance(ata, { commitment: "confirmed" })
+          .send()
+          .then((result) => BigInt(result.value.amount))
+          // No token account yet means a balance of zero.
+          .catch(() => 0n),
+      ]);
+      return { sol: sol.value as bigint, usdc: token };
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Transactions
+// ---------------------------------------------------------------------------
+
+export type TxOptions = {
+  /** Shown while the wallet prompt is open and the transaction is in flight. */
+  pending: string;
+  /** Shown once the transaction is confirmed. */
+  success: string;
+  /** Extra line under the success title. */
+  successDescription?: string;
+  /** Query keys to refresh after confirmation. */
+  invalidate?: QueryKey[];
+};
+
+/**
+ * Sends a transaction with consistent feedback: one toast that moves from "confirm in your
+ * wallet" to "confirmed" (with an Explorer link) or to a plain-language error.
+ * Resolves to the signature, or `null` when nothing was sent.
+ */
+export function useTx() {
+  const { client, signer } = useWallet();
+  const { openWallet } = useUi();
+  const queryClient = useQueryClient();
+  const [pending, setPending] = useState(false);
+
+  const send = useCallback(
+    async (
+      build: (signer: TransactionSigner) => Promise<Instruction[]>,
+      options: TxOptions,
+    ): Promise<string | null> => {
+      if (!signer) {
+        openWallet();
+        return null;
+      }
+      setPending(true);
+      const id = toast.loading(options.pending, {
+        description: "Confirm in your wallet",
+      });
+      try {
+        const instructions = await build(signer);
+        const result = await client.sendTransaction(instructions);
+        const signature = result.context.signature;
+        toast.success(options.success, {
+          id,
+          description: options.successDescription ?? "Confirmed on Solana devnet",
+          action: {
+            label: "Explorer",
+            onClick: () => window.open(explorerTxUrl(signature), "_blank", "noopener"),
+          },
+          duration: 6_000,
+        });
+        // Balances always change; the server caches chain reads for a moment, so refresh
+        // once now and once after its cache has turned over.
+        const keys: QueryKey[] = [["balances"], ...(options.invalidate ?? [])];
+        const refresh = () =>
+          keys.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
+        refresh();
+        setTimeout(refresh, 3_500);
+        return signature;
+      } catch (error) {
+        toast.error("Transaction not sent", { id, description: describeError(error) });
+        return null;
+      } finally {
+        setPending(false);
+      }
+    },
+    [client, signer, openWallet, queryClient],
+  );
+
+  return { send, pending };
+}
+
+// ---------------------------------------------------------------------------
+// Time
+// ---------------------------------------------------------------------------
+
+const clockListeners = new Set<() => void>();
+let clockTimer: ReturnType<typeof setInterval> | undefined;
+let clockNow = Math.floor(Date.now() / 1000);
+
+function subscribeClock(listener: () => void) {
+  clockListeners.add(listener);
+  clockTimer ??= setInterval(() => {
+    clockNow = Math.floor(Date.now() / 1000);
+    clockListeners.forEach((notify) => notify());
+  }, 1000);
+  return () => {
+    clockListeners.delete(listener);
+    if (clockListeners.size === 0 && clockTimer) {
+      clearInterval(clockTimer);
+      clockTimer = undefined;
+    }
+  };
+}
+
+/** Current Unix time in seconds, ticking once a second. One shared timer for the whole app. */
+export function useNow(): number {
+  return useSyncExternalStore(
+    subscribeClock,
+    () => clockNow,
+    // The server render and the first client render must agree; the first tick corrects it.
+    () => 0,
+  );
+}
+
+/** True after the first client render: for UI that depends on browser-only state. */
+export function useMounted(): boolean {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return mounted;
+}

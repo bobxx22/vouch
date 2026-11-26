@@ -1,26 +1,252 @@
 @import "tailwindcss";
 
+/*
+ * Visual language: a dark stage, one loud purple-to-green gradient moment per screen,
+ * the parallelogram slant as the only decorative shape, tight confident type, and numbers
+ * as the main visual accent.
+ */
+
+@theme {
+  --color-bg: #040407;
+  --color-section: #0a0a0e;
+  --color-elev: #13131a;
+  --color-elev-2: #1b1b24;
+  --color-line: rgb(255 255 255 / 0.1);
+  --color-line-strong: rgb(255 255 255 / 0.2);
+
+  --color-ink: #ffffff;
+  --color-muted: #a8aab2;
+  --color-faint: #6f717b;
+
+  --color-purple: #9945ff;
+  /* Purple that stays readable at body sizes on dark surfaces. */
+  --color-purple-soft: #c4a1ff;
+  --color-green: #14f195;
+  --color-magenta: #dc1fff;
+  --color-danger: #ff5c7a;
+  --color-warn: #ffc24b;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --breakpoint-xs: 380px;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  --gradient: linear-gradient(90deg, #9945ff 0%, #14f195 100%);
+  --gradient-3: linear-gradient(90deg, #dc1fff 0%, #9945ff 50%, #14f195 100%);
+  /* Horizontal offset of a slanted edge per unit of height: one angle everywhere. */
+  --slant: 0.3;
+  --tabbar-h: 4rem;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* ------------------------------------------------------------------ */
+/* Base: the platform layer that makes a web app feel native on phones */
+/* ------------------------------------------------------------------ */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-bg);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Below 16px iOS zooms into focused inputs and never zooms back. */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"],
+[role="tab"] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(153 69 255 / 0.45);
+}
+
+/* ------------------------------------------------------------------ */
+/* Type                                                               */
+/* ------------------------------------------------------------------ */
+
+@utility display {
+  font-stretch: 118%;
+  font-weight: 750;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+
+/* Stat-led numerals: wide, heavy, aligned. */
+@utility stat {
+  font-stretch: 122%;
+  font-weight: 760;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility text-gradient {
+  /* Solid fallback first: stays legible under forced colors. */
+  color: var(--color-green);
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  @media (forced-colors: active) {
+    -webkit-text-fill-color: currentColor;
+    background: none;
+  }
+}
+
+@utility bg-gradient-brand {
+  background: var(--gradient);
+}
+
+/* ------------------------------------------------------------------ */
+/* Shape: the slant                                                    */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Parallelogram with both vertical edges slanted. `--slant-h` is the element's height;
+ * set it where the height is not the default control height.
+ */
+@utility slant {
+  --so: calc(var(--slant-h, 3rem) * var(--slant));
+  clip-path: polygon(var(--so) 0, 100% 0, calc(100% - var(--so)) 100%, 0 100%);
+}
+
+/* Only the trailing edge is slanted (progress fills, tabs that start flush left). */
+@utility slant-end {
+  --so: calc(var(--slant-h, 3rem) * var(--slant));
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--so)) 100%, 0 100%);
+}
+
+@utility slant-start {
+  --so: calc(var(--slant-h, 3rem) * var(--slant));
+  clip-path: polygon(var(--so) 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* ------------------------------------------------------------------ */
+/* Surfaces                                                            */
+/* ------------------------------------------------------------------ */
+
+@utility panel {
+  background: rgb(19 19 26 / 0.78);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid var(--color-line);
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-elev);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@utility hairline {
+  border: 1px solid var(--color-line);
+}
+
+@utility scrim-b {
+  background: linear-gradient(
+    to top,
+    rgb(4 4 7 / 0.96) 0%,
+    rgb(4 4 7 / 0.78) 32%,
+    rgb(4 4 7 / 0.2) 62%,
+    rgb(4 4 7 / 0) 100%
+  );
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: var(--safe-bottom);
+}
+
+@utility pt-safe {
+  padding-top: var(--safe-top);
+}
+
+/* Press feedback: instant on pointer-down, for every input type. */
+@utility pressable {
+  transition:
+    transform 120ms var(--ease-out),
+    filter 120ms var(--ease-out),
+    background-color 120ms var(--ease-out);
+  &:active {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      transform: none;
+      filter: brightness(0.9);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Bottom sheets (Vaul)                                                */
+/* ------------------------------------------------------------------ */
+
+[data-vaul-drawer] {
+  will-change: transform;
+}
+
+/* ------------------------------------------------------------------ */
+/* Toasts (Sonner)                                                     */
+/* ------------------------------------------------------------------ */
+
+[data-sonner-toaster] {
+  --width: 380px;
+  font-family: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

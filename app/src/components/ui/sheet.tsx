@@ -1,0 +1,50 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { Drawer } from "vaul";
+
+type SheetProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  children: ReactNode;
+  /** Pinned below the scrolling content: the action of the sheet. */
+  footer?: ReactNode;
+};
+
+/**
+ * Bottom sheet for every focused task (wallet, contribute, tip, confirm). Dragging, velocity
+ * dismissal, focus trapping and Escape handling come from Vaul.
+ */
+export function Sheet({ open, onOpenChange, title, description, children, footer }: SheetProps) {
+  return (
+    <Drawer.Root open={open} onOpenChange={onOpenChange}>
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/70" />
+        <Drawer.Content
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-xl flex-col border-t border-line-strong bg-elev outline-none"
+          aria-describedby={description ? undefined : ""}
+        >
+          <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 bg-white/25" aria-hidden />
+          <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5">
+            <Drawer.Title className="display text-[26px]">{title}</Drawer.Title>
+            {description ? (
+              <Drawer.Description className="mt-1.5 text-[15px] leading-snug text-muted">
+                {description}
+              </Drawer.Description>
+            ) : null}
+            <div className="mt-5">{children}</div>
+          </div>
+          {footer ? (
+            <div className="shrink-0 border-t border-line bg-elev px-5 pt-4 pb-[calc(1rem+var(--safe-bottom))]">
+              {footer}
+            </div>
+          ) : (
+            <div className="pb-safe" />
+          )}
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
+  );
+}

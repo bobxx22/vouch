@@ -1,0 +1,166 @@
+import type {
+  CommentDto,
+  PostDto,
+  ProfileDto,
+  StoryDto,
+  StoryTrayItem,
+  SupporterDto,
+} from "@/lib/shared/types";
+
+/**
+ * Typed wrappers around the app's own API routes.
+ */
+
+export class ApiClientError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    headers: init?.body ? { "content-type": "application/json", ...init.headers } : init?.headers,
+    credentials: "same-origin",
+  });
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    data = undefined;
+  }
+  if (!response.ok) {
+    const message =
+      (data as { error?: string } | undefined)?.error ?? "The server did not answer. Try again.";
+    throw new ApiClientError(response.status, message);
+  }
+  return data as T;
+}
+
+const get = <T>(path: string) => request<T>(path);
+const send = <T>(method: string, path: string, body?: unknown) =>
+  request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+
+// -- session -----------------------------------------------------------------
+
+export type Challenge = { domain: string; uri: string; nonce: string; issuedAt: string };
+
+export const api = {
+  challenge: () => get<Challenge>("/api/auth/challenge"),
+  verify: (address: string, signature: string) =>
+    send<{ wallet: string }>("POST", "/api/auth/verify", { address, signature }),
+  session: () => get<{ wallet: string | null }>("/api/auth/session"),
+  signOut: () => send<{ wallet: null }>("DELETE", "/api/auth/session"),
+
+  me: () =>
+    get<{ wallet: string | null; profile?: ProfileDto; following?: string[] }>("/api/me"),
+  saveProfile: (edit: {
+    displayName?: string | null;
+    bio?: string | null;
+    avatarKey?: string | null;
+    links?: string[];
+  }) => send<{ profile: ProfileDto }>("PUT", "/api/me", edit),
+
+  // -- posts -----------------------------------------------------------------
+
+  feed: (params: { tab?: string; kind?: string; sort?: string; creator?: string }) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) if (value) query.set(key, value);
+    return get<{ posts: PostDto[] }>(`/api/feed?${query}`);
+  },
+  post: (address: string) => get<{ post: PostDto; liked: boolean }>(`/api/posts/${address}`),
+  supporters: (address: string) =>
+    get<{ supporters: SupporterDto[] }>(`/api/posts/${address}/supporters`),
+  comments: (address: string) => get<{ comments: CommentDto[] }>(`/api/posts/${address}/comments`),
+  addComment: (address: string, body: string) =>
+    send<{ comment: CommentDto }>("POST", `/api/posts/${address}/comments`, { body }),
+  like: (address: string, liked: boolean) =>
+    send<{ liked: boolean; likes: number }>("POST", `/api/posts/${address}/like`, { liked }),
+  saveContent: (content: {
+    description: string;
+    media: { key: string; kind: "image" | "video"; width?: number; height?: number }[];
+  }) => send<{ contentHash: string }>("POST", "/api/content", content),
+
+  // -- profiles --------------------------------------------------------------
+
+  profile: (handle: string) =>
+    get<{ profile: ProfileDto; following: boolean }>(`/api/profiles/${encodeURIComponent(handle)}`),
+  follow: (wallet: string, follow: boolean) =>
+    send<{ following: boolean }>("POST", "/api/follow", { wallet, follow }),
+  support: (wallet: string, creator?: string) =>
+    get<{
+      supportTotal: string | null;
+      contributions: { post: PostDto; amount: string; approved: boolean }[];
+    }>(`/api/wallets/${wallet}/support${creator ? `?creator=${creator}` : ""}`),
+
+  // -- stories ---------------------------------------------------------------
+
+  storyTray: () => get<{ tray: StoryTrayItem[] }>("/api/stories"),
+  stories: (creator: string) => get<{ stories: StoryDto[] }>(`/api/stories?creator=${creator}`),
+  createStory: (story: {
+    kind: "image" | "video" | "text";
+    mediaKey?: string;
+    preview?: string;
+    body?: string;
+    background?: string;
+    access: string;
+    minSupport?: string;
+    post?: string;
+  }) => send<{ id: string }>("POST", "/api/stories", story),
+  markStorySeen: (id: string) => send<{ ok: true }>("POST", `/api/stories/${id}`),
+  deleteStory: (id: string) => send<{ ok: true }>("DELETE", `/api/stories/${id}`),
+
+  // -- promises --------------------------------------------------------------
+
+  proof: (post: string) =>
+    get<{
+      proof: {
+        note: string | null;
+        sha256: string;
+        url: string | null;
+        contentType: string | null;
+        createdAt: string;
+      } | null;
+    }>(`/api/proofs/${post}`),
+  saveProof: (post: string, proof: { mediaKey?: string; note?: string; sha256: string }) =>
+    send<{ ok: true }>("POST", `/api/proofs/${post}`, proof),
+  disputeNotes: (post: string) =>
+    get<{
+      notes: { reason: string; reasonHash: string; createdAt: string; author: SupporterDto["author"] }[];
+    }>(`/api/disputes/${post}`),
+  saveDisputeNote: (post: string, reason: string) =>
+    send<{ reasonHash: string }>("POST", `/api/disputes/${post}`, { reason }),
+
+  // -- faucet and uploads ----------------------------------------------------
+
+  faucet: (address: string) =>
+    send<{ signature: string; usdc: string; sol: string }>("POST", "/api/faucet", { address }),
+  uploadUrl: (file: { contentType: string; size: number; visibility: "public" | "private" }) =>
+    send<{
+      key: string;
+      url: string | null;
+      upload: { url: string; headers: Record<string, string> };
+    }>("POST", "/api/media/upload-url", file),
+};
+
+/** Uploads a file and returns its storage key (and URL, for public files). */
+export async function uploadFile(
+  file: Blob,
+  visibility: "public" | "private",
+): Promise<{ key: string; url: string | null }> {
+  const target = await api.uploadUrl({
+    contentType: file.type,
+    size: file.size,
+    visibility,
+  });
+  const response = await fetch(target.upload.url, {
+    method: "PUT",
+    headers: target.upload.headers,
+    body: file,
+  });
+  if (!response.ok) throw new ApiClientError(response.status, "The upload failed. Try again.");
+  return { key: target.key, url: target.url };
+}

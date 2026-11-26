@@ -1,10 +1,15 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
-import { loadEnvConfig } from "@next/env";
+
 import type { NextConfig } from "next";
 
 // Local development keeps a single `.env.local` at the repository root (shared with the
-// program scripts). On Vercel the variables come from the project settings instead.
-loadEnvConfig(path.resolve(process.cwd(), ".."), process.env.NODE_ENV !== "production");
+// program scripts). Variables that are already set win, so on Vercel the project settings
+// stay in charge and this is a no-op.
+const rootEnv = path.resolve(process.cwd(), "..", ".env.local");
+if (existsSync(rootEnv)) {
+  process.loadEnvFile(rootEnv);
+}
 
 const nextConfig: NextConfig = {
   cacheComponents: true,

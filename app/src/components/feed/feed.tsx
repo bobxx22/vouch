@@ -1,0 +1,251 @@
+"use client";
+
+import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { ContributeSheet } from "@/components/post/contribute-sheet";
+import { StoryTray } from "@/components/stories/story-tray";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { Countdown, EmptyState, Skeleton } from "@/components/ui/misc";
+import { handleOf, nameOf } from "@/lib/client/format";
+import { useEnsureSession, useSession } from "@/lib/client/hooks";
+import { escrowRule, KIND_LABEL, useFeed } from "@/lib/client/posts";
+import type { PostDto } from "@/lib/shared/types";
+
+import { type DeckHandle, SwipeDeck } from "./swipe-deck";
+
+const KINDS = [
+  { value: "", label: "Everything" },
+  { value: "ask", label: "Asks" },
+  { value: "promise", label: "Promises" },
+  { value: "auction", label: "Auctions" },
+];
+
+const SORTS = [
+  { value: "new", label: "Newest" },
+  { value: "ending", label: "Ending soon" },
+  { value: "funded", label: "Almost funded" },
+];
+
+export function Feed() {
+  const router = useRouter();
+  const session = useSession();
+  const ensureSession = useEnsureSession();
+
+  const [tab, setTab] = useState<"explore" | "following">("explore");
+  const [kind, setKind] = useState("");
+  const [sort, setSort] = useState("new");
+  const feed = useFeed({ tab, kind, sort });
+
+  // Posts the viewer already swiped away in this session, so a refetch does not bring them back.
+  const [seen, setSeen] = useState<string[]>([]);
+  const [supporting, setSupporting] = useState<PostDto | null>(null);
+  const deck = useRef<DeckHandle>(null);
+
+  const remaining = useMemo(
+    () => (feed.data ?? []).filter((post) => !seen.includes(post.address)),
+    [feed.data, seen],
+  );
+  const top = remaining[0];
+
+  const resetFilters = (apply: () => void) => {
+    apply();
+    setSeen([]);
+  };
+
+  // Arrow keys drive the deck on desktop.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!top || supporting) return;
+      const target = event.target as HTMLElement | null;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (event.key === "ArrowLeft") deck.current?.dismiss(-1);
+      if (event.key === "ArrowRight") setSupporting(top);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [top, supporting]);
+
+  return (
+    <div>
+      <StoryTray />
+
+      <div className="mt-4 flex items-end justify-between gap-4">
+        <div className="flex gap-6" role="tablist" aria-label="Feed">
+          {(["explore", "following"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={tab === value}
+              onClick={() => resetFilters(() => setTab(value))}
+              className={
+                tab === value
+                  ? "display border-b-2 border-white pb-1.5 text-2xl text-ink outline-none"
+                  : "display border-b-2 border-transparent pb-1.5 text-2xl text-faint outline-none hover:text-muted focus-visible:text-ink"
+              }
+            >
+              {value === "explore" ? "Explore" : "Following"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+        {KINDS.map((option) => (
+          <Chip
+            key={option.value}
+            selected={kind === option.value}
+            onClick={() => resetFilters(() => setKind(option.value))}
+          >
+            {option.label}
+          </Chip>
+        ))}
+        <span className="mx-1 w-px shrink-0 self-stretch bg-line" aria-hidden />
+        {SORTS.map((option) => (
+          <Chip
+            key={option.value}
+            selected={sort === option.value}
+            onClick={() => resetFilters(() => setSort(option.value))}
+          >
+            {option.label}
+          </Chip>
+        ))}
+      </div>
+
+      <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
+        <section aria-label="Posts">
+          <div className="relative h-[min(64dvh,620px)] min-h-[440px]">
+            {feed.isLoading ? (
+              <Skeleton className="size-full" />
+            ) : tab === "following" && !session.wallet ? (
+              <EmptyState
+                title="Follow people to fill this tab."
+                action={<Button onClick={() => void ensureSession()}>Sign in</Button>}
+              >
+                Sign in with your wallet, follow a few creators, and their asks, promises and
+                auctions show up here.
+              </EmptyState>
+            ) : remaining.length === 0 ? (
+              <EmptyState
+                title={feed.data?.length ? "You're all caught up." : "Nothing here yet."}
+                action={
+                  feed.data?.length ? (
+                    <Button
+                      variant="secondary"
+                      icon={<RotateCcw className="size-4" aria-hidden />}
+                      onClick={() => setSeen([])}
+                    >
+                      Start over
+                    </Button>
+                  ) : (
+                    <Link href="/create">
+                      <Button>Create a post</Button>
+                    </Link>
+                  )
+                }
+              >
+                {feed.data?.length
+                  ? "That was every open post matching these filters."
+                  : "Be the first: ask for help, make a promise, or let people vote with a wheel."}
+              </EmptyState>
+            ) : (
+              <SwipeDeck
+                ref={deck}
+                posts={remaining}
+                onAdvance={() => top && setSeen((list) => [...list, top.address])}
+                onSupport={setSupporting}
+                onOpen={(post) => router.push(`/p/${post.address}`)}
+              />
+            )}
+          </div>
+
+          {top && !feed.isLoading ? (
+            <div className="mt-4 flex items-center gap-3">
+              <Button
+                variant="secondary"
+                aria-label="Skip this post"
+                icon={<ArrowLeft className="size-4" aria-hidden />}
+                onClick={() => deck.current?.dismiss(-1)}
+              >
+                Skip
+              </Button>
+              <Button className="flex-1" onClick={() => setSupporting(top)}>
+                Support
+                <ArrowRight className="size-4" aria-hidden />
+              </Button>
+            </div>
+          ) : null}
+          <p className="mt-3 hidden text-[12px] text-faint lg:block">
+            Swipe, or use the arrow keys: left to skip, right to support.
+          </p>
+        </section>
+
+        {top ? <FeedAside post={top} /> : null}
+      </div>
+
+      <ContributeSheet
+        post={supporting}
+        open={Boolean(supporting)}
+        onOpenChange={(open) => !open && setSupporting(null)}
+        onDone={() => deck.current?.dismiss(1)}
+      />
+    </div>
+  );
+}
+
+/** Details of the card in front, shown next to the deck on wide screens. */
+function FeedAside({ post }: { post: PostDto }) {
+  return (
+    <aside className="hidden min-w-0 lg:block" aria-label="About this post">
+      <Link href={`/u/${post.author.username ?? post.author.wallet}`} className="flex items-center gap-3 outline-none">
+        <Avatar author={post.author} size={48} />
+        <span className="min-w-0">
+          <span className="block truncate text-[17px] font-semibold">{nameOf(post.author)}</span>
+          <span className="block truncate text-[13px] text-muted">{handleOf(post.author)}</span>
+        </span>
+      </Link>
+
+      <h2 className="display mt-6 text-4xl text-balance">{post.title}</h2>
+      {post.content?.description ? (
+        <p className="mt-4 line-clamp-6 text-[16px] leading-relaxed whitespace-pre-line text-muted">
+          {post.content.description}
+        </p>
+      ) : null}
+
+      <dl className="mt-6 grid grid-cols-3 gap-px bg-line">
+        <div className="bg-bg py-3 pr-3">
+          <dt className="text-[12px] text-muted">Kind</dt>
+          <dd className="mt-1 font-semibold">{KIND_LABEL[post.kind]}</dd>
+        </div>
+        <div className="bg-bg px-3 py-3">
+          <dt className="text-[12px] text-muted">Closes in</dt>
+          <dd className="mt-1 font-semibold">
+            <Countdown to={post.deadlineTs} />
+          </dd>
+        </div>
+        <div className="bg-bg py-3 pl-3">
+          <dt className="text-[12px] text-muted">Supporters</dt>
+          <dd className="nums mt-1 font-semibold">{post.supporterCount}</dd>
+        </div>
+      </dl>
+
+      <div className="mt-6 border-l-2 border-green pl-4">
+        <p className="text-[13px] font-semibold">What happens to the money</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-muted">{escrowRule(post)}</p>
+      </div>
+
+      <Link
+        href={`/p/${post.address}`}
+        className="mt-6 inline-flex items-center gap-1.5 text-[15px] font-semibold underline decoration-white/30 underline-offset-4 outline-none hover:decoration-white focus-visible:decoration-white"
+      >
+        Open the full post
+        <ArrowRight className="size-4" aria-hidden />
+      </Link>
+    </aside>
+  );
+}
