@@ -32,7 +32,7 @@ export function PostCard({ post, emphasis = false }: { post: PostDto; emphasis?:
         )}
       </header>
 
-      <div className="relative p-4 pt-10">
+      <div className="relative p-4 pt-4 lg:pt-10">
         <div className="flex items-center gap-2.5">
           <Avatar author={post.author} size={30} />
           <span className="truncate text-[14px] font-semibold">{handleOf(post.author)}</span>
@@ -42,9 +42,12 @@ export function PostCard({ post, emphasis = false }: { post: PostDto; emphasis?:
           </span>
         </div>
 
-        <h2 className="display mt-3 line-clamp-3 text-[28px] text-balance">{post.title}</h2>
+        {/* Phone cards are short: two lines of title, two auction options. */}
+        <h2 className="display mt-3 line-clamp-2 text-[26px] text-balance lg:line-clamp-3 lg:text-[28px]">
+          {post.title}
+        </h2>
 
-        <div className="mt-5">
+        <div className="mt-4 lg:mt-5">
           <FundingFigure post={post} />
           {post.kind === "auction" ? (
             <AuctionBars post={post} />
@@ -79,7 +82,7 @@ function AuctionBars({ post }: { post: PostDto }) {
       {options.map((option, index) => {
         const share = max > 0n ? Number((option.value * 1000n) / max) / 10 : 0;
         return (
-          <li key={option.label} className="relative h-7">
+          <li key={option.label} className={clsx("relative h-7", index === 2 && "hidden lg:block")}>
             <div
               className={clsx("slant-end absolute inset-y-0 left-0", index === 0 ? "bg-white/85" : "bg-white/22")}
               style={{ width: `${Math.max(share, 12)}%`, "--slant-h": "1.75rem" } as CSSProperties}

@@ -555,7 +555,7 @@ export function CreateFlow() {
           Publish {kindInfo.title.toLowerCase()}
         </Button>
         <p className="mt-3 max-w-lg text-[12px] leading-relaxed text-faint">
-          One transaction. Publishing sets aside about {kind === "auction" ? "0.014" : "0.007"} SOL of rent for
+          One transaction. Publishing sets aside about {kind === "auction" ? "0.0096" : "0.0043"} SOL of rent for
           the post and its escrow account
           {kind === "promise" ? `, and moves your ${formatUsd(bondAmount)} bond into that escrow` : ""}.
         </p>

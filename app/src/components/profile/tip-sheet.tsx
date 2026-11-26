@@ -108,7 +108,7 @@ export function TipSheet({
           </Button>
           <p className="mt-3 text-[12px] leading-snug text-faint">
             Network fee under $0.01, paid in SOL. Your first tip to a creator also sets aside about
-            0.002 SOL for the on-chain record of your support.
+            0.0012 SOL for the on-chain record of your support.
           </p>
         </div>
       }

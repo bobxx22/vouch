@@ -155,7 +155,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
           </Button>
           <p className="mt-3 text-[12px] leading-snug text-faint">
             Network fee under $0.01, paid in SOL. Your first contribution to a post also sets
-            aside about 0.003 SOL for its on-chain records.
+            aside about 0.0023 SOL for its on-chain records.
           </p>
         </div>
       }

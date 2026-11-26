@@ -126,7 +126,7 @@ export function ClaimUsername({ onDone }: { onDone?: (username: string) => void 
         Claim username
       </Button>
       <p className="mt-3 text-[12px] leading-snug text-faint">
-        One transaction. It creates your on-chain profile and locks about 0.004 SOL of rent for it.
+        One transaction. It creates your on-chain profile and locks about 0.0023 SOL of rent for it.
       </p>
     </form>
   );

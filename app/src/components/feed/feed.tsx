@@ -71,10 +71,13 @@ export function Feed() {
   }, [top, supporting]);
 
   return (
-    <div>
+    // On phones the deck is sized so that stories, filters, the card and its two buttons fit
+    // on one screen: the viewport minus everything else on the page (`--feed-chrome`), which
+    // is taller when the story row is showing.
+    <div className="[--feed-chrome:21.5rem] has-[[data-story-tray]]:[--feed-chrome:27.75rem]">
       <StoryTray />
 
-      <div className="mt-4 flex items-end justify-between gap-4">
+      <div className="mt-3 flex items-end justify-between gap-4 lg:mt-4">
         <div className="flex gap-6" role="tablist" aria-label="Feed">
           {(["explore", "following"] as const).map((value) => (
             <button
@@ -85,8 +88,8 @@ export function Feed() {
               onClick={() => resetFilters(() => setTab(value))}
               className={
                 tab === value
-                  ? "display border-b-2 border-white pb-1.5 text-2xl text-ink outline-none"
-                  : "display border-b-2 border-transparent pb-1.5 text-2xl text-faint outline-none hover:text-muted focus-visible:text-ink"
+                  ? "display border-b-2 border-white pb-1.5 text-xl text-ink outline-none lg:text-2xl"
+                  : "display border-b-2 border-transparent pb-1.5 text-xl text-faint outline-none hover:text-muted focus-visible:text-ink lg:text-2xl"
               }
             >
               {value === "explore" ? "Explore" : "Following"}
@@ -95,7 +98,7 @@ export function Feed() {
         </div>
       </div>
 
-      <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+      <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-4 lg:px-0">
         {KINDS.map((option) => (
           <Chip
             key={option.value}
@@ -117,9 +120,9 @@ export function Feed() {
         ))}
       </div>
 
-      <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
+      <div className="mt-4 grid gap-8 lg:mt-5 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
         <section aria-label="Posts">
-          <div className="relative h-[min(64dvh,620px)] min-h-[440px]">
+          <div className="relative h-[clamp(330px,calc(100dvh-var(--feed-chrome)),620px)] lg:h-[min(64dvh,620px)] lg:min-h-[440px]">
             {feed.isLoading ? (
               <Skeleton className="size-full" />
             ) : tab === "following" && !session.wallet ? (
@@ -165,7 +168,7 @@ export function Feed() {
           </div>
 
           {top && !feed.isLoading ? (
-            <div className="mt-4 flex items-center gap-3">
+            <div className="mt-3 flex items-center gap-3 lg:mt-4">
               <Button
                 variant="secondary"
                 aria-label="Skip this post"

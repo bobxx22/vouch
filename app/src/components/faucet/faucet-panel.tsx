@@ -136,7 +136,7 @@ export function FaucetPanel() {
         <div>
           <dt className="font-semibold">SOL when you have none</dt>
           <dd className="mt-1 text-muted">
-            Wallets that run low get 0.03 SOL for fees and account rent. Come back any time you
+            Wallets that run low get 0.02 SOL for fees and account rent. Come back any time you
             run out.
           </dd>
         </div>

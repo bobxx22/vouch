@@ -1,6 +1,7 @@
 import "server-only";
 
 import { type Address, isAddress } from "@solana/kit";
+import { unstable_rethrow } from "next/navigation";
 import type { ZodType } from "zod";
 
 import { getSessionWallet } from "./session";
@@ -30,6 +31,8 @@ export function route<Args extends unknown[]>(
     try {
       return await handler(...args);
     } catch (error) {
+      // The framework signals "this route is dynamic" by throwing; that must pass through.
+      unstable_rethrow(error);
       if (error instanceof ApiFailure) {
         return Response.json({ error: error.message }, { status: error.status });
       }

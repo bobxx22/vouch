@@ -15,6 +15,8 @@ import {
   type TransactionSigner,
 } from "@solana/kit";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { usdcAta } from "@/lib/solana/pdas";
 
 import { rpc } from "./chain";
@@ -104,6 +106,7 @@ export function actionRoute<Args extends unknown[]>(
     try {
       return await handler(...args);
     } catch (error) {
+      unstable_rethrow(error);
       if (error instanceof ActionFailure) return actionError(error.message, error.status);
       console.error(error);
       return actionError("Something went wrong on our side. Try again.", 500);

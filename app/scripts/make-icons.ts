@@ -4,11 +4,12 @@
  *   pnpm script make-icons
  *
  * No image library: the mark is two parallelograms, so a small supersampling rasteriser and
- * a hand-written PNG encoder are enough. The output is committed; rerun only when the mark changes.
+ * the scripts' own PNG encoder are enough. The output is committed; rerun only when the mark changes.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { crc32, deflateSync } from "node:zlib";
+
+import { encodePng } from "./png";
 
 type Point = [number, number];
 type Rgb = [number, number, number];
@@ -109,34 +110,6 @@ function render(size: number, coverage: number, transparent = false): Buffer {
   return pixels;
 }
 
-function chunk(type: string, data: Buffer): Buffer {
-  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const checksum = Buffer.alloc(4);
-  checksum.writeUInt32BE(crc32(body) >>> 0);
-  return Buffer.concat([length, body, checksum]);
-}
-
-function encodePng(size: number, rgba: Buffer): Buffer {
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
-  header[8] = 8; // bit depth
-  header[9] = 6; // RGBA
-  // Each scanline starts with a filter byte (0 = none).
-  const raw = Buffer.alloc((size * 4 + 1) * size);
-  for (let y = 0; y < size; y++) {
-    rgba.copy(raw, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
-  }
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(raw, { level: 9 })),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
 const outputs: { file: string; size: number; coverage: number; transparent?: boolean }[] = [
   { file: "public/icon-192.png", size: 192, coverage: 0.56 },
   { file: "public/icon-512.png", size: 512, coverage: 0.56 },
@@ -149,7 +122,11 @@ const outputs: { file: string; size: number; coverage: number; transparent?: boo
 for (const output of outputs) {
   const target = path.join(process.cwd(), output.file);
   mkdirSync(path.dirname(target), { recursive: true });
-  const png = encodePng(output.size, render(output.size, output.coverage, output.transparent));
+  const png = encodePng(
+    output.size,
+    output.size,
+    render(output.size, output.coverage, output.transparent),
+  );
   writeFileSync(target, png);
   console.log(`${output.file}  ${output.size}px  ${png.length} bytes`);
 }

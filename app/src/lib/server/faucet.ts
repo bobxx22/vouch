@@ -29,10 +29,10 @@ import { faucetKeypairBytes, SERVER_RPC_URL } from "./env";
  * can come back for more straight away.
  */
 
-/** A wallet below this balance gets topped up. */
-const SOL_FLOOR = 15_000_000n;
-/** Size of a top-up: covers a profile, a couple of posts and several contributions. */
-const SOL_TOP_UP = 30_000_000n;
+/** A wallet below this balance gets topped up (a wheel auction needs about 0.0096 SOL of rent). */
+const SOL_FLOOR = 10_000_000n;
+/** Size of a top-up: covers a profile, four posts and several contributions. */
+const SOL_TOP_UP = 20_000_000n;
 /** The sponsor never spends below this, so one abuser cannot drain it completely. */
 const SPONSOR_RESERVE = 50_000_000n;
 
