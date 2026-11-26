@@ -15,16 +15,18 @@ import { cookies } from "next/headers";
 
 import { buildSignInMessage } from "@/lib/shared/siws";
 
+import { query } from "./db";
 import { APP_URL, sessionSecret } from "./env";
 
 /**
  * Wallet sessions.
  *
  * 1. The browser asks for a nonce; the server returns it and also stores it in a signed,
- *    short-lived cookie (no database round trip, nothing to clean up).
+ *    short-lived cookie.
  * 2. The wallet signs the sign-in message containing that nonce.
  * 3. The server rebuilds the message, verifies the ed25519 signature against the claimed
- *    address and, if it holds, issues an HTTP-only session cookie.
+ *    address, records the nonce as used (a signed message opens exactly one session) and
+ *    issues an HTTP-only session cookie.
  *
  * A session only proves "this browser controls this wallet". Everything about money is
  * verified on-chain and never trusts the session.
@@ -118,9 +120,20 @@ export async function completeSignIn(
   } catch {
     valid = false;
   }
-  // One attempt per nonce, whatever the outcome.
   store.delete(NONCE_COOKIE);
   if (!valid) return undefined;
+
+  // Deleting the cookie only asks the browser to forget the nonce. The server remembers it
+  // too, so a captured cookie and signature cannot be exchanged for a second session.
+  const claimed = await query<{ nonce: string }>(
+    "insert into signin_nonces (nonce) values ($1) on conflict (nonce) do nothing returning nonce",
+    [nonce],
+  );
+  if (claimed.length === 0) return undefined;
+  // Nonces expire with their cookie; older rows are of no use.
+  void query("delete from signin_nonces where used_at < now() - interval '1 day'").catch(
+    () => undefined,
+  );
 
   const session = await new SignJWT({})
     .setProtectedHeader({ alg: "HS256" })

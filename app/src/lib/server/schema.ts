@@ -119,6 +119,12 @@ create table if not exists faucet_grants (
 );
 create index if not exists faucet_grants_created_idx on faucet_grants (created_at);
 
+-- Sign-in nonces that were already exchanged for a session. A nonce is accepted once.
+create table if not exists signin_nonces (
+  nonce    text primary key,
+  used_at  timestamptz not null default now()
+);
+
 -- Row level security: the app talks to the database only from the server with a privileged
 -- connection, so no policies are defined and direct access with public API keys is denied.
 do $$
@@ -127,7 +133,7 @@ declare
 begin
   foreach t in array array[
     'profiles', 'post_content', 'follows', 'likes', 'comments', 'media',
-    'stories', 'story_views', 'proofs', 'dispute_notes', 'faucet_grants'
+    'stories', 'story_views', 'proofs', 'dispute_notes', 'faucet_grants', 'signin_nonces'
   ] loop
     execute format('alter table %I enable row level security', t);
   end loop;
