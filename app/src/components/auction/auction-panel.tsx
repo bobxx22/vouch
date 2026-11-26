@@ -173,7 +173,9 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
             {settled
               ? usesWheel
                 ? revealing
-                  ? "The result is already on-chain. The wheel is replaying it round by round."
+                  ? auction.mode === "wheelInstant"
+                    ? "The result is already on-chain. The wheel is replaying where it landed."
+                    : "The result is already on-chain. The wheel is replaying it round by round."
                   : "The wheel has stopped. The result below was derived on-chain from verifiable randomness."
                 : "The auction is closed. The option with the most money won."
               : waiting
@@ -355,7 +357,9 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
               </h3>
               <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-muted">
                 {hasRandomness
-                  ? "This page took the amounts and the randomness stored in the auction account and ran the same math as the program. It got the same knock-out order and the same winner. The animation above is a replay of that result, not a simulation."
+                  ? `This page took the amounts and the randomness stored in the auction account and ran the same math as the program. It got the same ${
+                      auction.mode === "wheelInstant" ? "landing point" : "knock-out order"
+                    } and the same winner. The animation above is a replay of that result, not a simulation.`
                   : "The winner is simply the option with the largest amount in the auction account."}
               </p>
             </div>

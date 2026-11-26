@@ -40,6 +40,21 @@ import { CHAIN } from "@/lib/solana/deployment";
 const STORAGE_KEY = "vouch.demo-wallet.v1";
 const ACCOUNT_COUNT = 3;
 
+/**
+ * Development only. With NEXT_PUBLIC_DEMO_WALLET_SEED set, the three accounts are derived
+ * from that value instead of being random, so every browser on the developer's machine opens
+ * the same accounts (and the seeding script can prepare them). Production builds ignore it:
+ * a value that ships in the bundle must never decide a key outside of local development.
+ */
+const DEV_SEED =
+  process.env.NODE_ENV === "production" ? undefined : process.env.NEXT_PUBLIC_DEMO_WALLET_SEED;
+
+/** Seed of demo account `index` for a given development seed. Shared with the scripts. */
+export async function deriveDemoSeed(devSeed: string, index: number): Promise<Uint8Array> {
+  const input = new TextEncoder().encode(`vouch-demo-wallet:${devSeed}:${index}`);
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", input));
+}
+
 const ICON: WalletIcon =
   "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjMTMxMzFhIi8+PHBhdGggZD0iTTE0IDE2aDEybDEwIDMySDI0TDE0IDE2WiIgZmlsbD0iIzk5NDVmZiIvPjxwYXRoIGQ9Ik00MCAxNmgxMkw0MiA0OEgzMGwxMC0zMloiIGZpbGw9IiMxNGYxOTUiLz48L3N2Zz4=";
 
@@ -59,7 +74,12 @@ function fromHex(hex: string): Uint8Array {
 }
 
 /** Loads the stored seeds, creating them on first use. */
-function loadSeeds(): Uint8Array[] {
+async function loadSeeds(): Promise<Uint8Array[]> {
+  if (DEV_SEED) {
+    return Promise.all(
+      Array.from({ length: ACCOUNT_COUNT }, (_, index) => deriveDemoSeed(DEV_SEED, index)),
+    );
+  }
   try {
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null") as string[] | null;
     if (Array.isArray(stored) && stored.length === ACCOUNT_COUNT) return stored.map(fromHex);
@@ -76,7 +96,7 @@ function loadSeeds(): Uint8Array[] {
 }
 
 async function loadAccounts(): Promise<DemoAccount[]> {
-  const seeds = loadSeeds();
+  const seeds = await loadSeeds();
   return Promise.all(
     seeds.map(async (seed, index) => {
       const keyPair = await createKeyPairFromPrivateKeyBytes(seed);

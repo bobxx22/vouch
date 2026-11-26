@@ -5,7 +5,11 @@
 import os from "node:os";
 import path from "node:path";
 
-import { createClient } from "@solana/kit";
+import {
+  createClient,
+  createKeyPairSignerFromPrivateKeyBytes,
+  type KeyPairSigner,
+} from "@solana/kit";
 import { solanaRpc } from "@solana/kit-plugin-rpc";
 import { signerFromFile } from "@solana/kit-plugin-signer";
 
@@ -38,4 +42,19 @@ export function formatUsdc(baseUnits: bigint): string {
 
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * The demo wallet's three accounts, when NEXT_PUBLIC_DEMO_WALLET_SEED is set in `.env.local`
+ * (development only). Lets the scripts prepare exactly the accounts the browser will open.
+ */
+export async function demoSigners(): Promise<KeyPairSigner[]> {
+  const seed = process.env.NEXT_PUBLIC_DEMO_WALLET_SEED;
+  if (!seed) return [];
+  const { deriveDemoSeed } = await import("../src/lib/client/demo-wallet");
+  return Promise.all(
+    [0, 1, 2].map(async (index) =>
+      createKeyPairSignerFromPrivateKeyBytes(await deriveDemoSeed(seed, index)),
+    ),
+  );
 }

@@ -158,7 +158,11 @@ export const api = {
   // -- faucet and uploads ----------------------------------------------------
 
   faucet: (address: string) =>
-    send<{ signature: string; usdc: string; sol: string }>("POST", "/api/faucet", { address }),
+    send<{ signature: string; usdc: string; sol: string; usdcWaitSecs: number }>(
+      "POST",
+      "/api/faucet",
+      { address },
+    ),
   uploadUrl: (file: { contentType: string; size: number; visibility: "public" | "private" }) =>
     send<{
       key: string;

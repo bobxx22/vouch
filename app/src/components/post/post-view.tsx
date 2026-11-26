@@ -112,7 +112,9 @@ export function PostView() {
             <span>
               <span className="block font-semibold">{nameOf(post.author)}</span>
               <span className="block text-[13px] text-muted">
-                {handleOf(post.author)} · {timeAgo(post.createdTs)}
+                {/* Without a display name the line above already is the handle. */}
+                {post.author.displayName ? `${handleOf(post.author)} · ` : null}
+                {timeAgo(post.createdTs)}
               </span>
             </span>
           </Link>

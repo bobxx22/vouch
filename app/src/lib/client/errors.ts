@@ -90,11 +90,13 @@ export function describeError(error: unknown): string {
   const code = customCode(text);
   if (code !== undefined && PROGRAM_ERRORS[code]) return PROGRAM_ERRORS[code];
 
+  // Checked before the generic "error 1": the System program reports a failed rent transfer
+  // with the same code the Token program uses for a low token balance.
+  if (/insufficient lamports|insufficient funds for rent|no record of a prior credit|insufficientfundsforfee/.test(lower)) {
+    return "Not enough SOL for the network fee and account rent. The Faucet page tops you up for free.";
+  }
   if (code === 1 || /insufficient funds/.test(lower)) {
     return "Not enough USDC in your wallet for this amount. Get test USDC on the Faucet page.";
-  }
-  if (/insufficient lamports|insufficient funds for rent|no record of a prior credit|insufficientfundsforfee/.test(lower)) {
-    return "Not enough SOL for the network fee and account rent. Get devnet SOL on the Faucet page.";
   }
   if (/blockhash not found|block height exceeded|expired/.test(lower)) {
     return "The transaction expired before it was confirmed. Your funds didn't move. Try again.";

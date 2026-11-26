@@ -37,9 +37,19 @@ export function FaucetPanel() {
     try {
       const result = await api.faucet(address);
       const sol = BigInt(result.sol);
-      toast.success(`${formatUsd(result.usdc)} test USDC sent`, {
+      const usdc = BigInt(result.usdc);
+      // While the USDC cooldown runs, a wallet that is out of SOL still gets its top-up.
+      const title =
+        usdc > 0n ? `${formatUsd(usdc)} test USDC sent` : `${formatSol(sol)} SOL sent for fees`;
+      const description =
+        usdc === 0n
+          ? `More test USDC in ${Math.ceil(result.usdcWaitSecs / 60)} min`
+          : sol > 0n
+            ? `Plus ${formatSol(sol)} SOL for fees`
+            : "Confirmed on Solana devnet";
+      toast.success(title, {
         id,
-        description: sol > 0n ? `Plus ${formatSol(sol)} SOL for fees` : "Confirmed on Solana devnet",
+        description,
         action: {
           label: "Explorer",
           onClick: () => window.open(explorerTxUrl(result.signature), "_blank", "noopener"),
@@ -125,7 +135,10 @@ export function FaucetPanel() {
         </div>
         <div>
           <dt className="font-semibold">SOL when you have none</dt>
-          <dd className="mt-1 text-muted">Empty wallets also get 0.03 SOL, enough for dozens of transactions.</dd>
+          <dd className="mt-1 text-muted">
+            Wallets that run low get 0.03 SOL for fees and account rent. Come back any time you
+            run out.
+          </dd>
         </div>
         <div>
           <dt className="font-semibold">The token</dt>
