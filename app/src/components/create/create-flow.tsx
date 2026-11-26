@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { address as toAddress, type Address } from "@solana/kit";
+import { address as toAddress, type Address, type Instruction } from "@solana/kit";
 import { clsx } from "clsx";
 import { Disc3, HandCoins, Handshake, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -249,6 +249,8 @@ export function CreateFlow() {
       });
 
       let post: Address | undefined;
+      // Transactions that add the options which did not fit into the first one (rare).
+      let followUp: Instruction[][] = [];
       const signature = await tx.send(
         async (signer) => {
           // Read the post counter straight from the chain: it decides the new post's address.
@@ -281,6 +283,7 @@ export function CreateFlow() {
                     newOptionMin: viewerOptions ? newOptionAmount! : minAmount!,
                   });
           post = built.post;
+          followUp = "followUp" in built ? (built.followUp as Instruction[][]) : [];
           return built.instructions;
         },
         {
@@ -289,6 +292,17 @@ export function CreateFlow() {
           invalidate: [["feed"], ["me"], ["profile"]],
         },
       );
+      if (signature) {
+        for (const instructions of followUp) {
+          // If this one is declined the auction is already live; the creator can add the
+          // remaining options from the post page.
+          await tx.send(async () => instructions, {
+            pending: "Adding the remaining options…",
+            success: "All options added",
+            invalidate: [["feed"]],
+          });
+        }
+      }
       if (signature && post) router.push(`/p/${toAddress(post)}`);
     } catch (error) {
       toast.error("Not published", {

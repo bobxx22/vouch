@@ -148,9 +148,27 @@ export async function createPromise(
   };
 }
 
-/** Labels that fit into the creation instruction; the rest are added one by one after it. */
+/** Labels that go into the creation instruction; the rest are added one by one after it. */
 const OPTIONS_IN_CREATE = 8;
+/** Largest transaction we build on purpose. The network's limit is 1232 bytes. */
+const SAFE_TRANSACTION_BYTES = 1150;
+/** Measured size of an auction-creation transaction before its title and option labels. */
+const CREATE_AUCTION_BASE_BYTES = 563;
+/** What a label costs inside the creation instruction, and as an instruction of its own. */
+const LABEL_IN_CREATE_BYTES = 4;
+const LABEL_AS_INSTRUCTION_BYTES = 18;
 
+const utf8 = new TextEncoder();
+function byteLength(text: string): number {
+  return utf8.encode(text).length;
+}
+
+/**
+ * Sixteen options with long labels do not fit into one transaction. `instructions` is the
+ * transaction that creates the auction with as many options as fit; `followUp` holds the
+ * transactions that add the remaining ones, to be sent after the first is confirmed.
+ * With ordinary labels everything fits and `followUp` is empty.
+ */
 export async function createAuction(
   creator: TransactionSigner,
   args: NewPost & {
@@ -160,8 +178,9 @@ export async function createAuction(
     minContribution: bigint;
     newOptionMin: bigint;
   },
-): Promise<{ post: Address; instructions: Instruction[] }> {
+): Promise<{ post: Address; instructions: Instruction[]; followUp: Instruction[][] }> {
   const post = await postPda(creator.address, args.postId);
+  const inCreate = args.options.slice(0, OPTIONS_IN_CREATE);
   const instructions: Instruction[] = [
     await getCreatorCreateAuctionInstructionAsync({
       creator,
@@ -171,16 +190,30 @@ export async function createAuction(
       contentHash: args.contentHash,
       deadlineTs: args.deadlineTs,
       mode: args.mode,
-      options: args.options.slice(0, OPTIONS_IN_CREATE),
+      options: inCreate,
       allowViewerOptions: args.allowViewerOptions,
       minContribution: args.minContribution,
       newOptionMin: args.newOptionMin,
     }),
   ];
+  let size =
+    CREATE_AUCTION_BASE_BYTES +
+    byteLength(args.title) +
+    inCreate.reduce((sum, label) => sum + LABEL_IN_CREATE_BYTES + byteLength(label), 0);
+
+  // Options keep their order: once one has to wait for the second transaction, the rest do too.
+  const later: Instruction[] = [];
   for (const label of args.options.slice(OPTIONS_IN_CREATE)) {
-    instructions.push(await getCreatorAddOptionInstructionAsync({ creator, post, label }));
+    const instruction = await getCreatorAddOptionInstructionAsync({ creator, post, label });
+    const cost = LABEL_AS_INSTRUCTION_BYTES + byteLength(label);
+    if (later.length === 0 && size + cost <= SAFE_TRANSACTION_BYTES) {
+      instructions.push(instruction);
+      size += cost;
+    } else {
+      later.push(instruction);
+    }
   }
-  return { post, instructions };
+  return { post, instructions, followUp: later.length > 0 ? [later] : [] };
 }
 
 export async function addOption(
