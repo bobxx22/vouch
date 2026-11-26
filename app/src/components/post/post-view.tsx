@@ -3,7 +3,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { address as toAddress } from "@solana/kit";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { clsx } from "clsx";
 import { Heart, Share2, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -19,7 +18,15 @@ import { Countdown, EmptyState, ExplorerLink, inputClass, Skeleton } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Sheet } from "@/components/ui/sheet";
 import { api, ApiClientError } from "@/lib/client/api";
-import { formatDateTime, formatUsd, handleOf, nameOf, percentOf, timeAgo } from "@/lib/client/format";
+import {
+  formatCount,
+  formatDateTime,
+  formatUsd,
+  handleOf,
+  nameOf,
+  percentOf,
+  timeAgo,
+} from "@/lib/client/format";
 import { useEnsureSession, useNow, useTx, useWallet } from "@/lib/client/hooks";
 import {
   acceptsMoney,
@@ -49,7 +56,7 @@ export function PostView() {
 
   if (query.isLoading) {
     return (
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Skeleton className="aspect-[4/3] w-full" />
         <Skeleton className="h-80 w-full" />
       </div>
@@ -86,7 +93,7 @@ export function PostView() {
 
   return (
     <article>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="min-w-0">
           {media ? (
             <div className="relative mb-6 overflow-hidden border border-line bg-section">
@@ -102,7 +109,7 @@ export function PostView() {
             <KindTag kind={post.kind} />
             <StatusTag post={post} />
           </div>
-          <h1 className="display mt-4 text-[34px] text-balance sm:text-5xl">{post.title}</h1>
+          <h1 className="display mt-4 text-[34px] text-balance wrap-anywhere sm:text-5xl">{post.title}</h1>
 
           <Link
             href={`/u/${post.author.username ?? post.author.wallet}`}
@@ -120,7 +127,7 @@ export function PostView() {
           </Link>
 
           {post.content?.description ? (
-            <p className="mt-6 max-w-2xl text-[17px] leading-relaxed whitespace-pre-line text-ink/90">
+            <p className="mt-6 max-w-2xl text-[17px] leading-relaxed wrap-anywhere whitespace-pre-line text-ink/90">
               {post.content.description}
             </p>
           ) : null}
@@ -143,7 +150,7 @@ export function PostView() {
           <PromisePanel post={post} isCreator={isCreator} isArbiter={isArbiter} contribution={contribution} />
         ) : null}
 
-        <div className="grid gap-10 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
           <Supporters post={post} />
           <Comments post={post} />
         </div>
@@ -294,7 +301,7 @@ function MoneyPanel({
         <dl className="mt-5 grid grid-cols-2 gap-px bg-line">
           <div className="bg-section py-3 pr-3">
             <dt className="text-[12px] text-muted">Supporters</dt>
-            <dd className="stat mt-1 text-xl">{post.supporterCount}</dd>
+            <dd className="stat mt-1 text-xl">{formatCount(post.supporterCount)}</dd>
           </div>
           <div className="bg-section py-3 pl-3">
             <dt className="text-[12px] text-muted">{open ? "Closes in" : "Closed"}</dt>
@@ -357,7 +364,7 @@ function MoneyPanel({
           className="pressable inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted outline-none hover:text-ink focus-visible:text-ink"
         >
           <Heart className="size-4" aria-hidden />
-          <span className="nums">{post.likes}</span>
+          <span className="nums">{formatCount(post.likes)}</span>
           <span className="sr-only">likes. Toggle like.</span>
         </button>
         <button
@@ -525,7 +532,7 @@ function Comments({ post }: { post: PostDto }) {
                   <span className="font-semibold">{handleOf(comment.author)}</span>{" "}
                   <span className="text-faint">{timeAgo(comment.createdAt)}</span>
                 </p>
-                <p className={clsx("mt-0.5 text-[15px] leading-relaxed break-words whitespace-pre-line")}>
+                <p className="mt-0.5 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">
                   {comment.body}
                 </p>
               </div>

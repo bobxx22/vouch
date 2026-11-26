@@ -11,7 +11,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Countdown, EmptyState, Skeleton } from "@/components/ui/misc";
-import { handleOf, nameOf } from "@/lib/client/format";
+import { formatCount, handleOf, nameOf } from "@/lib/client/format";
 import { useEnsureSession, useSession } from "@/lib/client/hooks";
 import { escrowRule, KIND_LABEL, useFeed } from "@/lib/client/posts";
 import type { PostDto } from "@/lib/shared/types";
@@ -120,7 +120,7 @@ export function Feed() {
         ))}
       </div>
 
-      <div className="mt-4 grid gap-8 lg:mt-5 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
+      <div className="mt-4 grid grid-cols-1 gap-8 lg:mt-5 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
         <section aria-label="Posts">
           <div className="relative h-[clamp(330px,calc(100dvh-var(--feed-chrome)),620px)] lg:h-[min(64dvh,620px)] lg:min-h-[440px]">
             {feed.isLoading ? (
@@ -213,9 +213,9 @@ function FeedAside({ post }: { post: PostDto }) {
         </span>
       </Link>
 
-      <h2 className="display mt-6 text-4xl text-balance">{post.title}</h2>
+      <h2 className="display mt-6 text-4xl text-balance wrap-anywhere">{post.title}</h2>
       {post.content?.description ? (
-        <p className="mt-4 line-clamp-6 text-[16px] leading-relaxed whitespace-pre-line text-muted">
+        <p className="mt-4 line-clamp-6 text-[16px] leading-relaxed wrap-anywhere whitespace-pre-line text-muted">
           {post.content.description}
         </p>
       ) : null}
@@ -233,7 +233,7 @@ function FeedAside({ post }: { post: PostDto }) {
         </div>
         <div className="bg-bg py-3 pl-3">
           <dt className="text-[12px] text-muted">Supporters</dt>
-          <dd className="nums mt-1 font-semibold">{post.supporterCount}</dd>
+          <dd className="nums mt-1 font-semibold">{formatCount(post.supporterCount)}</dd>
         </div>
       </dl>
 

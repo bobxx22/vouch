@@ -389,7 +389,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
                 transition={{ duration: 0.35, ease: SPIN_EASE }}
               >
                 <div className="text-[11px] font-bold text-muted">Winner</div>
-                <div className="display line-clamp-2 text-[17px] leading-tight break-words">
+                <div className="display line-clamp-2 text-[17px] leading-tight wrap-anywhere">
                   {truncate(winner.label, 24)}
                 </div>
               </motion.div>

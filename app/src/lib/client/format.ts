@@ -39,6 +39,11 @@ export function formatUsd(base: bigint | string, options: { compact?: boolean } 
   return `$${(hasCents ? centsFormat : wholeFormat).format(number)}`;
 }
 
+/** "1,284" up to a hundred thousand, then "1.3M": for counters next to an icon or a label. */
+export function formatCount(value: number): string {
+  return value >= 100_000 ? compactFormat.format(value) : wholeFormat.format(value);
+}
+
 /** Plain number for inputs: "12.5". */
 export function usdInputValue(base: bigint | string): string {
   const value = BigInt(base);

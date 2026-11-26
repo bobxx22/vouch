@@ -195,4 +195,4 @@ export function Field({
 }
 
 export const inputClass =
-  "block w-full border border-line-strong bg-bg px-4 py-3 text-ink placeholder:text-faint outline-none focus:border-white";
+  "block w-full min-w-0 border border-line-strong bg-bg px-4 py-3 text-ink placeholder:text-faint outline-none focus:border-white";

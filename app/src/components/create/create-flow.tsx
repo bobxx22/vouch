@@ -154,7 +154,7 @@ export function CreateFlow() {
     return (
       <div className="mx-auto max-w-3xl">
         <h1 className="display text-[40px] sm:text-5xl">What are you posting?</h1>
-        <div className="mt-8 grid gap-3">
+        <div className="mt-8 grid grid-cols-1 gap-3">
           {KINDS.map((entry) => (
             <button
               key={entry.kind}
@@ -401,7 +401,7 @@ export function CreateFlow() {
         {kind === "ask" ? (
           <fieldset>
             <legend className="mb-2 text-[13px] font-semibold">If the goal is not reached</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Choice
                 selected={fundingMode === FundingMode.AllOrNothing}
                 onSelect={() => setFundingMode(FundingMode.AllOrNothing)}
@@ -455,7 +455,7 @@ export function CreateFlow() {
           <>
             <fieldset>
               <legend className="mb-2 text-[13px] font-semibold">How it ends</legend>
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 {AUCTION_MODES.map((entry) => (
                   <Choice
                     key={entry.mode}
@@ -521,7 +521,7 @@ export function CreateFlow() {
               </span>
             </label>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field label="Minimum contribution" htmlFor="min-contribution">
                 <MoneyInput id="min-contribution" value={minContribution} onChange={setMinContribution} />
               </Field>

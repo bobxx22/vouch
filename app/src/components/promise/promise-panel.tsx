@@ -234,7 +234,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
         <div className="border-t border-line p-5 md:p-6">
           <h3 className="font-bold">Proof</h3>
           {proof.data?.note ? (
-            <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-line">{proof.data.note}</p>
+            <p className="mt-2 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">{proof.data.note}</p>
           ) : null}
           {proof.data?.url ? (
             proof.data.contentType?.startsWith("image/") ? (
@@ -307,7 +307,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
                 <Avatar author={note.author} size={32} />
                 <div className="min-w-0">
                   <p className="text-[13px] font-semibold">{handleOf(note.author)}</p>
-                  <p className="mt-1 text-[15px] leading-relaxed whitespace-pre-line">{note.reason}</p>
+                  <p className="mt-1 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">{note.reason}</p>
                 </div>
               </li>
             ))}

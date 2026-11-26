@@ -373,7 +373,7 @@ function Player({
             >
               <p
                 className={clsx(
-                  "display text-balance break-words whitespace-pre-line",
+                  "display text-balance wrap-anywhere whitespace-pre-line",
                   (story.body?.length ?? 0) < 60
                     ? "text-[44px]"
                     : (story.body?.length ?? 0) < 140

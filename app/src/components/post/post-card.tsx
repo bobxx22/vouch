@@ -6,7 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Tag } from "@/components/ui/chip";
 import { Countdown } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
-import { formatUsd, handleOf, percentOf } from "@/lib/client/format";
+import { formatCount, formatUsd, handleOf, percentOf } from "@/lib/client/format";
 import type { PostDto } from "@/lib/shared/types";
 
 import { FundingFigure, KindTag, PostBackdrop, StatusTag } from "./post-bits";
@@ -38,12 +38,12 @@ export function PostCard({ post, emphasis = false }: { post: PostDto; emphasis?:
           <span className="truncate text-[14px] font-semibold">{handleOf(post.author)}</span>
           <span className="ml-auto flex shrink-0 items-center gap-1 text-[13px] text-muted">
             <Users className="size-3.5" aria-hidden />
-            <span className="nums">{post.supporterCount}</span>
+            <span className="nums">{formatCount(post.supporterCount)}</span>
           </span>
         </div>
 
         {/* Phone cards are short: two lines of title, two auction options. */}
-        <h2 className="display mt-3 line-clamp-2 text-[26px] text-balance lg:line-clamp-3 lg:text-[28px]">
+        <h2 className="display mt-3 line-clamp-2 text-[26px] text-balance wrap-anywhere lg:line-clamp-3 lg:text-[28px]">
           {post.title}
         </h2>
 

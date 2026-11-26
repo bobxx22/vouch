@@ -7,6 +7,8 @@ import type {
   SupporterDto,
 } from "@/lib/shared/types";
 
+import type { FixtureMode } from "./fixtures";
+
 /**
  * Typed wrappers around the app's own API routes.
  */
@@ -20,7 +22,45 @@ export class ApiClientError extends Error {
   }
 }
 
+const FIXTURE_KEY = "vouch.fixture";
+
+/** Development only: which stress fixture (if any) stands in for the API. */
+export function fixtureMode(): FixtureMode | null {
+  if (process.env.NODE_ENV === "production" || typeof window === "undefined") return null;
+  try {
+    const value = window.sessionStorage.getItem(FIXTURE_KEY);
+    return value === "worst" || value === "empty" || value === "one" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setFixtureMode(mode: FixtureMode | null): void {
+  try {
+    if (mode) window.sessionStorage.setItem(FIXTURE_KEY, mode);
+    else window.sessionStorage.removeItem(FIXTURE_KEY);
+  } catch {
+    // Without session storage the switch simply does nothing.
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // Development builds can answer reads from stress fixtures instead of the server. The
+  // check is on a build-time constant, so production bundles carry neither the branch nor
+  // the fixture file.
+  if (process.env.NODE_ENV !== "production" && (!init?.method || init.method === "GET")) {
+    const mode = fixtureMode();
+    if (mode) {
+      const { resolveFixture } = await import("./fixtures");
+      const fixture = resolveFixture(mode, path);
+      if (fixture) {
+        if (fixture.status && fixture.status >= 400) {
+          throw new ApiClientError(fixture.status, (fixture.body as { error: string }).error);
+        }
+        return fixture.body as T;
+      }
+    }
+  }
   const response = await fetch(path, {
     ...init,
     headers: init?.body ? { "content-type": "application/json", ...init.headers } : init?.headers,

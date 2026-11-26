@@ -128,7 +128,7 @@ export function FaucetPanel() {
         )}
       </div>
 
-      <dl className="mt-8 grid gap-6 text-[15px] sm:grid-cols-3">
+      <dl className="mt-8 grid grid-cols-1 gap-6 text-[15px] sm:grid-cols-3">
         <div>
           <dt className="font-semibold">1,000 USDC per claim</dt>
           <dd className="mt-1 text-muted">Minted by the program itself. One claim per wallet every 10 minutes.</dd>

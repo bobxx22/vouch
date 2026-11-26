@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { AddressPill, EmptyState, Skeleton } from "@/components/ui/misc";
 import { api, ApiClientError } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
-import { formatUsd, handleOf, nameOf } from "@/lib/client/format";
+import { formatCount, formatUsd, handleOf, nameOf } from "@/lib/client/format";
 import { useEnsureSession, useSession, useTx, useWallet } from "@/lib/client/hooks";
 import { isRefundable, useFeed, useSupport } from "@/lib/client/posts";
 import { useProfile } from "@/lib/client/profiles";
@@ -164,7 +164,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
         )}
 
         <div className="min-w-0 flex-1">
-          <h1 className="display text-[34px] break-words sm:text-5xl">{nameOf(profile)}</h1>
+          <h1 className="display text-[34px] wrap-anywhere sm:text-5xl">{nameOf(profile)}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             {/* Without a display name the heading already is the @username. */}
             {profile.username && profile.displayName ? (
@@ -174,7 +174,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
           </div>
 
           {profile.bio ? (
-            <p className="mt-4 max-w-xl text-[16px] leading-relaxed whitespace-pre-line text-ink/90">
+            <p className="mt-4 max-w-xl text-[16px] leading-relaxed wrap-anywhere whitespace-pre-line text-ink/90">
               {profile.bio}
             </p>
           ) : null}
@@ -183,15 +183,20 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
               {/* The server only stores web links; the check here is a second lock on the door. */}
               {profile.links.filter((link) => /^https?:\/\//i.test(link)).map((link) => (
-                <li key={link}>
+                // One line per link at most: the host comes first, so cutting the tail keeps
+                // what identifies it. The full address is in the tooltip and behind the click.
+                <li key={link} className="max-w-full min-w-0">
                   <a
                     href={link}
+                    title={link}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    className="inline-flex items-center gap-1.5 text-[14px] font-medium text-purple-soft underline decoration-purple-soft/40 underline-offset-4 outline-none hover:decoration-purple-soft focus-visible:decoration-purple-soft"
+                    className="flex max-w-full items-center gap-1.5 text-[14px] font-medium text-purple-soft outline-none"
                   >
-                    <Link2 className="size-3.5" aria-hidden />
-                    {link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
+                    <Link2 className="size-3.5 shrink-0" aria-hidden />
+                    <span className="truncate underline decoration-purple-soft/40 underline-offset-4 hover:decoration-purple-soft">
+                      {link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
+                    </span>
                   </a>
                 </li>
               ))}
@@ -257,7 +262,10 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
           label="received on-chain"
           accent={storyCount === 0}
         />
-        <Figure value={profile.followers.toLocaleString("en-US")} label="followers" />
+        <Figure
+          value={formatCount(profile.followers)}
+          label={profile.followers === 1 ? "follower" : "followers"}
+        />
         <Figure
           value={judged === 0 ? "0" : `${profile.promisesKept}/${judged}`}
           label={
@@ -267,7 +275,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
           }
         />
         <Figure
-          value={(profile.asksFunded + profile.auctionsHeld).toLocaleString("en-US")}
+          value={formatCount(profile.asksFunded + profile.auctionsHeld)}
           label={`asks funded and auctions held`}
         />
       </dl>
@@ -396,7 +404,7 @@ function PostTile({ post }: { post: PostDto }) {
           {post.status === "active" ? null : <StatusTag post={post} />}
         </div>
         <div>
-          <h3 className="display line-clamp-3 text-[17px] text-balance sm:text-xl">{post.title}</h3>
+          <h3 className="display line-clamp-3 text-[17px] text-balance wrap-anywhere sm:text-xl">{post.title}</h3>
           <div className="mt-2.5">
             <FundingFigure post={post} size="md" />
           </div>

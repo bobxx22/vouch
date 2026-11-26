@@ -104,13 +104,18 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
   });
   const callbackTx = history.data?.transactions.find((entry) => !entry.failed)?.signature;
 
-  // Chance shown next to each option while the auction is open.
+  // Chance shown next to each option while the auction is open, as text: a backed option
+  // always has some chance, so a share that rounds to zero reads "under 0.1%", never "0%".
   const chances = useMemo(() => {
     const weights = amounts.map((amount) =>
       amount === 0n ? 0n : auction.mode === "wheelInstant" ? amount : eliminationWeight(amount),
     );
     const total = weights.reduce((sum, weight) => sum + weight, 0n);
-    return weights.map((weight) => (total === 0n ? 0 : Number((weight * 1000n) / total) / 10));
+    return weights.map((weight) => {
+      if (total === 0n || weight === 0n) return "0%";
+      const tenths = Number((weight * 1000n) / total);
+      return tenths === 0 ? "Under 0.1%" : `${tenths / 10}%`;
+    });
   }, [amounts, auction.mode]);
 
   const backedOrder = useMemo(
@@ -156,7 +161,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
 
   return (
     <section aria-label="Wheel auction" className="border border-line bg-section">
-      <div className="grid gap-8 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-6">
+      <div className="grid grid-cols-1 gap-8 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-6">
         {usesWheel ? (
           <Wheel
             options={options}
@@ -214,7 +219,13 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                     aria-hidden
                   />
                   <span className="min-w-0 flex-1">
-                    <span className={clsx("block truncate font-semibold", isOut && "line-through")}>
+                    {/* A label is at most 32 bytes: two lines always hold it in full. */}
+                    <span
+                      className={clsx(
+                        "line-clamp-2 leading-snug font-semibold wrap-anywhere",
+                        isOut && "line-through",
+                      )}
+                    >
                       {option.label}
                     </span>
                     <span className="block text-[12px] text-muted">
@@ -233,9 +244,9 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                           : amount === 0n
                             ? "Not on the wheel yet"
                             : auction.mode === "wheelElimination"
-                              ? `${chances[index]}% risk in round 1`
+                              ? `${chances[index]} risk in round 1`
                               : auction.mode === "wheelInstant"
-                                ? `${chances[index]}% chance to win`
+                                ? `${chances[index]} chance to win`
                                 : `${option.backers} ${option.backers === 1 ? "contribution" : "contributions"}`}
                     </span>
                   </span>
@@ -366,7 +377,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
           </div>
 
           {hasRandomness ? (
-            <dl className="mt-5 grid gap-4 text-[13px] sm:grid-cols-2">
+            <dl className="mt-5 grid grid-cols-1 gap-4 text-[13px] sm:grid-cols-2">
               <div className="min-w-0">
                 <dt className="text-muted">Randomness (VRF output)</dt>
                 <dd className="mt-1 font-mono break-all text-ink">{auction.randomness}</dd>
