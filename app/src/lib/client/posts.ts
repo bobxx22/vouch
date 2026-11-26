@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { PostDto, PostStatusName } from "@/lib/shared/types";
 
 import { api } from "./api";
-import { formatUsd, handleOf } from "./format";
 
 /**
  * Client-side helpers around posts: queries and the plain-language rules shown next to
@@ -114,20 +113,5 @@ export function auctionPot(post: PostDto): bigint {
   return (post.auction?.options ?? []).reduce((sum, option) => sum + BigInt(option.amount), 0n);
 }
 
-/**
- * One or two sentences that tell a supporter exactly what happens to their money.
- * Shown before every contribution, so there are no surprises after signing.
- */
-export function escrowRule(post: PostDto): string {
-  const creator = handleOf(post.author);
-  switch (post.kind) {
-    case "ask":
-      return post.fundingMode === "allOrNothing"
-        ? `Your USDC is locked in escrow. If the goal of ${formatUsd(post.goalAmount)} is not reached by the deadline, you take all of it back yourself.`
-        : `Your USDC goes into the post's escrow and ${creator} can claim it at any time. This kind of ask does not refund.`;
-    case "promise":
-      return `Your USDC stays in escrow until ${creator} proves the work and supporters accept it. If the promise breaks, you get all of it back plus a share of the ${formatUsd(post.bondAmount)} bond.`;
-    case "auction":
-      return `This is a paid vote, not a bet: your USDC adds weight to the option you pick, and all of it goes to ${creator} when the wheel stops. Backers win nothing. If the auction is cancelled you get a refund.`;
-  }
-}
+/** The plain-language money rule of a post (shared with the Blink endpoints). */
+export { escrowRule } from "@/lib/shared/rules";

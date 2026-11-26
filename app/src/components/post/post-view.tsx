@@ -4,13 +4,14 @@
 import { address as toAddress } from "@solana/kit";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import { Heart, Link2, Users } from "lucide-react";
+import { Heart, Share2, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { AuctionPanel } from "@/components/auction/auction-panel";
+import { ShareSheet } from "@/components/profile/share-sheet";
 import { PromisePanel } from "@/components/promise/promise-panel";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -175,7 +176,9 @@ function MoneyPanel({
 }) {
   const tx = useTx();
   const queryClient = useQueryClient();
+  const ensureSession = useEnsureSession();
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const postAddress = toAddress(post.address);
   const invalidate = [["post", post.address], ["feed"], ["supporters", post.address], ["support"], ["profile"]];
 
@@ -261,16 +264,8 @@ function MoneyPanel({
     if (signature) setConfirmCancel(false);
   };
 
-  const share = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success("Link copied");
-    } catch {
-      toast.error("Could not copy the link");
-    }
-  };
-
   const like = async () => {
+    if (!(await ensureSession())) return;
     try {
       const current = queryClient.getQueriesData<{ liked: boolean }>({ queryKey: ["post", post.address] })[0]?.[1];
       await api.like(post.address, !(current?.liked ?? false));
@@ -365,11 +360,11 @@ function MoneyPanel({
         </button>
         <button
           type="button"
-          onClick={share}
+          onClick={() => setShareOpen(true)}
           className="pressable inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted outline-none hover:text-ink focus-visible:text-ink"
         >
-          <Link2 className="size-4" aria-hidden />
-          Copy link
+          <Share2 className="size-4" aria-hidden />
+          Share
         </button>
         <ExplorerLink value={post.address}>Post account</ExplorerLink>
         {vault.data ? <ExplorerLink value={vault.data}>Escrow vault</ExplorerLink> : null}
@@ -405,6 +400,15 @@ function MoneyPanel({
             : `${formatUsd(post.raisedAmount)} has been raised so far.`}
         </p>
       </Sheet>
+
+      <ShareSheet
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        title="Share this post"
+        path={`/p/${post.address}`}
+        action={`/api/actions/contribute/${post.address}`}
+        actionLabel={post.kind === "auction" ? "vote with USDC" : "back this post"}
+      />
     </aside>
   );
 }
