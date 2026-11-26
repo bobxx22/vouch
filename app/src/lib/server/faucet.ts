@@ -17,6 +17,7 @@ import { faucetReceiptPda } from "@/lib/solana/pdas";
 
 import { fail } from "./api";
 import { getConfig, rpc } from "./chain";
+import { query, queryOne } from "./db";
 import { faucetKeypairBytes, SERVER_RPC_URL } from "./env";
 
 /**
@@ -27,6 +28,10 @@ import { faucetKeypairBytes, SERVER_RPC_URL } from "./env";
  * The USDC part is rate-limited on-chain (per-wallet cooldown). The SOL part is limited here,
  * and it does not wait for the USDC cooldown: a creator who ran out of SOL for account rent
  * can come back for more straight away.
+ *
+ * Because the endpoint needs no signature, it is also budgeted: per caller and in total per
+ * day, counted in the database so that the limits hold across server instances. Devnet SOL is
+ * free but not unlimited, and an empty faucet would lock every new visitor out.
  */
 
 /** A wallet below this balance gets topped up (a wheel auction needs about 0.0096 SOL of rent). */
@@ -39,6 +44,12 @@ const SPONSOR_RESERVE = 50_000_000n;
 const WINDOW_MS = 60 * 60 * 1000;
 const MAX_TOP_UPS_PER_WINDOW = 40;
 const MAX_TOP_UPS_PER_WALLET = 4;
+
+/** Per day, per caller: requests of any kind, and how many of them may carry SOL. */
+const MAX_GRANTS_PER_CLIENT = 12;
+const MAX_TOP_UPS_PER_CLIENT = 6;
+/** Per day, everyone together: 3 SOL of top-ups. */
+const DAILY_SOL_BUDGET = 3_000_000_000n;
 
 async function buildClient() {
   const bytes = faucetKeypairBytes();
@@ -81,9 +92,31 @@ export type FaucetResult = {
   usdcWaitSecs: number;
 };
 
-export async function sponsorFaucet(recipient: Address): Promise<FaucetResult> {
+/**
+ * @param caller Opaque key of whoever is asking (see `clientKey`); absent in local development.
+ */
+export async function sponsorFaucet(recipient: Address, caller?: string): Promise<FaucetResult> {
   const client = await sponsorClient();
   if (!client) fail(503, "The sponsored faucet is not configured. Claim with your own wallet instead.");
+
+  const today = await queryOne<{
+    grants: number | string;
+    top_ups: number | string;
+    lamports: number | string;
+  }>(
+    `select
+       count(*) filter (where client = $1) as grants,
+       count(*) filter (where client = $1 and lamports > 0) as top_ups,
+       coalesce(sum(lamports), 0) as lamports
+     from faucet_grants where created_at > now() - interval '1 day'`,
+    [caller ?? ""],
+  );
+  if (caller && Number(today?.grants ?? 0) >= MAX_GRANTS_PER_CLIENT) {
+    fail(429, "The faucet has been used a lot from your network today. Try again tomorrow.");
+  }
+  const budgetLeft =
+    BigInt(today?.lamports ?? 0) + SOL_TOP_UP <= DAILY_SOL_BUDGET &&
+    (!caller || Number(today?.top_ups ?? 0) < MAX_TOP_UPS_PER_CLIENT);
 
   const config = await getConfig();
   if (!config || config.faucetAmount === 0n) fail(503, "The faucet is switched off.");
@@ -102,7 +135,10 @@ export async function sponsorFaucet(recipient: Address): Promise<FaucetResult> {
     rpc.getBalance(client.payer.address).send(),
   ]);
   const sol =
-    balance < SOL_FLOOR && sponsorBalance > SPONSOR_RESERVE + SOL_TOP_UP && topUpAllowed(recipient)
+    balance < SOL_FLOOR &&
+    budgetLeft &&
+    sponsorBalance > SPONSOR_RESERVE + SOL_TOP_UP &&
+    topUpAllowed(recipient)
       ? SOL_TOP_UP
       : 0n;
 
@@ -132,6 +168,11 @@ export async function sponsorFaucet(recipient: Address): Promise<FaucetResult> {
   if (sol > 0n) {
     (globalForFaucet.__vouchFaucetTopUps ??= []).push({ at: Date.now(), wallet: recipient });
   }
+  await query("insert into faucet_grants (client, wallet, lamports) values ($1, $2, $3)", [
+    caller ?? "local",
+    recipient,
+    sol.toString(),
+  ]);
   return {
     signature: result.context.signature,
     usdc: sendsUsdc ? config.faucetAmount.toString() : "0",

@@ -18,7 +18,16 @@ const Body = z.object({
   displayName: z.string().trim().max(40).nullable().optional(),
   bio: z.string().trim().max(240).nullable().optional(),
   avatarKey: z.string().refine(isValidKey, "invalid media key").nullable().optional(),
-  links: z.array(z.url().max(200)).max(4).optional(),
+  // Web links only: anything else (`javascript:`, `data:`) has no business in an href.
+  links: z
+    .array(
+      z
+        .url()
+        .max(200)
+        .refine((link) => /^https?:\/\//i.test(link), "links must start with http:// or https://"),
+    )
+    .max(4)
+    .optional(),
 });
 
 /** Updates the off-chain part of the profile and refreshes the username from the chain. */

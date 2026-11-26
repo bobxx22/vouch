@@ -15,6 +15,9 @@ import {
 } from "./storage";
 
 const MB = 1024 * 1024;
+/** Uploads one wallet may start per day: plenty for posts and stories, not a free file host. */
+const UPLOADS_PER_DAY = 120;
+const BYTES_PER_DAY = 400 * MB;
 
 /** Accepted upload types with their size limits and file extensions. */
 const TYPES: Record<string, { ext: string; maxBytes: number }> = {
@@ -46,6 +49,17 @@ export async function startUpload(
   if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) fail(400, "Empty file.");
   if (sizeBytes > type.maxBytes) {
     fail(400, `File is too large (max ${Math.round(type.maxBytes / MB)} MB).`);
+  }
+
+  const usage = await queryOne<{ files: number | string; bytes: number | string | null }>(
+    "select count(*) as files, sum(size_bytes) as bytes from media where owner = $1 and created_at > now() - interval '1 day'",
+    [owner],
+  );
+  if (
+    Number(usage?.files ?? 0) >= UPLOADS_PER_DAY ||
+    Number(usage?.bytes ?? 0) + sizeBytes > BYTES_PER_DAY
+  ) {
+    fail(429, "Daily upload limit reached. Try again tomorrow.");
   }
 
   const key = `${owner}/${randomUUID()}.${type.ext}`;

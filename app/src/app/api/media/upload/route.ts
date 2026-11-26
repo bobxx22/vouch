@@ -22,6 +22,12 @@ export const PUT = route(async (request: Request) => {
   const row = await getMediaRow(key);
   if (!row || row.visibility !== visibility) fail(404, "Unknown upload.");
 
+  // Decide from the declared length, before any of the body is buffered.
+  const declared = Number(request.headers.get("content-length"));
+  if (!Number.isFinite(declared) || declared <= 0 || declared > Number(row.size_bytes) + 1024) {
+    fail(413, "File size does not match the declared size.");
+  }
+
   const data = new Uint8Array(await request.arrayBuffer());
   if (data.length === 0 || data.length > Number(row.size_bytes) + 1024) {
     fail(400, "File size does not match the declared size.");

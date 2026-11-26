@@ -181,7 +181,8 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
 
           {profile.links.length > 0 ? (
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-              {profile.links.map((link) => (
+              {/* The server only stores web links; the check here is a second lock on the door. */}
+              {profile.links.filter((link) => /^https?:\/\//i.test(link)).map((link) => (
                 <li key={link}>
                   <a
                     href={link}

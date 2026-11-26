@@ -9,6 +9,7 @@ import {
   route,
 } from "@/lib/server/api";
 import { getPost } from "@/lib/server/chain";
+import { queryOne } from "@/lib/server/db";
 import { getMediaRow } from "@/lib/server/media";
 import { getSessionWallet } from "@/lib/server/session";
 import { isValidKey } from "@/lib/server/storage";
@@ -54,6 +55,12 @@ export const POST = route(async (request: Request) => {
   assertSameOrigin(request);
   const creator = await requireWallet();
   const story = await readBody(request, Body);
+
+  const active = await queryOne<{ total: number | string }>(
+    "select count(*) as total from stories where creator = $1 and expires_at > now()",
+    [creator],
+  );
+  if (Number(active?.total ?? 0) >= 30) fail(429, "That is a lot of stories for one day. Delete one first.");
 
   if (story.mediaKey) {
     const media = await getMediaRow(story.mediaKey);

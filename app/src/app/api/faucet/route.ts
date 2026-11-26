@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { assertSameOrigin, parseAddress, readBody, route } from "@/lib/server/api";
 import { sponsorFaucet } from "@/lib/server/faucet";
+import { clientKey } from "@/lib/server/rate-limit";
 
 const Body = z.object({ address: z.string() });
 
@@ -12,5 +13,7 @@ const Body = z.object({ address: z.string() });
 export const POST = route(async (request: Request) => {
   assertSameOrigin(request);
   const { address } = await readBody(request, Body);
-  return Response.json(await sponsorFaucet(parseAddress(address, "wallet address")));
+  return Response.json(
+    await sponsorFaucet(parseAddress(address, "wallet address"), clientKey(request)),
+  );
 });

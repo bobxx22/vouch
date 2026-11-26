@@ -1,5 +1,5 @@
 import { parseAddress, route } from "@/lib/server/api";
-import { rpc } from "@/lib/server/chain";
+import { getRecentSignatures } from "@/lib/server/chain";
 import { auctionPda } from "@/lib/solana/pdas";
 
 /**
@@ -12,9 +12,7 @@ export const GET = route(
     const post = parseAddress((await ctx.params).address, "post address");
     const target =
       new URL(request.url).searchParams.get("account") === "auction" ? await auctionPda(post) : post;
-    const signatures = await rpc
-      .getSignaturesForAddress(target, { limit: 15, commitment: "confirmed" })
-      .send();
+    const signatures = await getRecentSignatures(target);
     return Response.json({
       account: target,
       transactions: signatures.map((entry) => ({

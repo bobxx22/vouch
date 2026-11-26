@@ -12,6 +12,7 @@ import { getPost } from "@/lib/server/chain";
 import { query, queryOne } from "@/lib/server/db";
 import { getMediaRow } from "@/lib/server/media";
 import { isValidKey, publicUrl } from "@/lib/server/storage";
+import { toHex } from "@/lib/shared/content";
 
 type ProofRow = {
   post: string;
@@ -59,6 +60,12 @@ export const POST = route(async (request: Request, ctx: RouteContext<"/api/proof
   const entry = await getPost(post);
   if (!entry || entry.post.creator !== creator) fail(403, "Only the creator can publish a proof.");
   if (!body.mediaKey && !body.note) fail(400, "Attach a file or write a note.");
+  // After the creator committed a hash on-chain, the proof on file cannot be swapped for
+  // another one: only the file with exactly that hash is accepted.
+  const committed = toHex(entry.post.proofHash);
+  if (/[1-9a-f]/.test(committed) && committed !== body.sha256) {
+    fail(409, "A proof for this promise is already committed on-chain.");
+  }
   if (body.mediaKey) {
     const media = await getMediaRow(body.mediaKey);
     if (!media || media.owner !== creator || media.visibility !== "public") {

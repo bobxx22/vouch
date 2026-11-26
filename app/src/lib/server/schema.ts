@@ -108,6 +108,17 @@ create table if not exists dispute_notes (
   primary key (post, supporter)
 );
 
+-- Grants of the sponsored devnet faucet, so that its limits hold across server instances.
+-- "client" is a keyed hash of the caller's network address, never the address itself.
+create table if not exists faucet_grants (
+  id          bigserial primary key,
+  client      text not null,
+  wallet      text not null,
+  lamports    bigint not null default 0,
+  created_at  timestamptz not null default now()
+);
+create index if not exists faucet_grants_created_idx on faucet_grants (created_at);
+
 -- Row level security: the app talks to the database only from the server with a privileged
 -- connection, so no policies are defined and direct access with public API keys is denied.
 do $$
@@ -116,7 +127,7 @@ declare
 begin
   foreach t in array array[
     'profiles', 'post_content', 'follows', 'likes', 'comments', 'media',
-    'stories', 'story_views', 'proofs', 'dispute_notes'
+    'stories', 'story_views', 'proofs', 'dispute_notes', 'faucet_grants'
   ] loop
     execute format('alter table %I enable row level security', t);
   end loop;

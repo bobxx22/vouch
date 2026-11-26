@@ -1,7 +1,14 @@
 import { z } from "zod";
 
-import { assertSameOrigin, parseAddress, readBody, requireWallet, route } from "@/lib/server/api";
-import { query } from "@/lib/server/db";
+import {
+  assertSameOrigin,
+  fail,
+  parseAddress,
+  readBody,
+  requireWallet,
+  route,
+} from "@/lib/server/api";
+import { query, queryOne } from "@/lib/server/db";
 import { loadAuthors } from "@/lib/server/mappers";
 import type { CommentDto } from "@/lib/shared/types";
 
@@ -43,6 +50,11 @@ export const POST = route(
     const wallet = await requireWallet();
     const post = parseAddress((await ctx.params).address, "post address");
     const { body } = await readBody(request, Body);
+    const recent = await queryOne<{ total: number | string }>(
+      "select count(*) as total from comments where wallet = $1 and created_at > now() - interval '10 minutes'",
+      [wallet],
+    );
+    if (Number(recent?.total ?? 0) >= 20) fail(429, "You are commenting very fast. Take a short break.");
     const rows = await query<CommentRow>(
       "insert into comments (post, wallet, body) values ($1, $2, $3) returning id, post, wallet, body, created_at",
       [post, wallet, body],

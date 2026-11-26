@@ -34,6 +34,11 @@ const SESSION_COOKIE = "vouch_session";
 const NONCE_COOKIE = "vouch_nonce";
 const SESSION_TTL_SECS = 7 * 24 * 60 * 60;
 const NONCE_TTL_SECS = 10 * 60;
+// Both cookies are signed with the same secret; the audience keeps one from standing in for
+// the other, and the algorithm is pinned instead of taken from the token header.
+const NONCE_AUDIENCE = "vouch:nonce";
+const SESSION_AUDIENCE = "vouch:session";
+const ALGORITHMS = ["HS256"];
 
 const secureCookies = APP_URL.startsWith("https://");
 
@@ -58,6 +63,7 @@ export async function issueChallenge(): Promise<SignInChallenge> {
   };
   const token = await new SignJWT({ nonce: challenge.nonce, issuedAt: challenge.issuedAt })
     .setProtectedHeader({ alg: "HS256" })
+    .setAudience(NONCE_AUDIENCE)
     .setExpirationTime(`${NONCE_TTL_SECS}s`)
     .sign(sessionSecret());
   (await cookies()).set(NONCE_COOKIE, token, {
@@ -86,7 +92,10 @@ export async function completeSignIn(
   let nonce: string;
   let issuedAt: string;
   try {
-    const { payload } = await jwtVerify(pending, sessionSecret());
+    const { payload } = await jwtVerify(pending, sessionSecret(), {
+      algorithms: ALGORITHMS,
+      audience: NONCE_AUDIENCE,
+    });
     nonce = String(payload.nonce);
     issuedAt = String(payload.issuedAt);
   } catch {
@@ -116,6 +125,7 @@ export async function completeSignIn(
   const session = await new SignJWT({})
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(address)
+    .setAudience(SESSION_AUDIENCE)
     .setIssuedAt()
     .setExpirationTime(`${SESSION_TTL_SECS}s`)
     .sign(sessionSecret());
@@ -134,7 +144,10 @@ export async function getSessionWallet(): Promise<Address | undefined> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return undefined;
   try {
-    const { payload } = await jwtVerify(token, sessionSecret());
+    const { payload } = await jwtVerify(token, sessionSecret(), {
+      algorithms: ALGORITHMS,
+      audience: SESSION_AUDIENCE,
+    });
     return payload.sub && isAddress(payload.sub) ? payload.sub : undefined;
   } catch {
     return undefined;

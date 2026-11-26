@@ -66,10 +66,17 @@ type Entry = { expires: number; value: Promise<unknown> };
 const globalForCache = globalThis as unknown as { __vouchChainCache?: Map<string, Entry> };
 const cache = (globalForCache.__vouchChainCache ??= new Map<string, Entry>());
 
+/** Keys come from request parameters (addresses, usernames), so the map must stay bounded. */
+const MAX_CACHE_ENTRIES = 5_000;
+
 function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
   const now = Date.now();
   const hit = cache.get(key);
   if (hit && hit.expires > now) return hit.value as Promise<T>;
+  if (cache.size >= MAX_CACHE_ENTRIES) {
+    for (const [name, entry] of cache) if (entry.expires <= now) cache.delete(name);
+    if (cache.size >= MAX_CACHE_ENTRIES) cache.clear();
+  }
   const value = load().catch((error) => {
     cache.delete(key);
     throw error;
@@ -229,6 +236,13 @@ export async function getProfile(wallet: Address): Promise<Profile | undefined> 
     });
     return account.exists ? account.data : undefined;
   });
+}
+
+/** Recent transactions of an account, newest first (cached briefly: it is one RPC call each). */
+export async function getRecentSignatures(account: Address) {
+  return cached(`signatures:${account}`, 5_000, () =>
+    rpc.getSignaturesForAddress(account, { limit: 15, commitment: "confirmed" }).send(),
+  );
 }
 
 /** Resolves `@username` to a wallet through the on-chain username record. */
