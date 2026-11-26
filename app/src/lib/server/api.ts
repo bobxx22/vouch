@@ -4,6 +4,7 @@ import { type Address, isAddress } from "@solana/kit";
 import { unstable_rethrow } from "next/navigation";
 import type { ZodType } from "zod";
 
+import { allow, clientKey } from "./rate-limit";
 import { getSessionWallet } from "./session";
 
 /**
@@ -23,12 +24,34 @@ export function fail(status: number, message: string): never {
   throw new ApiFailure(status, message);
 }
 
-/** Wraps a handler so that failures become JSON error responses instead of stack traces. */
+/**
+ * Requests one network address may make to the JSON API per window. Many of these routes read
+ * program accounts through the keyed RPC, so a script must not be able to run them in a tight
+ * loop. The ceiling is far above what a venue full of people produces (a page polls a few
+ * times a minute).
+ */
+const API_CALLS_PER_WINDOW = 12_000;
+const API_WINDOW_MS = 5 * 60 * 1000;
+
+/**
+ * Wraps a handler so that failures become JSON error responses instead of stack traces, and
+ * applies the coarse per-address request limit.
+ */
 export function route<Args extends unknown[]>(
   handler: (...args: Args) => Promise<Response>,
 ): (...args: Args) => Promise<Response> {
   return async (...args: Args) => {
     try {
+      const request = args[0];
+      if (request instanceof Request) {
+        const client = clientKey(request);
+        if (client && !allow("api", client, API_CALLS_PER_WINDOW, API_WINDOW_MS)) {
+          return Response.json(
+            { error: "Too many requests. Slow down and try again in a few minutes." },
+            { status: 429, headers: { "retry-after": "60" } },
+          );
+        }
+      }
       return await handler(...args);
     } catch (error) {
       // The framework signals "this route is dynamic" by throwing; that must pass through.

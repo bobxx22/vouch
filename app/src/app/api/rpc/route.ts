@@ -33,8 +33,12 @@ const ALLOWED_METHODS = new Set([
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_BATCH = 20;
-/** Calls one client may make per window: generous for the app, useless as a free RPC. */
-const CALLS_PER_WINDOW = 1_200;
+/**
+ * Calls one client may make per window. A client is a network address, which a whole venue
+ * can share, so this is sized for a few dozen people using the app at once: enough for them,
+ * still useless as somebody's free RPC.
+ */
+const CALLS_PER_WINDOW = 6_000;
 const WINDOW_MS = 5 * 60 * 1000;
 
 /** A browser on another site must not use this endpoint (and our key's quota) as its RPC. */
