@@ -91,8 +91,8 @@ export function Feed() {
               onClick={() => resetFilters(() => setTab(value))}
               className={
                 tab === value
-                  ? "display border-b-2 border-white pb-1.5 text-xl text-ink outline-none lg:text-2xl"
-                  : "display border-b-2 border-transparent pb-1.5 text-xl text-faint outline-none hover:text-muted focus-visible:text-ink lg:text-2xl"
+                  ? "display relative border-b-2 border-white pb-1.5 text-xl text-ink outline-none after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] focus-visible:border-purple lg:text-2xl"
+                  : "display relative border-b-2 border-transparent pb-1.5 text-xl text-faint outline-none after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:text-muted focus-visible:border-purple focus-visible:text-ink lg:text-2xl"
               }
             >
               {value === "explore" ? "Explore" : "Following"}
