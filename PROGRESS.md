@@ -5,9 +5,9 @@ can resume after an interruption: read this file first, then `git status` and `g
 
 ## Status
 
-- **Current phase:** 1 — on-chain program
-- **Last finished step:** repository scaffold, toolchain check, architecture decisions
-- **Next step:** program state + instructions (escrow, bond, supporter stats, auction + VRF), LiteSVM tests
+- **Current phase:** 1 → 2 (program deployed; web app scaffold next)
+- **Last finished step:** program deployed to devnet, 58 tests green (15 unit + 43 LiteSVM integration)
+- **Next step:** create the devnet test mint + config, generate the TS client, devnet smoke test of the wheel with the live VRF oracle
 - **Submission deadline:** Sunday 29 Nov 2026 (exact UTC hour is shown in the participant dashboard — to confirm).
   Target: everything submitted-ready 6+ hours earlier.
 
@@ -23,7 +23,7 @@ Working name: **Vouch** (alternatives considered: **Kept**, **Vow**). One consta
 | What | Value |
 |---|---|
 | Cluster | devnet |
-| Program ID | `BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk` (not deployed yet) |
+| Program ID | `BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk` (deployed 26 Nov, slot 526387199, 460,960 bytes, upgradeable) |
 | Deployer / admin | `6v8Wy9TEhfZXzdXVspXYs7bh42N7B7z9jALkz83yxKoC` |
 | Test USDC mint | — |
 | Live URL | — |
@@ -57,13 +57,28 @@ Program keypair backup: `~/.config/solana/vouch-program-keypair.json` (never com
 8. **Sessions:** Sign-In With Solana message → server verifies the signature → HTTP-only session cookie. The RPC key stays server-side.
 9. **Repository layout:** Anchor workspace at the root (`programs/vouch`), web app in `app/` (generated program client inside it),
    SQL in `db/`, docs in `docs/`.
+10. **Lazy state machine.** `Post::sync(now)` applies every due time-based transition (deadline passed, review window over,
+    arbiter timeout, abandoned auction) at the start of each instruction, so no keeper bot is needed and escrowed money can
+    never get stuck: every non-terminal state has a time-out that ends in either a payout or refunds.
+11. **Promise review rule.** Unanimous approval pays out immediately; a majority by contributed amount pays out after half of the
+    review window (so a creator cannot self-fund a majority and cash out instantly); silence approves when the window ends;
+    any supporter can dispute while in review, which freezes the payout for the arbiter. An arbiter that never rules cannot
+    lock funds: after 14 days the promise unwinds without a slash.
+12. **Refunds are permissionless.** Tokens can only go to a token account owned by the supporter and the rent of the closed
+    contribution account goes to the supporter, so anyone can push a refund on their behalf.
+13. **Binary size matters on devnet** (rent is paid per byte and an upgrade needs the same amount again for the buffer).
+    Size-optimised build (`opt-level = "z"`), VRF identity derived at compile time, ProgramData parsed by hand: 653 KB → 461 KB.
+    The program targets SBPF v3 (Anchor 1.2 default).
+14. **Classic SPL Token only** (what USDC uses). Token-2022 mints are out of scope, which removes the whole extension risk
+    surface (transfer fees, hooks, permanent delegates) from the escrow.
+
 
 ## Plan
 
 | Phase | Scope | Estimate | State |
 |---|---|---|---|
 | 0 | Toolchain, decisions, scaffold | 1 h | done (26 Nov) |
-| 1 | Program: config, faucet, profiles, asks, promises (bond, proof, votes, disputes), auctions (3 modes, VRF), tips, supporter stats; LiteSVM tests; devnet deploy; generated TS client | 6–8 h | in progress |
+| 1 | Program: config, faucet, profiles, asks, promises (bond, proof, votes, disputes), auctions (3 modes, VRF), tips, supporter stats; LiteSVM tests; devnet deploy; generated TS client | 6–8 h | deployed; client generation left |
 | 2 | Web core: wallet, sign-in, feed with swipes, create post, contribute, refund, claim, faucet page, profile, follow, tip | 8–10 h | — |
 | 3 | Auction UI: options, live totals, wheel (elimination → instant → top wins), fairness verification | 4–5 h | — |
 | 4 | Stories with supporter gating, full promise flow UI, Blinks (Solana Actions) | 6–7 h | — |
@@ -78,6 +93,9 @@ profile + tip + gated stories, deployment, README, faucet.
 Things that cannot be scripted (accounts, logins, approvals):
 
 - [ ] **Approve the first push**: create the public GitHub repository and push (`gh repo create ... --public --source . --push`).
+- [ ] **Top up devnet SOL** for `6v8Wy9TEhfZXzdXVspXYs7bh42N7B7z9jALkz83yxKoC` at https://faucet.solana.com (GitHub login): +5–10 SOL.
+      The program holds 2.34 SOL of rent; every upgrade temporarily needs the same again, and seeding demo data + sponsoring
+      test wallets needs ~0.5 SOL. CLI airdrops are rate-limited.
 - [ ] **Confirm the exact submission deadline hour (UTC)** from the hackathon dashboard.
 - [ ] **Supabase project** (free tier): create it and put `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
       `SUPABASE_SERVICE_ROLE_KEY` and the pooled Postgres connection string `DATABASE_URL` into `.env.local`. Needed for the cloud deploy only.
@@ -96,3 +114,7 @@ Things that cannot be scripted (accounts, logins, approvals):
 
 - **26 Nov, 06:00** — Toolchain verified (anchor 1.2.2, solana 4.3.2, rustc 1.100 host / 1.89 workspace, node 26, pnpm 12).
   Devnet balance 5 SOL. VRF provider and data storage chosen. Anchor workspace scaffolded, program keypair backed up.
+- **26 Nov, 06:25** — Program written and tested: 21 instructions, explicit status machine, wheel math as a pure module with
+  unit tests, LiteSVM suite running the real SPL Token and VRF programs (the randomness request is a real CPI; the callback is
+  delivered by impersonating the VRF identity PDA). Deployed to devnet. Deployer balance after deploy: 2.65 SOL.
+
