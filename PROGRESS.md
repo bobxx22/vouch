@@ -14,9 +14,10 @@ can resume after an interruption: read this file first, then `git status` and `g
   the unlock-by-tip flow, profile editing, phone-width layout, worst-case data.
 - **Checked from the command line:** Blink endpoints (descriptions, unsigned transactions simulate fine on devnet,
   readable errors), link-preview metadata, production build (`pnpm build`) and a smoke test of `next start`.
+- **CI:** green on the first push (program build + 58 tests + IDL check, app typecheck + lint + tests + build).
 - **Not verified yet (needs things this machine does not have):** real wallets (Phantom, Solflare, Backpack),
   Mobile Wallet Adapter on Android / Seeker, Blinks through dial.to (needs a public URL), Supabase database and
-  storage drivers, the CI workflow (runs on the first push).
+  storage drivers.
 - **Submission deadline:** Sunday 29 Nov 2026 (exact UTC hour is shown in the participant dashboard — to confirm).
   Target: everything submitted-ready 6+ hours earlier.
 
@@ -37,7 +38,7 @@ Working name: **Vouch** (alternatives considered: **Kept**, **Vow**). One consta
 | Test USDC mint | `75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc` (6 decimals, mint authority = config PDA, Metaplex metadata) |
 | Config PDA | `82vJofMgsiForcmGvXyAw7KMK1t22AXNBVH4aAx3VGp1` (admin = arbiter = deployer; faucet 1,000 USDC / 10 min) |
 | Live URL | — |
-| Repository | — (local only until the first push is approved) |
+| Repository | https://github.com/bobxx22/vouch (public, first push 26 Nov) |
 
 Program keypair backup: `~/.config/solana/vouch-program-keypair.json` (never committed).
 
@@ -147,11 +148,7 @@ Cut so far: packaging for the dApp Store (TWA). Everything else in the original 
 
 Things that cannot be scripted (accounts, logins, approvals), in the order they unblock work:
 
-- [ ] **Approve the first push**: create the public GitHub repository and push. The README badge assumes
-      `bobxx22/vouch`. CI runs on the first push; watch it with `gh run watch`.
-- [ ] Before that push, decide whether the local-tooling entries of `.gitignore` should move to `.git/info/exclude`
-      (same effect on this machine, but the file names are not published with the repository). If yes, the early
-      commits that contain those lines should be rewritten before anything is pushed.
+- [x] **First push**: done 26 Nov, https://github.com/bobxx22/vouch. The local-tooling names stay in `.gitignore` as asked.
 - [x] **Top up devnet SOL**: done by the user on 26 Nov, deployer now holds 12.18 SOL (a program upgrade is possible again).
 - [ ] **Supabase project** (free tier). Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
       connection string `DATABASE_URL` (Connect → Transaction pooler) into `.env.local` to test the cloud drivers
