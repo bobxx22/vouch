@@ -2,14 +2,22 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 /**
  * Server-side configuration. Nothing here may reach the browser bundle.
  */
 
-/** Folder for the embedded database, uploaded media and the dev session secret. */
-export const LOCAL_DATA_DIR = process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
+/**
+ * Folder for the embedded database, uploaded media and the dev session secret.
+ * Serverless hosts only allow writes under the temp directory; data kept there is lost
+ * whenever the instance is recycled, which is acceptable as a fallback before the cloud
+ * database is configured, never as the real setup.
+ */
+export const LOCAL_DATA_DIR =
+  process.env.LOCAL_DATA_DIR ??
+  (process.env.VERCEL ? path.join(tmpdir(), "vouch-data") : path.join(process.cwd(), ".data"));
 
 function heliusUrl(): string | undefined {
   const key = process.env.HELIUS_API_KEY;

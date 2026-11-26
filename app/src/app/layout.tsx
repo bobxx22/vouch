@@ -35,7 +35,6 @@ export const metadata: Metadata = {
   description:
     "Asks, bonded promises, wheel auctions and supporter-only stories on Solana. Every dollar sits in escrow, every promise and every spin can be verified on-chain.",
   applicationName: "Vouch",
-  manifest: "/manifest.webmanifest",
   openGraph: {
     title: "Vouch: support people, not promises",
     description:

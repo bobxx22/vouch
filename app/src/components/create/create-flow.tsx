@@ -51,6 +51,8 @@ const KINDS: { kind: Kind; title: string; line: string; icon: ReactNode }[] = [
 ];
 
 const DEADLINES = [
+  // The short ones exist so that a whole flow can be watched end to end on devnet.
+  { secs: 3 * MINUTE, label: "3 min" },
   { secs: 10 * MINUTE, label: "10 min" },
   { secs: HOUR, label: "1 hour" },
   { secs: DAY, label: "1 day" },
