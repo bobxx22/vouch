@@ -5,16 +5,18 @@ can resume after an interruption: read this file first, then `git status` and `g
 
 ## Status
 
-- **Current phase:** 4 — promise flow check in the browser, then phase 5 (docs, CI, seed, deploy)
-- **Last finished step:** profiles (follow, tip, edit, share), supporter-gated stories (composer, full-screen player,
-  unlock by tipping, verified on devnet), Blinks (Solana Actions for posts and tips + preview cards, transactions
-  simulate fine on devnet), PWA manifest + icons, `.env.example`, `db/schema.sql`, clean lint and typecheck
-- **In flight:** promise `B7JnUxb7GVS7sMiquKEyg1RYXrDpU18yPUZSwjCSkZYL` (creator Demo 1 `@maya`, funded $20 by Demo 2,
-  delivery window 10 min from 26 Nov ~06:05 UTC) is waiting for "Submit proof" → approve → claim in the browser.
-  If the window has passed it shows as broken: then test the refund + bond share path with it and create a new one.
-- **Next steps, in order:** finish the promise flow test (proof, approve, dispute + `pnpm script resolve-dispute`),
-  test claim / refund / cancel and the feed story tray, phone-width pass, seed script, GitHub Actions CI,
-  README, `docs/architecture.md`, `docs/demo-script.md`, `pnpm build`, security pass, Vercel + Supabase instructions
+- **Current phase:** 5 — everything is built and verified locally on devnet; what is left needs accounts
+  (GitHub push, Vercel, Supabase) and a phone.
+- **Verified in the browser on devnet (26 Nov):** faucet, username, all three kinds of posts, contributions,
+  claim, refund (failed, cancelled, broken promise with bond share), cancel, the whole promise flow (proof with
+  hash check, approval, dispute, arbiter ruling), all three auction modes (elimination and single spin against
+  the live VRF oracle, top-wins), tips, follows and the Following tab, comments, likes, stories with all gates and
+  the unlock-by-tip flow, profile editing, phone-width layout, worst-case data.
+- **Checked from the command line:** Blink endpoints (descriptions, unsigned transactions simulate fine on devnet,
+  readable errors), link-preview metadata, production build (`pnpm build`) and a smoke test of `next start`.
+- **Not verified yet (needs things this machine does not have):** real wallets (Phantom, Solflare, Backpack),
+  Mobile Wallet Adapter on Android / Seeker, Blinks through dial.to (needs a public URL), Supabase database and
+  storage drivers, the CI workflow (runs on the first push).
 - **Submission deadline:** Sunday 29 Nov 2026 (exact UTC hour is shown in the participant dashboard — to confirm).
   Target: everything submitted-ready 6+ hours earlier.
 
@@ -38,6 +40,23 @@ Working name: **Vouch** (alternatives considered: **Kept**, **Vow**). One consta
 | Repository | — (local only until the first push is approved) |
 
 Program keypair backup: `~/.config/solana/vouch-program-keypair.json` (never committed).
+
+Demo content created by `pnpm script seed` (keys in `~/.config/solana/vouch-seed-wallets.json`, never committed):
+
+| Creator | Wallet |
+|---|---|
+| `@nova` (streamer: two wheel auctions, an ask, three stories) | `HQgN6cXPd7zmyKWhBSD5KBn3kwFq8BEbWeX2EpD5YeiA` |
+| `@sam` (builder: two promises, an all-or-nothing ask) | `3GZTYhmJqN57rb9GfHFsmnkXPdJZynHae7xue6y4cngU` |
+| `@lena` (musician: promise, top-wins auction, ask) | `2yBrRQT6qNQH9hspFayrcoSRsMo1sKPVtJEPcVg7gY9S` |
+| `@tomas` (runner: promise, two asks) | `DUAMACJCa9VkmCAh3szeA65MrT32rRfikC8vp1QRf4kN` |
+
+Local demo wallet accounts (derived from `NEXT_PUBLIC_DEMO_WALLET_SEED` in `.env.local`, development only):
+Demo 1 `ESezs8zSLVbvQXgw7wmBg22B2WMdydi7985S26sQV4fm` (`@kai`, has finished, broken and cancelled posts on its
+profile), Demo 2 `8AHf9wivX4QWM6f5A5r4uHg2VJqSopfJqKhvx9siRB4a`, Demo 3 `FNEna9ouRPCNwgLJos6g7W6chHrHrjNyWMJmbwhbBBxe`.
+`pnpm script demo-accounts` prints them. An earlier set of demo accounts (`@maya`) lived only in a browser profile
+that is gone; its posts remain on devnet and cannot be claimed.
+
+Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it on the day of the recording).
 
 ## Decisions
 
@@ -92,41 +111,64 @@ Program keypair backup: `~/.config/solana/vouch-program-keypair.json` (never com
 19. **Arbiter = deployer wallet.** Disputes are ruled from the app with that wallet connected, or with
     `pnpm script resolve-dispute <post> <creator|supporters>`.
 
+20. **Local demo accounts are deterministic.** The preview browser loses its storage between sessions, which orphaned
+    the first test accounts. With `NEXT_PUBLIC_DEMO_WALLET_SEED` in `.env.local` the demo wallet derives the same three
+    accounts everywhere on this machine. Production builds ignore the variable.
+21. **Faucet policy.** SOL top-ups (0.02 SOL when a wallet is under 0.01) do not wait for the 10-minute USDC cooldown,
+    because a creator who runs out of rent would otherwise be stuck. Budgets: 4 top-ups per wallet per hour, 6 per caller
+    and 3 SOL in total per day (counted in the database, so they hold across server instances).
+22. **Rent is quoted from measurements**, not estimates: profile 0.0023 SOL, ask or promise 0.0043, auction 0.0096,
+    first contribution 0.0023, first tip 0.0012 (devnet, 26 Nov).
+23. **Hardening after a security review of the web app:** web-only profile links, RPC proxy refuses foreign origins and
+    budgets calls per client, pinned session token algorithm and audiences, upload size checked before the body is
+    read, per-wallet upload / comment / story quotas, a proof cannot be replaced once its hash is on-chain,
+    `X-Frame-Options: DENY` + `frame-ancestors 'none'`. No full Content-Security-Policy yet (documented as a limit).
+24. **Stress fixtures instead of polluting devnet.** Worst-case data (80-byte unbroken titles, 16 options, nine-figure
+    amounts, RTL / CJK names, empty and single-item states) is served by a development-only switch at the API client.
+    It found a real break (one unbroken word widened the post page three times over on a phone), now fixed.
+25. **Link previews** come from `generateMetadata` reading the chain at request time, with the same card pictures the
+    Blinks use (`/api/card/*`).
+
 ## Plan
 
-| Phase | Scope | Estimate | State |
-|---|---|---|---|
-| 0 | Toolchain, decisions, scaffold | 1 h | done (26 Nov) |
-| 1 | Program: config, faucet, profiles, asks, promises (bond, proof, votes, disputes), auctions (3 modes, VRF), tips, supporter stats; LiteSVM tests; devnet deploy; generated TS client | 6–8 h | done (26 Nov) |
-| 2 | Web core: wallet, sign-in, feed with swipes, create post, contribute, refund, claim, faucet page, profile, follow, tip | 8–10 h | done; claim / refund / cancel still to be clicked through in the browser |
-| 3 | Auction UI: options, live totals, wheel (elimination → instant → top wins), fairness verification | 4–5 h | elimination wheel verified on devnet with replay; instant and top-wins built, not yet clicked through |
-| 4 | Stories with supporter gating, full promise flow UI, Blinks (Solana Actions) | 6–7 h | stories and Blinks done; promise flow built, browser test in flight |
-| 5 | Supabase + Vercel, seed data, README, architecture doc, demo script, security + UI stress passes | 6 h | started: icons, manifest, `.env.example`, `db/schema.sql` |
+| Phase | Scope | State |
+|---|---|---|
+| 0 | Toolchain, decisions, scaffold | done (26 Nov) |
+| 1 | Program: config, faucet, profiles, asks, promises (bond, proof, votes, disputes), auctions (3 modes, VRF), tips, supporter stats; LiteSVM tests; devnet deploy; generated TS client | done (26 Nov), 58 tests |
+| 2 | Web core: wallet, sign-in, feed with swipes, create post, contribute, refund, claim, faucet page, profile, follow, tip | done, verified in the browser |
+| 3 | Auction UI: options, live totals, wheel (elimination, single spin, top wins), fairness verification | done, all three modes verified on devnet |
+| 4 | Stories with supporter gating, full promise flow UI, Blinks (Solana Actions) | done; Blinks verified by simulation, not yet through a Blink client |
+| 5 | Seed data, README, architecture doc, demo script, CI, security and UI stress passes | done locally |
+| 5 | Supabase + Vercel deployment, tests on real wallets and phones, demo video, submission | waiting for accounts (see below) |
 
-Cut order if time runs out (first cut first): TWA / dApp Store packaging → `TopWins` → disputes UI → viewer-added options →
-`WheelInstant` → story tiers other than "Supporters ≥ $X". Never cut: escrow, refunds, `WheelElimination` with VRF,
-profile + tip + gated stories, deployment, README, faucet.
+Cut so far: packaging for the dApp Store (TWA). Everything else in the original scope is in.
 
 ## Manual actions
 
-Things that cannot be scripted (accounts, logins, approvals):
+Things that cannot be scripted (accounts, logins, approvals), in the order they unblock work:
 
-- [ ] **Approve the first push**: create the public GitHub repository and push (`gh repo create ... --public --source . --push`).
-- [ ] **Top up devnet SOL** for `6v8Wy9TEhfZXzdXVspXYs7bh42N7B7z9jALkz83yxKoC` at https://faucet.solana.com (GitHub login): +5–10 SOL.
-      The program holds 2.34 SOL of rent; every upgrade temporarily needs the same again, and seeding demo data + sponsoring
-      test wallets needs ~0.5 SOL. CLI airdrops are rate-limited.
+- [ ] **Approve the first push**: create the public GitHub repository and push. The README badge assumes
+      `bobxx22/vouch`. CI runs on the first push; watch it with `gh run watch`.
+- [ ] Before that push, decide whether the local-tooling entries of `.gitignore` should move to `.git/info/exclude`
+      (same effect on this machine, but the file names are not published with the repository). If yes, the early
+      commits that contain those lines should be rewritten before anything is pushed.
+- [ ] **Top up devnet SOL** for `6v8Wy9TEhfZXzdXVspXYs7bh42N7B7z9jALkz83yxKoC` at https://faucet.solana.com (GitHub
+      login): +5 SOL. Balance on 26 Nov: 2.18 SOL. A program upgrade needs about 2.35 SOL for the buffer, so right
+      now an upgrade is not possible; the app itself is unaffected.
+- [ ] **Supabase project** (free tier). Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
+      connection string `DATABASE_URL` (Connect → Transaction pooler) into `.env.local` to test the cloud drivers
+      locally first, then into Vercel. The app creates its tables and buckets itself.
+- [ ] **Vercel project**: import the repository, Root Directory `app`, env variables from the README table
+      (`NEXT_PUBLIC_APP_URL`, `SESSION_SECRET`, `HELIUS_API_KEY`, `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`,
+      `SUPABASE_SERVICE_ROLE_KEY`, `FAUCET_SECRET_KEY`). Then `SEED_APP_URL=https://<app> pnpm script seed`.
+- [ ] **Dedicated faucet keypair** for the cloud: `solana-keygen new -o faucet.json`, send it 1–2 devnet SOL,
+      paste the file's contents as `FAUCET_SECRET_KEY`. Do not use the deployer key there.
+- [ ] **Test with real wallets** on the deployed URL: Phantom or Solflare on devnet (desktop), and a wallet through
+      Mobile Wallet Adapter on Android / Seeker. Open a Blink through the Share sheet → "Preview the Blink".
 - [ ] **Confirm the exact submission deadline hour (UTC)** from the hackathon dashboard.
-- [ ] **Supabase project** (free tier): create it and put `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-      `SUPABASE_SERVICE_ROLE_KEY` and the pooled Postgres connection string `DATABASE_URL` into `.env.local`. Needed for the cloud deploy only.
-- [ ] **Vercel project**: import the repository, root directory `app/`, add the env variables (list will be in the README).
-- [ ] **Record the demo video** (< 3 min, script in `docs/demo-script.md`) and fill in the submission form.
-- [ ] Check before kickoff whether partner tracks (Supabase, Solana Mobile, …) were announced and opt in.
-- [ ] Before the first push, decide whether the local-tooling entries of `.gitignore` should move to `.git/info/exclude`
-      (same effect on this machine, but the file names are not published with the repository).
-- [ ] For the cloud: generate `SESSION_SECRET` and a dedicated low-balance faucet keypair (`FAUCET_SECRET_KEY`), see `.env.example`.
-
-Devnet budget: deployer holds ~2.43 SOL (26 Nov). A program upgrade needs ~2.35 SOL for the buffer, so keep seeding
-light until the wallet is topped up.
+- [ ] **Record the demo video** (< 3 min, script in `docs/demo-script.md`), add screenshots, fill in the submission
+      form, then replace the two "_added at submission_" cells and the "during the hackathon" list in the README.
+- [ ] Check whether partner tracks (Supabase, Solana Mobile, …) were announced and opt in.
 
 ## Hackathon rules checked (hack.dev3pack.xyz/faq, 26 Nov)
 
@@ -158,4 +200,12 @@ light until the wallet is topped up.
 - Decision: transactions are built as v0 for now (every wallet signs them and all of ours fit in 1232 bytes); the client
   version is a single config value. Useful commands: `anchor build`, `cargo test -p vouch`, `cd app && pnpm generate`,
   `pnpm script devnet-setup`, `pnpm script devnet-smoke`, `pnpm test`.
-
+- **26 Nov, 11:00** — Second session. The preview browser came back with empty storage, so the first demo accounts
+  were gone: added the development seed for the demo wallet and re-ran every flow with fresh accounts. Found and fixed
+  along the way: "not enough USDC" shown when SOL for rent was missing; the faucet refusing SOL during the USDC cooldown;
+  the phone feed needing a scroll to reach the money and the buttons.
+- **26 Nov, 12:00** — `pnpm script seed` (4 creators, 12 posts, 20 contributions, 2 tips, follows, comments, 8 stories),
+  CI workflow, README, `docs/architecture.md`, `docs/demo-script.md`. Deployer balance after seeding: 2.18 SOL.
+- **26 Nov, 13:30** — Security review and fixes (decision 23), stress fixtures and layout fixes (decision 24), link
+  previews (decision 25). `pnpm typecheck`, `pnpm lint`, `pnpm test` (27), `pnpm build` and `cargo test -p vouch` (58)
+  all pass. CI has not run yet (nothing is pushed).
