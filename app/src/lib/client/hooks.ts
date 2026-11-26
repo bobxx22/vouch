@@ -107,6 +107,35 @@ export function useEnsureSession() {
 }
 
 /**
+ * A session belongs to one wallet. When the person switches to another account, the old
+ * session is ended right away, so the server never answers for a wallet that is no longer
+ * the one in use (that matters for supporter-only stories). Mount once, near the root.
+ */
+export function useSessionGuard() {
+  const { address: connected } = useWallet();
+  const { wallet: sessionWallet } = useSession();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!connected || !sessionWallet || connected === sessionWallet) return;
+    let cancelled = false;
+    void api
+      .signOut()
+      .catch(() => undefined)
+      .then(() => {
+        if (cancelled) return;
+        queryClient.setQueryData(["session"], { wallet: null });
+        for (const key of ["me", "stories", "story-tray", "feed", "profile"]) {
+          void queryClient.invalidateQueries({ queryKey: [key] });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [connected, sessionWallet, queryClient]);
+}
+
+/**
  * The signed-in wallet's profile and follow list. Only active while the session belongs to
  * the wallet that is connected right now (after an account switch the old session is ignored
  * until the new account signs in).
@@ -269,9 +298,38 @@ export function useNow(): number {
   );
 }
 
-/** True after the first client render: for UI that depends on browser-only state. */
+const subscribeNever = () => () => {};
+
+/**
+ * True in the browser after hydration, false on the server and during the hydrating render:
+ * for UI that depends on browser-only state.
+ */
 export function useMounted(): boolean {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  return mounted;
+  return useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+}
+
+/** `window.location.origin`, or an empty string until the page has hydrated. */
+export function useOrigin(): string {
+  return useSyncExternalStore(
+    subscribeNever,
+    () => window.location.origin,
+    () => "",
+  );
+}
+
+/**
+ * Runs `reset` when `open` turns true, so the form inside a sheet starts clean every time.
+ * The state is adjusted during render rather than in an effect: the first frame of the open
+ * sheet is already the reset one.
+ */
+export function useResetOnOpen(open: boolean, reset: () => void): void {
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) reset();
+  }
 }

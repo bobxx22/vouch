@@ -18,27 +18,31 @@ type Availability = "idle" | "checking" | "free" | "taken";
  */
 export function ClaimUsername({ onDone }: { onDone?: (username: string) => void }) {
   const [username, setUsername] = useState("");
-  const [availability, setAvailability] = useState<Availability>("idle");
+  // Result of the latest lookup, remembered together with the name it was for.
+  const [checked, setChecked] = useState<{ name: string; result: Availability } | null>(null);
   const tx = useTx();
   const ensureSession = useEnsureSession();
   const queryClient = useQueryClient();
 
   const valid = PATTERN.test(username);
+  const availability: Availability = !valid
+    ? "idle"
+    : checked?.name === username
+      ? checked.result
+      : "checking";
 
   // Look the name up (debounced) so that "taken" shows before the wallet prompt.
   useEffect(() => {
-    if (!valid) {
-      setAvailability("idle");
-      return;
-    }
-    setAvailability("checking");
+    if (!valid) return;
     const timer = setTimeout(async () => {
+      let result: Availability;
       try {
         await api.profile(username);
-        setAvailability("taken");
+        result = "taken";
       } catch (error) {
-        setAvailability(error instanceof ApiClientError && error.status === 404 ? "free" : "idle");
+        result = error instanceof ApiClientError && error.status === 404 ? "free" : "idle";
       }
+      setChecked({ name: username, result });
     }, 350);
     return () => clearTimeout(timer);
   }, [username, valid]);

@@ -10,10 +10,14 @@ import { formatUsd, handleOf } from "./format";
  * every money action.
  */
 
-export function useFeed(params: { tab?: string; kind?: string; sort?: string; creator?: string }) {
+export function useFeed(
+  params: { tab?: string; kind?: string; sort?: string; creator?: string },
+  enabled = true,
+) {
   return useQuery({
     queryKey: ["feed", params],
     queryFn: () => api.feed(params),
+    enabled,
     refetchInterval: 15_000,
     select: (data) => data.posts,
   });

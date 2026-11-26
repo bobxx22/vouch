@@ -7,6 +7,7 @@ import { Toaster } from "sonner";
 
 import { WalletSheet } from "@/components/wallet/wallet-sheet";
 import { registerDemoWallet } from "@/lib/client/demo-wallet";
+import { useSessionGuard } from "@/lib/client/hooks";
 import { createAppClient } from "@/lib/client/solana";
 import { CHAIN } from "@/lib/solana/deployment";
 
@@ -46,6 +47,12 @@ async function registerMobileWallets(): Promise<void> {
   });
 }
 
+/** Keeps the server session in step with the connected wallet. Renders nothing. */
+function SessionGuard() {
+  useSessionGuard();
+  return null;
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() => {
     // The built-in demo wallet registers before the client starts discovering wallets.
@@ -73,6 +80,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ClientProvider client={client}>
         <UiContext.Provider value={ui}>
+          <SessionGuard />
           {children}
           <WalletSheet open={walletOpen} onOpenChange={setWalletOpen} />
           <Toaster

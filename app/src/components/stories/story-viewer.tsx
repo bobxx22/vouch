@@ -1,0 +1,638 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element */
+import { useQueryClient } from "@tanstack/react-query";
+import { clsx } from "clsx";
+import { ChevronLeft, ChevronRight, Lock, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import {
+  animate,
+  AnimatePresence,
+  motion,
+  useDragControls,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from "motion/react";
+import Link from "next/link";
+import {
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { toast } from "sonner";
+
+import { useUi } from "@/app/providers";
+import { TipSheet } from "@/components/profile/tip-sheet";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Tag } from "@/components/ui/chip";
+import { Progress } from "@/components/ui/progress";
+import { api } from "@/lib/client/api";
+import { describeError } from "@/lib/client/errors";
+import { formatUsd, handleOf, percentOf, timeAgo } from "@/lib/client/format";
+import { useEnsureSession, useSession, useWallet } from "@/lib/client/hooks";
+import { useSupport } from "@/lib/client/posts";
+import { useProfile } from "@/lib/client/profiles";
+import { accessLabel, useStories } from "@/lib/client/stories";
+import type { AuthorDto, StoryDto } from "@/lib/shared/types";
+
+import { storyBackground } from "./story-style";
+
+const STILL_SECONDS = 6;
+const MAX_VIDEO_SECONDS = 30;
+/** A press shorter than this, without movement, is a tap; longer ones only pause. */
+const TAP_MS = 260;
+const DISMISS_DISTANCE = 120;
+const DISMISS_VELOCITY = 650;
+
+type Props = {
+  /** Creators to play through, in order. */
+  creators: AuthorDto[];
+  startIndex?: number;
+  open: boolean;
+  onClose: () => void;
+};
+
+/**
+ * Full-screen story player. Tap the right side for the next story, the left side for the
+ * previous one, hold to pause, pull down to close.
+ *
+ * Stories the viewer may not open arrive from the server as a tiny blurred preview with no
+ * media link at all; the player shows what unlocks them and takes the tip right here.
+ */
+export function StoryViewer({ creators, startIndex = 0, open, onClose }: Props) {
+  // Portals need the document; the viewer only ever opens after a click, on the client.
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <AnimatePresence>
+      {open && creators.length > 0 ? (
+        <Player
+          key="story-player"
+          creators={creators}
+          startIndex={Math.min(startIndex, creators.length - 1)}
+          onClose={onClose}
+        />
+      ) : null}
+    </AnimatePresence>,
+    document.body,
+  );
+}
+
+function Player({
+  creators,
+  startIndex,
+  onClose,
+}: {
+  creators: AuthorDto[];
+  startIndex: number;
+  onClose: () => void;
+}) {
+  const reduceMotion = useReducedMotion();
+  const queryClient = useQueryClient();
+  const session = useSession();
+  const { address: wallet } = useWallet();
+  const { openWallet } = useUi();
+  const ensureSession = useEnsureSession();
+
+  const [creatorIndex, setCreatorIndex] = useState(startIndex);
+  const [storyIndex, setStoryIndex] = useState<number | null>(null);
+  const creator = creators[creatorIndex]!;
+
+  // The server answers for the signed-in wallet; a wallet that is connected but not signed in
+  // is treated as a stranger until it signs the sign-in message.
+  const signedIn = Boolean(wallet) && session.wallet === wallet;
+  const viewer = session.wallet;
+  const stories = useStories(creator.wallet, viewer);
+  const list = stories.data;
+
+  // Entering a creator: start at their first unseen story. Decided once, when the list
+  // arrives, so later refreshes (which mark stories as seen) cannot move the position.
+  if (storyIndex === null && list) {
+    const firstUnseen = list.findIndex((entry) => !entry.seen);
+    setStoryIndex(firstUnseen === -1 ? 0 : firstUnseen);
+  }
+
+  const index = storyIndex === null || !list ? 0 : Math.min(storyIndex, Math.max(list.length - 1, 0));
+  const story: StoryDto | undefined = list?.[index];
+  const isOwn = Boolean(wallet) && wallet === creator.wallet;
+
+  const [holding, setHolding] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [muted, setMuted] = useState(true);
+  // Media that finished loading, and how long each video runs.
+  const [ready, setReady] = useState<Record<string, number>>({});
+
+  const close = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ["story-tray"] });
+    void queryClient.invalidateQueries({ queryKey: ["stories"] });
+    onClose();
+  }, [onClose, queryClient]);
+
+  /** Playback position of the story on screen, 0..1. Drives the progress bar without renders. */
+  const progress = useMotionValue(0);
+
+  const goToCreator = useCallback((next: number) => {
+    setCreatorIndex(next);
+    setStoryIndex(null);
+  }, []);
+
+  const next = useCallback(() => {
+    if (list && index < list.length - 1) setStoryIndex(index + 1);
+    else if (creatorIndex < creators.length - 1) goToCreator(creatorIndex + 1);
+    else close();
+  }, [list, index, creatorIndex, creators.length, goToCreator, close]);
+
+  const previous = useCallback(() => {
+    if (index > 0) setStoryIndex(index - 1);
+    else if (creatorIndex > 0) goToCreator(creatorIndex - 1);
+    else progress.set(0);
+  }, [index, creatorIndex, goToCreator, progress]);
+
+  // -- playback --------------------------------------------------------------
+
+  const onPlaybackEnd = useEffectEvent(() => next());
+
+  const storyId = story?.id;
+  // A creator whose stories all expired (or were deleted) has nothing to show: the timer for
+  // them runs out at once, which moves on to the next creator.
+  const empty = list !== undefined && list.length === 0;
+  const playbackKey = storyId ?? (empty ? `empty:${creator.wallet}` : undefined);
+  const unlocked = Boolean(story?.unlocked);
+  const needsMedia = unlocked && story?.kind !== "text";
+  const mediaReady = !needsMedia || (storyId !== undefined && ready[storyId] !== undefined);
+  const duration =
+    story?.kind === "video" && storyId && ready[storyId] ? ready[storyId] : STILL_SECONDS;
+  const playing =
+    empty || (unlocked && mediaReady && !holding && !dragging && !tipOpen && !busy);
+
+  useEffect(() => {
+    progress.set(0);
+  }, [playbackKey, progress]);
+
+  useEffect(() => {
+    if (!playbackKey || !playing) return;
+    const remaining = (empty ? 0 : duration) * (1 - progress.get());
+    const controls = animate(progress, 1, {
+      duration: Math.max(remaining, 0.05),
+      ease: "linear",
+      onComplete: () => onPlaybackEnd(),
+    });
+    return () => controls.stop();
+  }, [playbackKey, playing, duration, empty, progress]);
+
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    if (playing) void element.play().catch(() => undefined);
+    else element.pause();
+  }, [playing, storyId]);
+
+  // Opening a story marks it as seen (signed-in viewers only; strangers have no identity).
+  useEffect(() => {
+    if (!storyId || !unlocked || !viewer || isOwn) return;
+    void api.markStorySeen(storyId).catch(() => undefined);
+  }, [storyId, unlocked, viewer, isOwn]);
+
+  // -- page-level behaviour ---------------------------------------------------
+
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    root.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = overflow;
+      before?.focus?.({ preventScroll: true });
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (tipOpen) return;
+      if (event.key === "Escape") close();
+      else if (event.key === "ArrowRight") next();
+      else if (event.key === "ArrowLeft") previous();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tipOpen, close, next, previous]);
+
+  // -- gestures --------------------------------------------------------------
+
+  const y = useMotionValue(0);
+  const scale = useTransform(y, [0, 420], reduceMotion ? [1, 1] : [1, 0.88]);
+  const backdrop = useTransform(y, [0, 360], [1, 0.3]);
+  const dragControls = useDragControls();
+  const press = useRef<{ time: number; x: number; y: number } | null>(null);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    press.current = { time: performance.now(), x: event.clientX, y: event.clientY };
+    setHolding(true);
+    dragControls.start(event);
+  };
+
+  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    setHolding(false);
+    const start = press.current;
+    press.current = null;
+    if (!start) return;
+    const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+    if (performance.now() - start.time > TAP_MS || moved > 10) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (event.clientX - bounds.left < bounds.width * 0.32) previous();
+    else next();
+  };
+
+  // -- actions on locked stories ---------------------------------------------
+
+  const profile = useProfile(creator.wallet);
+  const support = useSupport(signedIn ? wallet : undefined, creator.wallet);
+  const supportTotal = BigInt(support.data?.supportTotal ?? "0");
+  const threshold = BigInt(story?.minSupport ?? "0");
+  const missing = threshold > supportTotal ? threshold - supportTotal : 0n;
+
+  const signIn = async () => {
+    if (!wallet) return openWallet();
+    setBusy(true);
+    try {
+      await ensureSession();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const follow = async () => {
+    setBusy(true);
+    try {
+      if (!(await ensureSession())) return;
+      await api.follow(creator.wallet, true);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["stories"] }),
+        queryClient.invalidateQueries({ queryKey: ["profile"] }),
+        queryClient.invalidateQueries({ queryKey: ["me"] }),
+      ]);
+    } catch (error) {
+      toast.error("Could not follow", { description: describeError(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!story) return;
+    setBusy(true);
+    try {
+      if (!(await ensureSession())) return;
+      await api.deleteStory(story.id);
+      toast.success("Story deleted");
+      const remaining = (list?.length ?? 1) - 1;
+      await queryClient.invalidateQueries({ queryKey: ["stories"] });
+      if (remaining <= 0) close();
+      else setStoryIndex(Math.min(index, remaining - 1));
+    } catch (error) {
+      toast.error("The story was not deleted", { description: describeError(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const text = story ? storyBackground(story.background) : storyBackground(null);
+
+  return (
+    <motion.div
+      ref={root}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Stories of ${handleOf(creator)}`}
+      tabIndex={-1}
+      className="fixed inset-0 z-40 flex items-center justify-center outline-none"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18, ease: [0.165, 0.84, 0.44, 1] }}
+    >
+      <motion.div className="absolute inset-0 bg-black" style={{ opacity: backdrop }} aria-hidden />
+
+      {/* Wide screens: arrows beside the story. */}
+      <button
+        type="button"
+        onClick={previous}
+        aria-label="Previous story"
+        className="pressable absolute left-[max(1rem,calc(50%-19rem))] z-10 hidden size-11 items-center justify-center bg-white/10 text-ink outline-none hover:bg-white/20 focus-visible:bg-white/25 md:flex"
+      >
+        <ChevronLeft className="size-6" aria-hidden />
+      </button>
+      <button
+        type="button"
+        onClick={next}
+        aria-label="Next story"
+        className="pressable absolute right-[max(1rem,calc(50%-19rem))] z-10 hidden size-11 items-center justify-center bg-white/10 text-ink outline-none hover:bg-white/20 focus-visible:bg-white/25 md:flex"
+      >
+        <ChevronRight className="size-6" aria-hidden />
+      </button>
+
+      <motion.div
+        className="relative h-dvh w-full touch-none overflow-hidden bg-section md:h-[min(92dvh,860px)] md:w-auto md:aspect-[9/16]"
+        style={{ y, scale }}
+        drag="y"
+        dragListener={false}
+        dragControls={dragControls}
+        dragMomentum={false}
+        dragConstraints={{ top: 0 }}
+        dragElastic={{ top: 0.12 }}
+        onDragStart={() => setDragging(true)}
+        onDragEnd={(_, info) => {
+          setDragging(false);
+          if (info.offset.y > DISMISS_DISTANCE || info.velocity.y > DISMISS_VELOCITY) {
+            close();
+          } else {
+            void animate(y, 0, { type: "spring", duration: 0.4, bounce: 0.15, velocity: info.velocity.y });
+          }
+        }}
+      >
+        {/* The story itself */}
+        <div className="absolute inset-0">
+          {!story ? (
+            <div className="size-full animate-pulse bg-white/6" />
+          ) : !story.unlocked ? (
+            <LockedBackdrop story={story} />
+          ) : story.kind === "text" ? (
+            <div
+              className="flex size-full items-end p-6 pb-24"
+              style={{ background: text.background, color: text.color } as CSSProperties}
+            >
+              <p
+                className={clsx(
+                  "display text-balance break-words whitespace-pre-line",
+                  (story.body?.length ?? 0) < 60
+                    ? "text-[44px]"
+                    : (story.body?.length ?? 0) < 140
+                      ? "text-[32px]"
+                      : "text-2xl",
+                )}
+              >
+                {story.body}
+              </p>
+            </div>
+          ) : story.kind === "image" ? (
+            <img
+              key={story.id}
+              src={story.mediaUrl ?? undefined}
+              alt=""
+              draggable={false}
+              onLoad={() => setReady((map) => ({ ...map, [story.id]: STILL_SECONDS }))}
+              onError={() => setReady((map) => ({ ...map, [story.id]: STILL_SECONDS }))}
+              className={clsx(
+                "size-full object-cover transition-opacity duration-300",
+                ready[story.id] === undefined ? "opacity-0" : "opacity-100",
+              )}
+            />
+          ) : (
+            <video
+              key={story.id}
+              ref={video}
+              src={story.mediaUrl ?? undefined}
+              playsInline
+              muted={muted}
+              preload="auto"
+              onLoadedMetadata={(event) => {
+                const seconds = event.currentTarget.duration;
+                setReady((map) => ({
+                  ...map,
+                  [story.id]: Number.isFinite(seconds)
+                    ? Math.min(Math.max(seconds, 1), MAX_VIDEO_SECONDS)
+                    : STILL_SECONDS,
+                }));
+              }}
+              onError={() => setReady((map) => ({ ...map, [story.id]: STILL_SECONDS }))}
+              className="size-full object-cover"
+            />
+          )}
+          {/* Keeps the header readable over any picture. */}
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/70 to-transparent"
+            aria-hidden
+          />
+        </div>
+
+        {/* Tap, hold and pull-down surface */}
+        <div
+          className="absolute inset-0"
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => {
+            press.current = null;
+            setHolding(false);
+          }}
+        />
+
+        {/* Header: progress, author, controls */}
+        <div className="pt-safe pointer-events-none absolute inset-x-0 top-0 px-3">
+          <div className="mt-2.5 flex gap-1" aria-hidden>
+            {(list ?? []).map((entry, position) => (
+              <div key={entry.id} className="h-[3px] flex-1 overflow-hidden bg-white/30">
+                {position < index ? (
+                  <div className="size-full bg-white" />
+                ) : position === index ? (
+                  <motion.div className="size-full origin-left bg-white" style={{ scaleX: progress }} />
+                ) : null}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3 flex items-center gap-2.5">
+            <Link
+              href={`/u/${creator.username ?? creator.wallet}`}
+              onClick={close}
+              className="pointer-events-auto flex min-w-0 items-center gap-2.5 outline-none"
+            >
+              <Avatar author={creator} size={34} />
+              <span className="min-w-0">
+                <span className="block truncate text-[14px] font-semibold drop-shadow">
+                  {handleOf(creator)}
+                </span>
+                {story ? (
+                  <span className="block text-[12px] text-white/75 drop-shadow">
+                    {timeAgo(story.createdAt)}
+                  </span>
+                ) : null}
+              </span>
+            </Link>
+            {story && story.access !== "public" ? (
+              <Tag
+                tone={story.unlocked ? "green" : "light"}
+                icon={<Lock className="size-3" aria-hidden />}
+              >
+                {accessLabel(story)}
+              </Tag>
+            ) : null}
+
+            <div className="pointer-events-auto ml-auto flex items-center">
+              {story?.kind === "video" && story.unlocked ? (
+                <IconButton
+                  label={muted ? "Turn sound on" : "Turn sound off"}
+                  onClick={() => setMuted((value) => !value)}
+                >
+                  {muted ? <VolumeX className="size-5" aria-hidden /> : <Volume2 className="size-5" aria-hidden />}
+                </IconButton>
+              ) : null}
+              {isOwn && story ? (
+                <IconButton label="Delete this story" onClick={() => void remove()}>
+                  <Trash2 className="size-5" aria-hidden />
+                </IconButton>
+              ) : null}
+              <IconButton label="Close stories" onClick={close}>
+                <X className="size-6" aria-hidden />
+              </IconButton>
+            </div>
+          </div>
+        </div>
+
+        {/* What unlocks a locked story */}
+        {story && !story.unlocked ? (
+          <div className="pb-safe absolute inset-x-0 bottom-0 px-5">
+            <div className="pb-6">
+              <span
+                className="slant bg-gradient-brand inline-flex size-11 items-center justify-center text-black [--slant-h:2.75rem]"
+                aria-hidden
+              >
+                <Lock className="size-5" />
+              </span>
+
+              {story.access === "supporters" ? (
+                <>
+                  <p className="mt-4 text-[13px] font-semibold text-white/80">Supporters only</p>
+                  <p className="stat mt-1 text-[64px]">{formatUsd(story.minSupport)}</p>
+                  <p className="mt-2 max-w-xs text-[15px] leading-snug text-white/80">
+                    of lifetime support for {handleOf(creator)} opens this story. The total is
+                    counted on-chain from your tips and contributions.
+                  </p>
+                  {signedIn ? (
+                    <div className="mt-4 max-w-xs">
+                      <Progress
+                        percent={percentOf(supportTotal, threshold)}
+                        tone="green"
+                        label="Your support towards this story"
+                      />
+                      <p className="mt-2 text-[13px] text-white/80">
+                        You are at <span className="nums font-semibold text-ink">{formatUsd(supportTotal)}</span>
+                      </p>
+                    </div>
+                  ) : null}
+                  <div className="mt-5">
+                    {signedIn ? (
+                      <Button full size="lg" onClick={() => setTipOpen(true)}>
+                        Tip {formatUsd(missing > 0n ? missing : threshold)} to unlock
+                      </Button>
+                    ) : (
+                      <Button full size="lg" variant="light" loading={busy} onClick={() => void signIn()}>
+                        {wallet ? "Sign in to check your access" : "Connect wallet"}
+                      </Button>
+                    )}
+                  </div>
+                </>
+              ) : story.access === "followers" ? (
+                <>
+                  <p className="display mt-4 text-[34px]">Followers only</p>
+                  <p className="mt-2 max-w-xs text-[15px] leading-snug text-white/80">
+                    Follow {handleOf(creator)} to open this story. Following is free.
+                  </p>
+                  <div className="mt-5">
+                    <Button full size="lg" loading={busy} onClick={() => void (wallet ? follow() : openWallet())}>
+                      {wallet ? `Follow ${handleOf(creator)}` : "Connect wallet"}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="display mt-4 text-[34px]">Backers only</p>
+                  <p className="mt-2 max-w-xs text-[15px] leading-snug text-white/80">
+                    This story is for people who backed one of {handleOf(creator)}&apos;s posts.
+                  </p>
+                  <div className="mt-5">
+                    {signedIn && story.post ? (
+                      <Link href={`/p/${story.post}`} onClick={close}>
+                        <Button full size="lg">
+                          Open the post
+                        </Button>
+                      </Link>
+                    ) : (
+                      <Button full size="lg" variant="light" loading={busy} onClick={() => void signIn()}>
+                        {wallet ? "Sign in to check your access" : "Connect wallet"}
+                      </Button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        ) : null}
+      </motion.div>
+
+      <TipSheet
+        creator={creator}
+        creatorOnChain={profile.data?.profile.onChain ?? true}
+        open={tipOpen}
+        onOpenChange={setTipOpen}
+        suggested={missing > 0n ? missing : threshold}
+        reason={
+          story?.access === "supporters"
+            ? `${formatUsd(story.minSupport)} of lifetime support opens this story.`
+            : undefined
+        }
+      />
+    </motion.div>
+  );
+}
+
+function IconButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="pressable flex size-11 items-center justify-center text-ink outline-none drop-shadow focus-visible:bg-white/20"
+    >
+      {children}
+    </button>
+  );
+}
+
+/** A locked story: only the tiny blurred preview the creator's browser produced. */
+function LockedBackdrop({ story }: { story: StoryDto }) {
+  const style = storyBackground(story.background);
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-section">
+      {story.preview ? (
+        <img
+          src={story.preview}
+          alt=""
+          draggable={false}
+          className="size-full scale-125 object-cover blur-2xl"
+        />
+      ) : (
+        <div className="size-full opacity-50" style={{ background: style.background }} />
+      )}
+      <div className="absolute inset-0 bg-black/30" />
+      <div className="scrim-b absolute inset-0" />
+    </div>
+  );
+}

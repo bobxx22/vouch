@@ -3,15 +3,15 @@
 import { address as toAddress } from "@solana/kit";
 import { clsx } from "clsx";
 import { Plus } from "lucide-react";
-import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 
 import { useUi } from "@/app/providers";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { inputClass } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
-import { formatUsd, handleOf, parseUsd } from "@/lib/client/format";
-import { useBalances, useTx, useWallet } from "@/lib/client/hooks";
+import { formatUsd, handleOf, parseUsd, usdInputValue } from "@/lib/client/format";
+import { useBalances, useResetOnOpen, useTx, useWallet } from "@/lib/client/hooks";
 import { acceptsMoney, escrowRule } from "@/lib/client/posts";
 import type { PostDto } from "@/lib/shared/types";
 import { contribute } from "@/lib/solana/actions";
@@ -49,19 +49,19 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
   const [newLabel, setNewLabel] = useState("");
   const [addingOption, setAddingOption] = useState(false);
 
-  // Reset the form each time the sheet opens for a post.
-  useEffect(() => {
-    if (!open) return;
+  // The form starts clean each time the sheet opens for a post.
+  useResetOnOpen(open, () => {
     const adding = initialOption === -1;
     setOption(adding ? null : (initialOption ?? null));
     setAddingOption(adding);
     setNewLabel("");
-    const minimum = post?.auction ? BigInt(adding ? post.auction.newOptionMin : post.auction.minContribution) : 0n;
+    const minimum = post?.auction
+      ? BigInt(adding ? post.auction.newOptionMin : post.auction.minContribution)
+      : 0n;
     setAmountText((current) =>
-      (parseUsd(current) ?? 0n) < minimum ? (Number(minimum) / 1e6).toString() : current,
+      (parseUsd(current) ?? 0n) < minimum ? usdInputValue(minimum) : current,
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialOption, post?.address]);
+  });
 
   const auction = post?.auction;
   const amount = parseUsd(amountText);
@@ -214,7 +214,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
                     setOption(null);
                     const minimum = BigInt(auction.newOptionMin);
                     if ((parseUsd(amountText) ?? 0n) < minimum) {
-                      setAmountText((Number(minimum) / 1e6).toString());
+                      setAmountText(usdInputValue(minimum));
                     }
                   }}
                   className="pressable flex h-12 items-center gap-2 border border-dashed border-line-strong px-4 text-left font-semibold text-muted outline-none hover:text-ink focus-visible:border-white"

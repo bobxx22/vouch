@@ -3,7 +3,7 @@
 import { clsx } from "clsx";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import { FastForward, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { AuctionModeName } from "@/lib/shared/types";
@@ -47,6 +47,13 @@ export type WheelStage =
   | { name: "landed"; round: number }
   | { name: "done" };
 
+/** Progress of the reveal once the result is on-chain. */
+type RevealStage =
+  | { name: "pending" }
+  | { name: "spinning"; round: number }
+  | { name: "landed"; round: number }
+  | { name: "done" };
+
 type WheelProps = {
   options: WheelOption[];
   mode: AuctionModeName;
@@ -80,6 +87,13 @@ function slicePath(from: number, to: number): string {
   return `M ${CENTER} ${CENTER} L ${x0} ${y0} A ${RADIUS} ${RADIUS} 0 ${large} 1 ${x1} ${y1} Z`;
 }
 
+/** Rotation that puts the pointer on `target / total` of the wheel, after some full turns. */
+function landingRotation(current: number, target: bigint, total: bigint, turns: number): number {
+  const theta = Number((target * 3_600_000n) / total) / 10_000;
+  const delta = (((-theta - current) % 360) + 360) % 360;
+  return current + turns * 360 + delta;
+}
+
 function truncate(label: string, max: number): string {
   return label.length > max ? `${label.slice(0, max - 1)}…` : label;
 }
@@ -111,14 +125,22 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
       : settleElimination(amounts, randomness);
   }, [phase, randomness, mode, amounts]);
 
-  const [stage, setStage] = useState<WheelStage>(() =>
-    phase === "settled" ? { name: "done" } : phase === "waiting" ? { name: "waiting" } : { name: "open" },
+  // Before the result exists the stage follows the on-chain phase directly. Afterwards it
+  // follows the reveal; "pending" covers the moment between the result arriving and the first
+  // spin starting, so the outcome never flashes on screen early.
+  const [reveal, setReveal] = useState<RevealStage>(() =>
+    phase === "settled" ? { name: "done" } : { name: "pending" },
   );
+  const stage = useMemo<WheelStage>(() => {
+    if (phase === "open") return { name: "open" };
+    if (phase === "waiting") return { name: "waiting" };
+    if (reveal.name === "pending") return outcome ? { name: "waiting" } : { name: "done" };
+    return reveal;
+  }, [phase, reveal, outcome]);
 
-  const reportStage = useRef(onStageChange);
-  reportStage.current = onStageChange;
+  const reportStage = useEffectEvent((next: WheelStage) => onStageChange?.(next));
   useEffect(() => {
-    reportStage.current?.(stage);
+    reportStage(stage);
   }, [stage]);
 
   // Order of the backed options fixes each option's colour for the whole auction.
@@ -147,14 +169,6 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
     playing.current = null;
   };
 
-  /** Rotation that puts the pointer on `target / total` of the wheel, after some full turns. */
-  const landingRotation = (target: bigint, total: bigint, turns: number) => {
-    const theta = Number((target * 3_600_000n) / total) / 10_000;
-    const current = rotation.get();
-    const delta = (((-theta - current) % 360) + 360) % 360;
-    return current + turns * 360 + delta;
-  };
-
   const showFinal = useCallback(() => {
     runId.current += 1;
     stopAnimation();
@@ -165,7 +179,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
     } else {
       rotation.set(0);
     }
-    setStage({ name: "done" });
+    setReveal({ name: "done" });
   }, [outcome, mode, rotation]);
 
   const play = useCallback(async () => {
@@ -187,25 +201,26 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
     for (let index = 0; index < rounds.length; index++) {
       if (runId.current !== id) return;
       const round = rounds[index]!;
-      setStage({ name: "spinning", round: index });
+      setReveal({ name: "spinning", round: index });
       // Let React draw this round's slices before the wheel starts to move.
       await wait(index === 0 ? 30 : 260);
       if (runId.current !== id) return;
 
       const turns = index === 0 ? 5 : 3;
-      playing.current = animate(rotation, landingRotation(round.target, round.totalWeight, turns), {
-        duration: spinSeconds,
-        ease: SPIN_EASE,
-      });
+      playing.current = animate(
+        rotation,
+        landingRotation(rotation.get(), round.target, round.totalWeight, turns),
+        { duration: spinSeconds, ease: SPIN_EASE },
+      );
       await playing.current;
       if (runId.current !== id) return;
 
-      setStage({ name: "landed", round: index });
+      setReveal({ name: "landed", round: index });
       await wait(mode === "wheelInstant" ? 600 : 1150);
     }
     if (runId.current !== id) return;
     if (mode !== "wheelInstant") rotation.set(0);
-    setStage({ name: "done" });
+    setReveal({ name: "done" });
   }, [outcome, reduceMotion, mode, rotation, showFinal]);
 
   // Follow the on-chain phase: idle spin while waiting, reveal when the result arrives.
@@ -218,13 +233,11 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
       runId.current += 1;
       stopAnimation();
       rotation.set(0);
-      setStage({ name: "open" });
       return;
     }
     if (phase === "waiting") {
       runId.current += 1;
       stopAnimation();
-      setStage({ name: "waiting" });
       if (!reduceMotion) {
         // Constant motion while there is nothing to show yet: linear, endless.
         playing.current = animate(rotation, rotation.get() + 360, {
@@ -237,12 +250,8 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
     }
     // Settled. Play the reveal only for viewers who watched it happen; a page that loads an
     // already finished auction shows the result and offers a replay.
-    if (before !== "settled" && outcome) {
-      void play();
-    } else if (before === "settled") {
-      // Same phase, new data (e.g. refetch): keep whatever is on screen.
-    }
-    return;
+    // The same phase with new data (a refetch) keeps whatever is on screen.
+    if (before !== "settled" && outcome) void play();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, outcome]);
 
@@ -257,13 +266,12 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
   // ---- geometry of the current slices ---------------------------------------
 
   const total = candidates.reduce((sum, candidate) => sum + candidate.weight, 0n);
-  let cursor = 0;
-  const slices = candidates.map((candidate) => {
+  const slices: (WheelCandidate & { from: number; to: number; span: number })[] = [];
+  for (const candidate of candidates) {
+    const from = slices.at(-1)?.to ?? 0;
     const span = total === 0n ? 0 : Number((candidate.weight * 3_600_000n) / total) / 10_000;
-    const slice = { ...candidate, from: cursor, to: cursor + span, span };
-    cursor += span;
-    return slice;
-  });
+    slices.push({ ...candidate, from, to: from + span, span });
+  }
 
   const landedOn =
     stage.name === "landed" && outcome ? outcome.rounds[stage.round]?.picked : undefined;
