@@ -296,6 +296,12 @@ Web:
   project cannot read or write anything; all access goes through the server after a wallet session check.
 - Blink endpoints are open by design (the Actions spec requires CORS `*`); they never touch a session and only
   return unsigned transactions.
+- The RPC proxy forwards an allow-list of methods, refuses browsers on other origins and budgets calls per
+  client. The sponsored faucet is budgeted per caller and per day in the database, so one script cannot empty
+  it for everyone else.
+- Profile links must be `http(s)`; responses carry `X-Frame-Options: DENY` and `frame-ancestors 'none'`, so
+  the app cannot be framed by another site.
+- Session cookies are signed with a pinned algorithm and an audience that separates them from sign-in nonces.
 
 ## Known limits
 
@@ -308,5 +314,12 @@ Web:
   that the marathon was actually run.
 - **Off-chain content is hosted by the app.** Hashes make tampering detectable; they do not make the content
   permanent.
+- **"Received" can be self-funded.** A creator cannot back their own post from the same wallet, but nothing
+  stops a second wallet. The numbers that carry weight are the ones that cost something to fake: bonds at
+  risk, promises kept and broken. A protocol fee would make wash support expensive; there is none on devnet.
+- **Rate limits are per server instance** except for the faucet. A production deployment would put them in a
+  shared store.
+- **No full Content-Security-Policy yet.** Scripts are not restricted by origin; only framing, plugins and
+  `<base>` are locked down.
 - **The demo wallet** built into the app is for trying things out with test tokens. Its keys live in the
   browser's storage.

@@ -168,6 +168,12 @@ Useful scripts (run from `app/`):
 | `pnpm script seed stories` | refresh the 24-hour demo stories |
 | `pnpm script resolve-dispute <post> <creator\|supporters>` | the arbiter's ruling from the command line |
 | `pnpm script db-schema` | write `db/schema.sql` |
+| `pnpm script demo-back <1-3> <post> <usd> [option]` | back a post from a demo wallet account (needs the local dev seed) |
+
+In development the page shows a small **Live / Worst case / Empty / One** switch. It swaps the API for stress
+fixtures (the longest title the program stores, sixteen options with 32-byte labels, nine-figure amounts,
+right-to-left and CJK names, empty lists), so layouts are checked against the worst data the system can hold,
+not only against tidy demo content. It is not part of production builds.
 
 ## Deploying
 
