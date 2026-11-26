@@ -8,8 +8,9 @@ import { CHAIN, PUBLIC_RPC_URL } from "@/lib/solana/deployment";
  * The single Solana client of the web app: Wallet Standard connection + RPC + transaction
  * planning and sending. The connected wallet is both fee payer and signer.
  *
- * In the browser, JSON-RPC goes through `/api/rpc` (the server adds the keyed endpoint);
- * WebSocket subscriptions, which only carry confirmations, use the public cluster endpoint.
+ * In the browser, JSON-RPC goes through `/api/rpc` (the server adds the keyed endpoint).
+ * Transactions are confirmed by polling that same route (`sendAndConfirm`), so no payment
+ * depends on a WebSocket; the subscriptions endpoint is only configured for completeness.
  */
 function rpcUrl(): string {
   if (typeof window === "undefined") return PUBLIC_RPC_URL;

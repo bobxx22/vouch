@@ -21,6 +21,7 @@ import { useUi } from "@/app/providers";
 import { buildSignInMessage } from "@/lib/shared/siws";
 import { explorerTxUrl } from "@/lib/solana/deployment";
 import { usdcAta } from "@/lib/solana/pdas";
+import { sendAndConfirm } from "@/lib/solana/send";
 
 import { api } from "./api";
 import { describeError } from "./errors";
@@ -231,7 +232,8 @@ export function useTx() {
       });
       try {
         const instructions = await build(signer);
-        const result = await client.sendTransaction(instructions);
+        // Signed by the wallet, then sent and confirmed through the app's own RPC route.
+        const result = await sendAndConfirm(client, instructions);
         const signature = result.context.signature;
         toast.success(options.success, {
           id,
