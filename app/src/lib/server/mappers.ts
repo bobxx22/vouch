@@ -228,6 +228,7 @@ export function toPostDto(
     bondSlashed: state.bondSlashed,
     bondReturned: post.bondReturned,
     spinRequestedTs: Number(post.spinRequestedTs),
+    lastSpinTs: Number(post.lastSpinTs),
     auction: extras.auction ? auctionToDto(extras.auction) : undefined,
     content: extras.content,
     author: extras.author,

@@ -9,7 +9,7 @@ import { type CSSProperties, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AddressPill, ExplorerLink, inputClass } from "@/components/ui/misc";
 import { api } from "@/lib/client/api";
-import { formatUsd } from "@/lib/client/format";
+import { formatDateTime, formatUsd } from "@/lib/client/format";
 import { useNow, useTx } from "@/lib/client/hooks";
 import { acceptsMoney } from "@/lib/client/posts";
 import { fromHex } from "@/lib/shared/content";
@@ -28,6 +28,8 @@ import { sliceColor, Wheel, type WheelOption, type WheelStage } from "./wheel";
 
 /** Seconds after which an unanswered randomness request may be repeated (program constant). */
 const SPIN_RETRY_SECS = 150;
+/** Seconds after the first request at which an unanswered spin opens refunds (program constant). */
+const AUCTION_GRACE_SECS = 7 * 24 * 60 * 60;
 
 const MODE_COPY = {
   wheelElimination: {
@@ -113,7 +115,8 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
     const total = weights.reduce((sum, weight) => sum + weight, 0n);
     return weights.map((weight) => {
       if (total === 0n || weight === 0n) return "0%";
-      const tenths = Number((weight * 1000n) / total);
+      // Rounded to the nearest tenth, so the shares of a wheel add up to 100%.
+      const tenths = Number((weight * 2000n + total) / (2n * total));
       return tenths === 0 ? "Under 0.1%" : `${tenths / 10}%`;
     });
   }, [amounts, auction.mode]);
@@ -156,7 +159,9 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
   };
 
   const waiting = post.status === "spinning";
-  const canRetry = waiting && now > 0 && now >= post.spinRequestedTs + SPIN_RETRY_SECS;
+  // The wait counts from the latest request; the refund clock from the first one.
+  const lastRequestTs = Math.max(post.lastSpinTs, post.spinRequestedTs);
+  const canRetry = waiting && now > 0 && now >= lastRequestTs + SPIN_RETRY_SECS;
   const pastDeadline = now > 0 && now >= post.deadlineTs;
 
   return (
@@ -341,9 +346,16 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                     Ask again
                   </Button>
                   <p className="mt-2 text-[13px] text-muted">
-                    The first request expired without an answer. A new one costs another 0.0005 SOL.
+                    The last request expired without an answer. A new one costs another 0.0005 SOL.
                   </p>
                 </div>
+              ) : null}
+              {canRetry ? (
+                <p className="mt-3 text-[13px] leading-snug text-muted">
+                  If no answer ever arrives, backers can take their money back from{" "}
+                  {formatDateTime(post.spinRequestedTs + AUCTION_GRACE_SECS)}. Asking again does not
+                  move that date.
+                </p>
               ) : null}
             </div>
           ) : null}

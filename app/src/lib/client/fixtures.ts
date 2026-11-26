@@ -102,6 +102,7 @@ function post(index: number, overrides: Partial<PostDto>): PostDto {
     bondSlashed: false,
     bondReturned: false,
     spinRequestedTs: 0,
+    lastSpinTs: 0,
     author: AUTHORS[index % AUTHORS.length]!,
     likes: 0,
     comments: 0,

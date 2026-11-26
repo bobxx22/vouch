@@ -93,7 +93,10 @@ export type PostDto = {
   disputeTs: number;
   bondSlashed: boolean;
   bondReturned: boolean;
+  /** First randomness request: refunds open a grace period after it if no answer comes. */
   spinRequestedTs: number;
+  /** Latest randomness request: the creator may ask again a little after it. */
+  lastSpinTs: number;
 
   auction?: AuctionDto;
   content?: PostContent;
