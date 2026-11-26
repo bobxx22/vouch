@@ -19,7 +19,7 @@ import { sendAndConfirm } from "@/lib/solana/send";
 import { fail } from "./api";
 import { getConfig, rpc } from "./chain";
 import { query, queryOne } from "./db";
-import { faucetKeypairBytes, SERVER_RPC_URL } from "./env";
+import { FAUCET_DAILY_SOL, faucetKeypairBytes, SERVER_RPC_URL } from "./env";
 
 /**
  * Sponsored faucet: one server-signed transaction gives a new wallet test USDC (through the
@@ -43,14 +43,19 @@ const SOL_TOP_UP = 20_000_000n;
 const SPONSOR_RESERVE = 50_000_000n;
 
 const WINDOW_MS = 60 * 60 * 1000;
-const MAX_TOP_UPS_PER_WINDOW = 40;
+const MAX_TOP_UPS_PER_WINDOW = 150;
 const MAX_TOP_UPS_PER_WALLET = 4;
 
-/** Per day, per caller: requests of any kind, and how many of them may carry SOL. */
-const MAX_GRANTS_PER_CLIENT = 12;
-const MAX_TOP_UPS_PER_CLIENT = 6;
-/** Per day, everyone together: 3 SOL of top-ups. */
-const DAILY_SOL_BUDGET = 3_000_000_000n;
+/**
+ * Per day, per caller: requests of any kind, and how many of them may carry SOL.
+ * A "caller" is a network address, and a whole venue, office or mobile carrier can sit behind
+ * one. The limits are therefore sized for a room full of people trying the app (each with the
+ * demo wallet's three accounts), while still leaving one address only a slice of the day.
+ */
+const MAX_GRANTS_PER_CLIENT = 90;
+const MAX_TOP_UPS_PER_CLIENT = 45;
+/** Per day, everyone together. FAUCET_DAILY_SOL raises it for a busy day (default 3 SOL). */
+const DAILY_SOL_BUDGET = BigInt(Math.round(FAUCET_DAILY_SOL * 1_000_000_000));
 
 async function buildClient() {
   const bytes = faucetKeypairBytes();

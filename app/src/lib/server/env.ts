@@ -69,6 +69,12 @@ export function sessionSecret(): Uint8Array {
   return cachedSecret;
 }
 
+/** SOL the sponsored faucet may hand out per day in total. */
+export const FAUCET_DAILY_SOL = (() => {
+  const value = Number(process.env.FAUCET_DAILY_SOL);
+  return Number.isFinite(value) && value > 0 ? value : 3;
+})();
+
 /**
  * Keypair that sponsors the faucet (fees, a little SOL, and the mint instruction's payer).
  * Either FAUCET_SECRET_KEY (JSON array of 64 bytes) or, locally, a keypair file path.
