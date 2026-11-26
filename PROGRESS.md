@@ -152,9 +152,7 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - [ ] Before that push, decide whether the local-tooling entries of `.gitignore` should move to `.git/info/exclude`
       (same effect on this machine, but the file names are not published with the repository). If yes, the early
       commits that contain those lines should be rewritten before anything is pushed.
-- [ ] **Top up devnet SOL** for `6v8Wy9TEhfZXzdXVspXYs7bh42N7B7z9jALkz83yxKoC` at https://faucet.solana.com (GitHub
-      login): +5 SOL. Balance on 26 Nov: 2.18 SOL. A program upgrade needs about 2.35 SOL for the buffer, so right
-      now an upgrade is not possible; the app itself is unaffected.
+- [x] **Top up devnet SOL**: done by the user on 26 Nov, deployer now holds 12.18 SOL (a program upgrade is possible again).
 - [ ] **Supabase project** (free tier). Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
       connection string `DATABASE_URL` (Connect → Transaction pooler) into `.env.local` to test the cloud drivers
       locally first, then into Vercel. The app creates its tables and buckets itself.

@@ -121,7 +121,8 @@ export function Feed() {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-8 lg:mt-5 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
-        <section aria-label="Posts">
+        {/* Above the details column: a card dragged to the right must pass over it, not under. */}
+        <section aria-label="Posts" className="relative z-10">
           <div className="relative h-[clamp(330px,calc(100dvh-var(--feed-chrome)),620px)] lg:h-[min(64dvh,620px)] lg:min-h-[440px]">
             {feed.isLoading ? (
               <Skeleton className="size-full" />
