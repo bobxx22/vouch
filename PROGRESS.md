@@ -14,7 +14,9 @@ can resume after an interruption: read this file first, then `git status` and `g
   the unlock-by-tip flow, profile editing, phone-width layout, worst-case data.
 - **Checked from the command line:** Blink endpoints (descriptions, unsigned transactions simulate fine on devnet,
   readable errors), link-preview metadata, production build (`pnpm build`) and a smoke test of `next start`.
-- **CI:** green on the first push (program build + 58 tests + IDL check, app typecheck + lint + tests + build).
+- **CI:** green on the last pushed commit (program build + tests + IDL check, app typecheck + lint + tests +
+  build). The fixes from the review pass of 26 Nov (evening) are committed locally and pass the same checks
+  here: 60 program tests, 30 app tests; they still have to be pushed.
 - **Not verified yet (needs things this machine does not have):** real wallets (Phantom, Solflare, Backpack),
   Mobile Wallet Adapter on Android / Seeker, Blinks through dial.to (needs a public URL), Supabase database and
   storage drivers.
@@ -33,7 +35,7 @@ Working name: **Vouch** (alternatives considered: **Kept**, **Vow**). One consta
 | What | Value |
 |---|---|
 | Cluster | devnet |
-| Program ID | `BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk` (deployed 26 Nov, slot 526387199, 460,960 bytes, upgradeable) |
+| Program ID | `BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk` (deployed 26 Nov; upgraded the same evening in slot 526603164: 461,048 bytes in a 471,200-byte account, sha256 `4a7c9bb9…536b`, upgradeable) |
 | Deployer / admin | `6v8Wy9TEhfZXzdXVspXYs7bh42N7B7z9jALkz83yxKoC` |
 | Test USDC mint | `75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc` (6 decimals, mint authority = config PDA, Metaplex metadata) |
 | Config PDA | `82vJofMgsiForcmGvXyAw7KMK1t22AXNBVH4aAx3VGp1` (admin = arbiter = deployer; faucet 1,000 USDC / 10 min) |
@@ -129,13 +131,32 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
     It found a real break (one unbroken word widened the post page three times over on a phone), now fixed.
 25. **Link previews** come from `generateMetadata` reading the chain at request time, with the same card pictures the
     Blinks use (`/api/card/*`).
+26. **Confirm by polling, not by WebSocket.** `lib/solana/send.ts` signs through the usual planner, sends the
+    transaction and polls its status over HTTP, re-broadcasting until the blockhash expires. The browser, the
+    server faucet and every script use it. Waiting on a subscription hung whenever the RPC provider throttled
+    the socket (a script once spun until it was killed); polling always ends and needs one endpoint only.
+    Server and script clients build v0 messages like the web app.
+27. **The refund clock of a spin starts once.** `spin_requested_ts` is the first randomness request and opens
+    refunds seven days later; `last_spin_ts` (taken from the reserved bytes, so old accounts keep their layout)
+    only rate-limits asking again. The callback applies due transitions first, so a late answer is rejected.
+28. **The swipe feed lists only posts that accept money right now.** Funded posts that are in progress
+    (delivering, in review, waiting for the wheel) are on the creator's profile, where "Support" is not a dead end.
+29. **Supporters see the review window before they fund.** Silence approves a proof, so the window the creator
+    picked is part of the money rule (contribution sheet, Blink) and of the promise timeline, with a caution
+    under one day.
+30. **Per-address limits assume shared addresses.** A venue, an office or a mobile carrier puts many people
+    behind one address, so the faucet allows 90 grants and 45 SOL top-ups per address a day (the on-chain USDC
+    cooldown and the daily total, `FAUCET_DAILY_SOL`, still apply), the RPC proxy 6,000 calls per five minutes,
+    and the JSON API has a coarse ceiling against tight loops.
+31. **A large auction is created in two transactions.** Sixteen 32-byte labels with a long title need 1331 bytes;
+    the options that do not fit into the first transaction are added by a second one (covered by a unit test).
 
 ## Plan
 
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Toolchain, decisions, scaffold | done (26 Nov) |
-| 1 | Program: config, faucet, profiles, asks, promises (bond, proof, votes, disputes), auctions (3 modes, VRF), tips, supporter stats; LiteSVM tests; devnet deploy; generated TS client | done (26 Nov), 58 tests |
+| 1 | Program: config, faucet, profiles, asks, promises (bond, proof, votes, disputes), auctions (3 modes, VRF), tips, supporter stats; LiteSVM tests; devnet deploy; generated TS client | done (26 Nov), 60 tests |
 | 2 | Web core: wallet, sign-in, feed with swipes, create post, contribute, refund, claim, faucet page, profile, follow, tip | done, verified in the browser |
 | 3 | Auction UI: options, live totals, wheel (elimination, single spin, top wins), fairness verification | done, all three modes verified on devnet |
 | 4 | Stories with supporter gating, full promise flow UI, Blinks (Solana Actions) | done; Blinks verified by simulation, not yet through a Blink client |
@@ -149,6 +170,7 @@ Cut so far: packaging for the dApp Store (TWA). Everything else in the original 
 Things that cannot be scripted (accounts, logins, approvals), in the order they unblock work:
 
 - [x] **First push**: done 26 Nov, https://github.com/bobxx22/vouch. The local-tooling names stay in `.gitignore` as asked.
+- [ ] **Push the review fixes** of 26 Nov (evening): `git push`, then check that CI stays green.
 - [x] **Top up devnet SOL**: done by the user on 26 Nov, deployer now holds 12.18 SOL (a program upgrade is possible again).
 - [ ] **Supabase project** (free tier). Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
       connection string `DATABASE_URL` (Connect → Transaction pooler) into `.env.local` to test the cloud drivers
@@ -156,8 +178,9 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - [ ] **Vercel project**: import the repository, Root Directory `app`, env variables from the README table
       (`NEXT_PUBLIC_APP_URL`, `SESSION_SECRET`, `HELIUS_API_KEY`, `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`,
       `SUPABASE_SERVICE_ROLE_KEY`, `FAUCET_SECRET_KEY`). Then `SEED_APP_URL=https://<app> pnpm script seed`.
-- [ ] **Dedicated faucet keypair** for the cloud: `solana-keygen new -o faucet.json`, send it 1–2 devnet SOL,
-      paste the file's contents as `FAUCET_SECRET_KEY`. Do not use the deployer key there.
+- [ ] **Dedicated faucet keypair** for the cloud: `solana-keygen new -o faucet.json`, send it 5 devnet SOL
+      (every new wallet costs it about 0.023 SOL), paste the file's contents as `FAUCET_SECRET_KEY`. Do not use
+      the deployer key there. On the judging day raise `FAUCET_DAILY_SOL` if the default of 3 is not enough.
 - [ ] **Test with real wallets** on the deployed URL: Phantom or Solflare on devnet (desktop), and a wallet through
       Mobile Wallet Adapter on Android / Seeker. Open a Blink through the Share sheet → "Preview the Blink".
 - [ ] **Confirm the exact submission deadline hour (UTC)** from the hackathon dashboard.
@@ -204,3 +227,21 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - **26 Nov, 11:30** — Security review and fixes (decision 23), stress fixtures and layout fixes (decision 24), link
   previews (decision 25). `pnpm typecheck`, `pnpm lint`, `pnpm test` (27), `pnpm build` and `cargo test -p vouch` (58)
   all pass. CI has not run yet (nothing is pushed).
+- **26 Nov, 21:30** — Review pass before kickoff: read the program instruction by instruction, re-ran every
+  flow in the browser on devnet, probed the web app with a script (74 checks: forged sessions, cross-site
+  requests, direct access to private media, uploads, the RPC proxy), built from a clean clone.
+  The deployed program matched the repository byte for byte. Found and fixed:
+  - program: a creator could postpone refunds of an unanswered spin forever by asking again; a late oracle
+    answer could settle an auction whose grace period was over (two failing tests first, then the fix,
+    decision 27). Upgraded on devnet in place; the smoke test against the live oracle passes on the new build.
+  - web: transactions from scripts and the server faucet could hang on a throttled WebSocket (decision 26);
+    arrow keys in the story player also drove the feed underneath; posts that no longer accept money sat in
+    the swipe feed (decision 28); the review window was invisible before funding (decision 29); a used sign-in
+    nonce could be replayed with its signature; `Origin: null` produced a 500 instead of a 403; an auction with
+    sixteen long options did not fit into one transaction (decision 31); the faucet locked a shared network
+    after a dozen grants (decision 30); the winner's name broke mid-word inside the wheel hub; wheel chances
+    were truncated instead of rounded; inherited object keys passed the upload type check.
+  - `cargo test -p vouch` (60), `pnpm typecheck`, `pnpm lint`, `pnpm test` (30) and `pnpm build` pass.
+  - Left on devnet by an interrupted smoke test: the auction `Ebd3Nk3chtppXBB91iLbhjaKEAuc7yp74LjTiftihX8N`
+    ("Smoke test: what should I play next?"). Its wallets are gone; it leaves the feed at its deadline.
+  Deployer balance: 11.94 SOL (0.15 SOL went to the throw-away wallets of two interrupted smoke tests).

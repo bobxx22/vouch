@@ -158,6 +158,9 @@ stateDiagram-v2
 - **Approval rule:** everyone approved → paid at once. A majority by contributed amount approved → paid after
   half of the review window (so a creator cannot fund their own majority and cash out instantly). Nobody
   objected by the end of the window → approved by silence.
+- The **review window** is chosen by the creator (one minute to 30 days). Because silence approves, the app
+  shows it to supporters before they fund: in the money rule of the contribution sheet, in the Blink, and in
+  the promise timeline, with a caution when it is shorter than a day.
 - **Dispute:** one supporter is enough to freeze the payout. The arbiter (a wallet in the config) rules. If the
   creator loses, supporters get everything back plus the bond, split pro rata. An arbiter who never rules
   cannot lock funds: after 14 days the promise unwinds without a slash.
@@ -173,7 +176,7 @@ stateDiagram-v2
   Active --> Succeeded: creator settles (top-wins, or one backed option)
   Active --> Cancelled: creator cancels before the wheel
   Active --> Failed: abandoned for 7 days after the deadline
-  Spinning --> Failed: no result for 7 days
+  Spinning --> Failed: no result 7 days after the first request
   Succeeded --> Paid: creator claims the pot
   Cancelled --> [*]: backers refund themselves
   Failed --> [*]: backers refund themselves
@@ -199,7 +202,9 @@ oracle produces a verifiable random value; the VRF program checks the proof **on
 `vrf_settle_auction` with the 32 random bytes. That callback only accepts one signer: a PDA that only the VRF
 program can sign with, derived for our program. So the result cannot be supplied by the creator, by us, or by
 anyone who is not the VRF program after a verified proof. If the oracle does not answer, the creator can
-request again after 150 seconds.
+request again after 150 seconds. Asking again never moves the moment refunds open: seven days after the
+**first** request the auction becomes refundable, and an answer that arrives later is rejected. A silent
+oracle can therefore delay an auction, but nobody can use it to keep backers' money locked.
 
 **How the bytes become a result.** Entirely inside the program:
 
@@ -259,6 +264,10 @@ sequenceDiagram
 - **Proofs** work the same way: the file's hash goes on-chain, the file goes to storage.
 - **RPC key:** the browser talks to `/api/rpc`, a proxy with a method allow-list, so the keyed RPC endpoint is
   never in the client bundle.
+- **Confirmations:** a transaction is signed by the wallet, sent through that proxy and confirmed by polling
+  its status over HTTP, re-broadcasting until the blockhash expires. The server faucet and the scripts use
+  the same helper. No payment depends on a WebSocket subscription staying alive, and every wait ends: with a
+  confirmation, with the program's error, or with "expired, nothing was charged".
 
 ## Blinks
 
@@ -284,21 +293,25 @@ Program:
 - A creator cannot back their own post or tip themselves, so support totals cannot be self-inflated.
 - Only classic SPL Token mints are accepted (what USDC uses), which keeps Token-2022 extensions (transfer
   fees, hooks, permanent delegates) out of the escrow.
-- 58 tests (unit tests of the wheel math and state machine, plus integration tests in LiteSVM that run the
+- 60 tests (unit tests of the wheel math and state machine, plus integration tests in LiteSVM that run the
   compiled program together with the real SPL Token and VRF programs).
 
 Web:
 
-- Session cookies are HTTP-only and `SameSite=Lax`; state-changing routes also check the `Origin` header.
+- Session cookies are HTTP-only and `SameSite=Lax`; state-changing routes also check the `Origin` header
+  (an unparsable origin counts as foreign). A sign-in nonce is accepted once: the server records it, so a
+  captured signature cannot open a second session.
 - Uploads are declared first (type and size allow-list), bound to the uploader's wallet, and private files are
-  only served through short-lived signed links.
+  only served through short-lived signed links. In the cloud the storage buckets enforce the same size and
+  type limits.
 - The database has row level security enabled with no policies, so a leaked public key of the database
   project cannot read or write anything; all access goes through the server after a wallet session check.
 - Blink endpoints are open by design (the Actions spec requires CORS `*`); they never touch a session and only
   return unsigned transactions.
 - The RPC proxy forwards an allow-list of methods, refuses browsers on other origins and budgets calls per
-  client. The sponsored faucet is budgeted per caller and per day in the database, so one script cannot empty
-  it for everyone else.
+  client; the JSON API has a coarse per-address ceiling as well. The sponsored faucet is budgeted per caller
+  and per day in the database, so one script cannot empty it for everyone else. All per-address limits are
+  sized for a venue or a mobile carrier where many people share one address.
 - Profile links must be `http(s)`; responses carry `X-Frame-Options: DENY` and `frame-ancestors 'none'`, so
   the app cannot be framed by another site.
 - Session cookies are signed with a pinned algorithm and an audience that separates them from sign-in nonces.
@@ -319,6 +332,11 @@ Web:
   risk, promises kept and broken. A protocol fee would make wash support expensive; there is none on devnet.
 - **Rate limits are per server instance** except for the faucet. A production deployment would put them in a
   shared store.
+- **A slashed bond can be diluted.** Shares of a slashed bond are pro rata, so a creator who funds their own
+  promise from a second wallet before the funding deadline gets part of the bond back. Supporters always
+  recover their full contribution; what shrinks is the extra they receive.
+- **A dispute relies on the arbiter showing up.** If no ruling comes in 14 days the promise unwinds without a
+  slash, which protects funds but lets a bad-faith dispute cost an honest creator the payout.
 - **No full Content-Security-Policy yet.** Scripts are not restricted by origin; only framing, plugins and
   `<base>` are locked down.
 - **The demo wallet** built into the app is for trying things out with test tokens. Its keys live in the

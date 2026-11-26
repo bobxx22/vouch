@@ -73,11 +73,13 @@ post's state. There is no admin withdrawal.
 
 **No keeper.** State changes that depend on time (deadline passed, review window over) are applied lazily at
 the start of every instruction. Every non-final state has a time-out that ends in a payout or in refunds, so
-money cannot be stranded by someone going silent, including the arbiter.
+money cannot be stranded by someone going silent, including the arbiter and the randomness oracle: an
+unanswered spin opens refunds seven days after the first request, however often it is requested again.
 
-**Bond and review.** A promise needs a bond of at least 10% of its goal. After the proof: unanimous approval
-pays at once; a majority by amount pays after half of the review window; silence approves at the end; a
-single dispute freezes the payout for the arbiter. Losing a dispute, giving up after being funded, or missing
+**Bond and review.** A promise needs a bond of at least 10% of its goal. The creator picks the review window,
+and supporters see it before they fund. After the proof: unanimous approval pays at once; a majority by
+amount pays after half of the review window; silence approves at the end; a single dispute freezes the
+payout for the arbiter. Losing a dispute, giving up after being funded, or missing
 the delivery deadline slashes the bond to the supporters, pro rata.
 
 **The wheel.** `creator_spin_wheel` freezes the auction and makes a CPI to the VRF program. The oracle's
@@ -99,7 +101,7 @@ unlock" button that sends a real on-chain tip.
 ## What is used from Solana
 
 - **Anchor 1.2 program** (Rust): 21 instructions, PDA escrow vaults, an explicit status machine, on-chain
-  reputation and supporter totals. 58 tests, most of them running the compiled program in LiteSVM next to the
+  reputation and supporter totals. 60 tests, most of them running the compiled program in LiteSVM next to the
   real SPL Token and VRF programs.
 - **Verifiable randomness** through a CPI to MagicBlock VRF with a program-signed request and an
   identity-checked callback.
@@ -108,6 +110,7 @@ unlock" button that sends a real on-chain tip.
   Android / Seeker, installable as a PWA.
 - **Codama**-generated TypeScript client from the IDL (CI fails if it drifts).
 - **Sign-In With Solana** sessions; an RPC proxy so the keyed endpoint never ships to the browser.
+  Transactions are confirmed by polling that proxy, so no payment waits on a WebSocket.
 - Explorer links on every money action; the escrow vault of every post is one tap away.
 
 ## Repository
@@ -160,7 +163,7 @@ Useful scripts (run from `app/`):
 
 | Command | What it does |
 |---|---|
-| `pnpm test` | wheel math against the Rust vectors |
+| `pnpm test` | wheel math against the Rust vectors; transaction size of the largest auction |
 | `pnpm typecheck` / `pnpm lint` / `pnpm build` | the same checks CI runs |
 | `pnpm script devnet-setup` | one-time: create the test mint and the program config |
 | `pnpm script devnet-smoke` | full auction flow on devnet against the live VRF oracle |
