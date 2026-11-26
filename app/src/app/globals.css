@@ -50,50 +50,53 @@
 /* Base: the platform layer that makes a web app feel native on phones */
 /* ------------------------------------------------------------------ */
 
-html {
-  background: var(--color-bg);
-  -webkit-tap-highlight-color: transparent;
-  -webkit-text-size-adjust: 100%;
-  overscroll-behavior: none;
-}
+/* In the base layer so that utility classes (e.g. `outline-none`) can override these. */
+@layer base {
+  html {
+    background: var(--color-bg);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
 
-body {
-  background: var(--color-bg);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  font-feature-settings: "ss01";
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
 
-/* Below 16px iOS zooms into focused inputs and never zooms back. */
-input,
-textarea,
-select {
-  font-size: 16px;
-}
+  /* Below 16px iOS zooms into focused inputs and never zooms back. */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
 
-button,
-a,
-[role="button"] {
-  touch-action: manipulation;
-}
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
 
-button,
-[role="button"],
-[role="tab"] {
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
+  button,
+  [role="button"],
+  [role="tab"] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
 
-:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
+  :focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
 
-::selection {
-  background: rgb(153 69 255 / 0.45);
+  ::selection {
+    background: rgb(153 69 255 / 0.45);
+  }
 }
 
 /* ------------------------------------------------------------------ */

@@ -23,7 +23,7 @@ type Props = {
   post: PostDto | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Auction option to preselect. */
+  /** Auction option to preselect; `-1` starts with "add your own option". */
   initialOption?: number;
   onDone?: (signature: string) => void;
 };
@@ -52,9 +52,15 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
   // Reset the form each time the sheet opens for a post.
   useEffect(() => {
     if (!open) return;
-    setOption(initialOption ?? null);
-    setAddingOption(false);
+    const adding = initialOption === -1;
+    setOption(adding ? null : (initialOption ?? null));
+    setAddingOption(adding);
     setNewLabel("");
+    const minimum = post?.auction ? BigInt(adding ? post.auction.newOptionMin : post.auction.minContribution) : 0n;
+    setAmountText((current) =>
+      (parseUsd(current) ?? 0n) < minimum ? (Number(minimum) / 1e6).toString() : current,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialOption, post?.address]);
 
   const auction = post?.auction;

@@ -4,10 +4,10 @@ import { clsx } from "clsx";
 import { Droplets, LayoutGrid, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import { WalletButton } from "@/components/wallet/wallet-button";
-import { useMe, useWallet } from "@/lib/client/hooks";
+import { useMyProfile, useWallet } from "@/lib/client/hooks";
 
 import { Wordmark } from "./wordmark";
 
@@ -20,8 +20,8 @@ type NavItem = {
 
 function useNavItems(): NavItem[] {
   const { address } = useWallet();
-  const me = useMe();
-  const username = me.data?.profile?.username;
+  const profile = useMyProfile();
+  const username = profile.data?.username;
   const profileHref = username ? `/u/${username}` : address ? `/u/${address}` : "/u/me";
   return [
     {
@@ -51,14 +51,78 @@ function useNavItems(): NavItem[] {
   ];
 }
 
+/** Navigation links for the left rail (wide screens) or the bottom tab bar (phones). */
+function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: string | null }) {
+  const items = useNavItems();
+  if (variant === "rail") {
+    return (
+      <nav className="mt-10 flex flex-col gap-1" aria-label="Main">
+        {items.map((item) => {
+          const active = pathname !== null && item.match(pathname);
+          return (
+            <Link
+              key={item.label}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={clsx(
+                "pressable flex h-12 items-center gap-3 px-3 text-[15px] font-semibold outline-none focus-visible:bg-white/8",
+                active ? "bg-white/8 text-ink" : "text-muted hover:text-ink",
+              )}
+            >
+              {item.icon}
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+    );
+  }
+  return (
+    <ul className="mx-auto flex h-[var(--tabbar-h)] max-w-md items-stretch">
+      {items.map((item) => {
+        const active = pathname !== null && item.match(pathname);
+        return (
+          <li key={item.label} className="flex-1">
+            <Link
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={clsx(
+                "pressable flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold outline-none focus-visible:bg-white/8",
+                active ? "text-ink" : "text-faint",
+              )}
+            >
+              {item.icon}
+              {item.label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function NavWithPath({ variant }: { variant: "rail" | "tabs" }) {
+  return <NavView variant={variant} pathname={usePathname()} />;
+}
+
+/**
+ * The current path is request-time data on dynamic routes. Reading it inside a Suspense
+ * boundary keeps the rest of the frame in the prerendered shell; until it resolves the links
+ * render without an active state.
+ */
+function Nav({ variant }: { variant: "rail" | "tabs" }) {
+  return (
+    <Suspense fallback={<NavView variant={variant} pathname={null} />}>
+      <NavWithPath variant={variant} />
+    </Suspense>
+  );
+}
+
 /**
  * App frame. Phones get a top bar and a bottom tab bar; wide screens get a left rail.
  * Content sits in the middle column either way.
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const items = useNavItems();
-
   return (
     <div className="min-h-dvh lg:pl-60">
       {/* Left rail (desktop) */}
@@ -66,25 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link href="/" className="outline-none" aria-label="Vouch home">
           <Wordmark />
         </Link>
-        <nav className="mt-10 flex flex-col gap-1" aria-label="Main">
-          {items.map((item) => {
-            const active = item.match(pathname);
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={clsx(
-                  "pressable flex h-12 items-center gap-3 px-3 text-[15px] font-semibold outline-none focus-visible:bg-white/8",
-                  active ? "bg-white/8 text-ink" : "text-muted hover:text-ink",
-                )}
-              >
-                {item.icon}
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <Nav variant="rail" />
         <div className="mt-auto text-[12px] leading-relaxed text-faint">
           Running on Solana devnet.
           <br />
@@ -114,26 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Main"
         className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 backdrop-blur-md lg:hidden"
       >
-        <ul className="mx-auto flex h-[var(--tabbar-h)] max-w-md items-stretch">
-          {items.map((item) => {
-            const active = item.match(pathname);
-            return (
-              <li key={item.label} className="flex-1">
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={clsx(
-                    "pressable flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold outline-none focus-visible:bg-white/8",
-                    active ? "text-ink" : "text-faint",
-                  )}
-                >
-                  {item.icon}
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <Nav variant="tabs" />
       </nav>
     </div>
   );

@@ -19,7 +19,7 @@ import { api } from "@/lib/client/api";
 import { DEMO_WALLET_NAME } from "@/lib/client/demo-wallet";
 import { describeError } from "@/lib/client/errors";
 import { formatSol, formatUsd, shortAddress } from "@/lib/client/format";
-import { useBalances, useMe, useWallet } from "@/lib/client/hooks";
+import { useBalances, useMyProfile, useWallet } from "@/lib/client/hooks";
 
 const INSTALL_LINKS = [
   { name: "Phantom", href: "https://phantom.com/download" },
@@ -40,7 +40,7 @@ export function WalletSheet({
   const connected = useConnectedWallet(client);
   const selectAccount = useSelectAccount(client);
   const balances = useBalances(open ? address : undefined);
-  const me = useMe();
+  const profile = useMyProfile();
   const queryClient = useQueryClient();
 
   const onConnect = async (wallet: (typeof wallets)[number]) => {
@@ -65,7 +65,7 @@ export function WalletSheet({
   };
 
   if (address) {
-    const username = me.data?.profile?.username;
+    const username = profile.data?.username;
     return (
       <Sheet open={open} onOpenChange={onOpenChange} title="Your wallet" description={`Connected with ${walletName} on devnet.`}>
         <AddressPill value={address} className="text-[15px]" />

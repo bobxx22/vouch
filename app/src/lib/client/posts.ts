@@ -19,13 +19,23 @@ export function useFeed(params: { tab?: string; kind?: string; sort?: string; cr
   });
 }
 
-export function usePost(address: string | undefined) {
+export function usePost(address: string | undefined, viewer?: string) {
   return useQuery({
-    queryKey: ["post", address],
-    queryFn: () => api.post(address!),
+    queryKey: ["post", address, viewer ?? null],
+    queryFn: () => api.post(address!, viewer),
     enabled: Boolean(address),
     // Poll faster while a wheel is waiting for the oracle: the result lands within seconds.
     refetchInterval: (query) => (query.state.data?.post.status === "spinning" ? 1_200 : 5_000),
+  });
+}
+
+/** The program's config (arbiter, pause flag). Changes rarely. */
+export function useConfig() {
+  return useQuery({
+    queryKey: ["config"],
+    queryFn: api.config,
+    staleTime: 60_000,
+    select: (data) => data.config,
   });
 }
 

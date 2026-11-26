@@ -1,17 +1,39 @@
+import { isAddress } from "@solana/kit";
+
 import { fail, parseAddress, route } from "@/lib/server/api";
+import { getContribution } from "@/lib/server/chain";
 import { query } from "@/lib/server/db";
 import { getPostDto } from "@/lib/server/posts";
 import { getSessionWallet } from "@/lib/server/session";
 
-export const GET = route(async (_request: Request, ctx: RouteContext<"/api/posts/[address]">) => {
+/**
+ * One post with its off-chain content. `?viewer=<wallet>` adds that wallet's contribution,
+ * read fresh from its on-chain account (public data, so no session is needed for it).
+ */
+export const GET = route(async (request: Request, ctx: RouteContext<"/api/posts/[address]">) => {
   const address = parseAddress((await ctx.params).address, "post address");
   const post = await getPostDto(address);
   if (!post) fail(404, "This post does not exist on-chain.");
 
-  const viewer = await getSessionWallet();
-  const liked = viewer
-    ? (await query("select 1 as yes from likes where wallet = $1 and post = $2", [viewer, address]))
-        .length > 0
+  const viewer = new URL(request.url).searchParams.get("viewer");
+  const [sessionWallet, contribution] = await Promise.all([
+    getSessionWallet(),
+    viewer && isAddress(viewer) ? getContribution(address, viewer) : Promise.resolve(undefined),
+  ]);
+  const liked = sessionWallet
+    ? (
+        await query("select 1 as yes from likes where wallet = $1 and post = $2", [
+          sessionWallet,
+          address,
+        ])
+      ).length > 0
     : false;
-  return Response.json({ post, liked });
+
+  return Response.json({
+    post,
+    liked,
+    contribution: contribution
+      ? { amount: contribution.amount.toString(), approved: contribution.approved }
+      : null,
+  });
 });

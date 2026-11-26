@@ -71,7 +71,28 @@ export const api = {
     for (const [key, value] of Object.entries(params)) if (value) query.set(key, value);
     return get<{ posts: PostDto[] }>(`/api/feed?${query}`);
   },
-  post: (address: string) => get<{ post: PostDto; liked: boolean }>(`/api/posts/${address}`),
+  post: (address: string, viewer?: string) =>
+    get<{
+      post: PostDto;
+      liked: boolean;
+      contribution: { amount: string; approved: boolean } | null;
+    }>(`/api/posts/${address}${viewer ? `?viewer=${viewer}` : ""}`),
+  history: (address: string, account: "post" | "auction" = "post") =>
+    get<{
+      account: string;
+      transactions: { signature: string; blockTime: number | null; failed: boolean }[];
+    }>(`/api/posts/${address}/history?account=${account}`),
+  config: () =>
+    get<{
+      config: {
+        admin: string;
+        arbiter: string;
+        mint: string;
+        paused: boolean;
+        faucetAmount: string;
+        faucetCooldownSecs: number;
+      } | null;
+    }>("/api/config"),
   supporters: (address: string) =>
     get<{ supporters: SupporterDto[] }>(`/api/posts/${address}/supporters`),
   comments: (address: string) => get<{ comments: CommentDto[] }>(`/api/posts/${address}/comments`),

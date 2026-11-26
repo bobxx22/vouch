@@ -106,14 +106,32 @@ export function useEnsureSession() {
   }, [client, wallet, openWallet, queryClient]);
 }
 
-/** The signed-in wallet's profile and follow list. Disabled until a session exists. */
+/**
+ * The signed-in wallet's profile and follow list. Only active while the session belongs to
+ * the wallet that is connected right now (after an account switch the old session is ignored
+ * until the new account signs in).
+ */
 export function useMe() {
   const { wallet } = useSession();
+  const { address: connected } = useWallet();
   return useQuery({
     queryKey: ["me", wallet],
     queryFn: api.me,
-    enabled: Boolean(wallet),
+    enabled: Boolean(wallet) && wallet === connected,
     staleTime: 15_000,
+  });
+}
+
+/** Public profile of the connected wallet (on-chain username and counters). No session needed. */
+export function useMyProfile() {
+  const { address: connected } = useWallet();
+  return useQuery({
+    queryKey: ["profile", connected],
+    queryFn: () => api.profile(connected!),
+    enabled: Boolean(connected),
+    staleTime: 10_000,
+    retry: false,
+    select: (data) => data.profile,
   });
 }
 
@@ -204,6 +222,8 @@ export function useTx() {
         setTimeout(refresh, 3_500);
         return signature;
       } catch (error) {
+        // The toast carries the plain-language version; the console keeps the raw error.
+        console.error("[tx] failed", error);
         toast.error("Transaction not sent", { id, description: describeError(error) });
         return null;
       } finally {

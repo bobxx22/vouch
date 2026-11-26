@@ -20,14 +20,23 @@ import {
   getPublicClaimFaucetInstructionAsync,
   getPublicRefundSupporterInstructionAsync,
   getSupporterApproveProofInstructionAsync,
-  getSupporterContributeInstructionAsync,
+  getSupporterContributeInstruction,
   getSupporterDisputeProofInstructionAsync,
   getSupporterTipCreatorInstructionAsync,
   getUserCreateProfileInstructionAsync,
 } from "@/generated/vouch";
 
 import { USDC_MINT } from "./deployment";
-import { auctionPda, postPda, profilePda, supporterStatsPda, usdcAta } from "./pdas";
+import {
+  auctionPda,
+  configPda,
+  contributionPda,
+  postPda,
+  profilePda,
+  supporterStatsPda,
+  usdcAta,
+  vaultPda,
+} from "./pdas";
 
 /**
  * Instruction builders for every user action.
@@ -201,12 +210,18 @@ export async function contribute(
   amount: bigint,
   option?: { index: number; newLabel?: string },
 ): Promise<Instruction[]> {
+  // The synchronous builder is used on purpose: the generated async one fills in the auction
+  // PDA whenever the optional `auction` slot is left empty, which is wrong for asks and
+  // promises. Leaving it out here makes the client pass Anchor's "no account" marker instead.
   return [
-    await getSupporterContributeInstructionAsync({
+    getSupporterContributeInstruction({
       supporter,
+      config: await configPda(),
       post: post.address,
       auction: option ? await auctionPda(post.address) : undefined,
+      vault: await vaultPda(post.address),
       supporterToken: await usdcAta(supporter.address),
+      contribution: await contributionPda(post.address, supporter.address),
       supporterStats: await supporterStatsPda(post.creator, supporter.address),
       mint: USDC_MINT,
       amount,
