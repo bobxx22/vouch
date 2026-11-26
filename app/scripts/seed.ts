@@ -44,6 +44,7 @@ import { fromHex } from "../src/lib/shared/content";
 import { buildSignInMessage } from "../src/lib/shared/siws";
 import * as actions from "../src/lib/solana/actions";
 import { contributionPda, postPda, profilePda, usdcAta } from "../src/lib/solana/pdas";
+import { sendAndConfirm } from "../src/lib/solana/send";
 import { createDeployerClient, expandHome, RPC_URL, usdc } from "./lib";
 import { encodePng } from "./png";
 
@@ -383,7 +384,7 @@ async function loadWallets(): Promise<Map<string, KeyPairSigner>> {
 }
 
 function clientFor(wallet: KeyPairSigner) {
-  return createClient().use(signerPlugin(wallet)).use(solanaRpc({ rpcUrl: RPC_URL }));
+  return createClient().use(signerPlugin(wallet)).use(solanaRpc({ rpcUrl: RPC_URL, transactionConfig: { version: 0 } }));
 }
 
 // ---------------------------------------------------------------------------
@@ -596,7 +597,7 @@ async function main(): Promise<void> {
       }
       if (tokens < usdcNeeded) instructions.push(...(await actions.claimFaucet(deployer.payer, address)));
       if (instructions.length > 0) {
-        await deployer.sendTransaction(instructions);
+        await sendAndConfirm(deployer, instructions);
         log("funded", `@${name}`);
       }
     }
@@ -605,7 +606,7 @@ async function main(): Promise<void> {
     for (const creator of CREATORS) {
       const name = creator.username;
       if (postCounts.get(name) === -1) {
-        await clientFor(wallet(name)).sendTransaction(
+        await sendAndConfirm(clientFor(wallet(name)), 
           await actions.createProfile(wallet(name), name),
         );
         postCounts.set(name, 0);
@@ -665,7 +666,7 @@ async function main(): Promise<void> {
                   minContribution: usdc(1),
                   newOptionMin: usdc(5),
                 });
-        await client.sendTransaction(built.instructions);
+        await sendAndConfirm(client, built.instructions);
         log(post.kind, `@${name}: ${post.title}`);
       }
     }
@@ -673,7 +674,7 @@ async function main(): Promise<void> {
     // -- 5. support ------------------------------------------------------------
     for (const [supporter, creator, index, amount, option] of missingContributions) {
       const post = await postPda(wallet(creator).address, BigInt(index));
-      await clientFor(wallet(supporter)).sendTransaction(
+      await sendAndConfirm(clientFor(wallet(supporter)), 
         await actions.contribute(
           wallet(supporter),
           { address: post, creator: wallet(creator).address },
@@ -688,7 +689,7 @@ async function main(): Promise<void> {
       const profile = await fetchMaybeProfile(rpc, await profilePda(wallet(creator).address));
       // Tips add up, so they are only sent on the first run (while the creator has none).
       if (profile.exists && profile.data.totalTips > 0n) continue;
-      await clientFor(wallet(supporter)).sendTransaction(
+      await sendAndConfirm(clientFor(wallet(supporter)), 
         await actions.tip(wallet(supporter), wallet(creator).address, usdc(amount)),
       );
       log("tipped", `@${supporter} -> @${creator}: $${amount}`);

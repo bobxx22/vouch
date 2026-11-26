@@ -27,7 +27,8 @@ export function deployerKeypairPath(): string {
 export async function createDeployerClient() {
   return await createClient()
     .use(signerFromFile(deployerKeypairPath()))
-    .use(solanaRpc({ rpcUrl: RPC_URL }));
+    // v0 messages, like the web app: every wallet and explorer reads them.
+    .use(solanaRpc({ rpcUrl: RPC_URL, transactionConfig: { version: 0 } }));
 }
 
 export type DeployerClient = Awaited<ReturnType<typeof createDeployerClient>>;

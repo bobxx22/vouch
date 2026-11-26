@@ -29,11 +29,12 @@ import {
 import * as actions from "../src/lib/solana/actions";
 import { explorerAddressUrl, explorerTxUrl } from "../src/lib/solana/deployment";
 import { auctionPda, profilePda, usdcAta } from "../src/lib/solana/pdas";
+import { sendAndConfirm } from "../src/lib/solana/send";
 import { settleElimination } from "../src/lib/solana/wheel";
 import { createDeployerClient, formatUsdc, RPC_URL, sleep, usdc } from "./lib";
 
 function clientFor(wallet: KeyPairSigner) {
-  return createClient().use(signer(wallet)).use(solanaRpc({ rpcUrl: RPC_URL }));
+  return createClient().use(signer(wallet)).use(solanaRpc({ rpcUrl: RPC_URL, transactionConfig: { version: 0 } }));
 }
 
 async function main() {
@@ -67,7 +68,7 @@ async function run(
 ) {
 
   // Fund the wallets with SOL for rent and fees, and with test USDC from the faucet.
-  await deployer.sendTransaction([
+  await sendAndConfirm(deployer, [
     getTransferSolInstruction({
       source: deployer.payer,
       destination: creator.address,
@@ -82,14 +83,14 @@ async function run(
     ),
   ]);
   for (const backer of backers) {
-    await deployer.sendTransaction(await actions.claimFaucet(deployer.payer, backer.address));
+    await sendAndConfirm(deployer, await actions.claimFaucet(deployer.payer, backer.address));
   }
   console.log("funded 4 wallets");
 
   // Creator: profile + auction.
   const creatorClient = clientFor(creator);
   const username = `smoke_${Date.now().toString(36)}`;
-  await creatorClient.sendTransaction(await actions.createProfile(creator, username));
+  await sendAndConfirm(creatorClient, await actions.createProfile(creator, username));
   const profile = await fetchProfile(deployer.rpc, await profilePda(creator.address));
 
   const options = ["Elden Ring", "Hades II", "Factorio", "Celeste"];
@@ -104,7 +105,7 @@ async function run(
     minContribution: usdc(1),
     newOptionMin: usdc(5),
   });
-  await creatorClient.sendTransaction(instructions);
+  await sendAndConfirm(creatorClient, instructions);
   console.log(`auction ${explorerAddressUrl(post)}`);
 
   // Backers: three existing options, and one viewer-added option.
@@ -116,11 +117,11 @@ async function run(
   ];
   for (const [i, [index, amount, newLabel]] of backing.entries()) {
     const backer = backers[i]!;
-    await clientFor(backer).sendTransaction(
+    await sendAndConfirm(clientFor(backer), 
       await actions.contribute(backer, postRef, usdc(amount), { index, newLabel }),
     );
   }
-  await clientFor(backers[0]!).sendTransaction(
+  await sendAndConfirm(clientFor(backers[0]!), 
     await actions.contribute(backers[0]!, postRef, usdc(125), { index: 3 }),
   );
 
@@ -133,7 +134,7 @@ async function run(
   );
 
   // Spin: one transaction from the creator, then wait for the oracle's callback.
-  const spin = await creatorClient.sendTransaction(await actions.spinWheel(creator, post));
+  const spin = await sendAndConfirm(creatorClient, await actions.spinWheel(creator, post));
   const requestedAt = Date.now();
   console.log(`spin requested ${explorerTxUrl(spin.context.signature)}`);
 
@@ -164,7 +165,7 @@ async function run(
   if (!matches) throw new Error("Wheel verification failed");
 
   // Claim: everything goes to the creator.
-  const claim = await creatorClient.sendTransaction(await actions.claim(creator, post));
+  const claim = await sendAndConfirm(creatorClient, await actions.claim(creator, post));
   const creatorToken = await fetchToken(deployer.rpc, await usdcAta(creator.address));
   console.log(
     `creator claimed ${formatUsdc(creatorToken.data.amount)} USDC ${explorerTxUrl(claim.context.signature)}`,
@@ -180,7 +181,7 @@ async function sweep(wallet: KeyPairSigner, destination: Address) {
   // anything between zero and the rent-exempt minimum is rejected by the runtime.
   const fee = 5_000n;
   if (balance <= fee) return;
-  await client.sendTransaction([
+  await sendAndConfirm(client, [
     getTransferSolInstruction({
       source: wallet,
       destination,

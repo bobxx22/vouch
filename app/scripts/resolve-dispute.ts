@@ -12,6 +12,7 @@ import { address } from "@solana/kit";
 import { fetchPost, PostStatus } from "../src/generated/vouch";
 import { resolveDispute } from "../src/lib/solana/actions";
 import { explorerTxUrl } from "../src/lib/solana/deployment";
+import { sendAndConfirm } from "../src/lib/solana/send";
 import { createDeployerClient } from "./lib";
 
 const [postArg, sideArg] = process.argv.slice(2);
@@ -33,7 +34,7 @@ const instructions = await resolveDispute(
   { address: postAddress, creator: post.data.creator },
   sideArg === "creator",
 );
-const result = await client.sendTransaction(instructions);
+const result = await sendAndConfirm(client, instructions);
 console.log(
   sideArg === "creator"
     ? "Ruled for the creator: the escrow and the bond are theirs to claim."

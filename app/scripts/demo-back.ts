@@ -13,6 +13,7 @@ import { signer } from "@solana/kit-plugin-signer";
 import { fetchPost } from "../src/generated/vouch";
 import { contribute } from "../src/lib/solana/actions";
 import { explorerTxUrl } from "../src/lib/solana/deployment";
+import { sendAndConfirm } from "../src/lib/solana/send";
 import { demoSigners, RPC_URL, usdc } from "./lib";
 
 const [accountArg, postArg, amountArg, optionArg] = process.argv.slice(2);
@@ -23,10 +24,10 @@ if (!wallet || !postArg || !amountArg) {
   process.exit(1);
 }
 
-const client = createClient().use(signer(wallet)).use(solanaRpc({ rpcUrl: RPC_URL }));
+const client = createClient().use(signer(wallet)).use(solanaRpc({ rpcUrl: RPC_URL, transactionConfig: { version: 0 } }));
 const postAddress = address(postArg);
 const post = await fetchPost(client.rpc, postAddress);
-const result = await client.sendTransaction(
+const result = await sendAndConfirm(client, 
   await contribute(
     wallet,
     { address: postAddress, creator: post.data.creator },

@@ -40,6 +40,7 @@ import {
 } from "../src/lib/solana/deployment";
 import { configPda } from "../src/lib/solana/pdas";
 import { createDeployerClient, expandHome, usdc } from "./lib";
+import { sendAndConfirm } from "../src/lib/solana/send";
 
 const TOKEN_METADATA_PROGRAM = address("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s");
 const SYSTEM_PROGRAM = address("11111111111111111111111111111111");
@@ -137,7 +138,7 @@ async function main() {
   if (!mintAccount.exists) {
     const space = BigInt(getMintSize());
     const lamports = await client.rpc.getMinimumBalanceForRentExemption(space).send();
-    const result = await client.sendTransaction([
+    const result = await sendAndConfirm(client, [
       getCreateAccountInstruction({
         payer: deployer,
         newAccount: mintSigner,
@@ -163,7 +164,7 @@ async function main() {
   const currentAuthority =
     mint.data.mintAuthority.__option === "Some" ? mint.data.mintAuthority.value : null;
   if (currentAuthority === deployer.address) {
-    const result = await client.sendTransaction([
+    const result = await sendAndConfirm(client, [
       getSetAuthorityInstruction({
         owned: USDC_MINT,
         owner: deployer,
@@ -182,7 +183,7 @@ async function main() {
   const existingConfig = await fetchMaybeGlobalConfig(client.rpc, config);
   if (!existingConfig.exists) {
     const arbiter = process.env.ARBITER ? address(process.env.ARBITER) : deployer.address;
-    const result = await client.sendTransaction([
+    const result = await sendAndConfirm(client, [
       await getAdminInitializeConfigInstructionAsync({
         admin: deployer,
         mint: USDC_MINT,

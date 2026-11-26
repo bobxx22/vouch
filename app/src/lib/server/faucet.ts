@@ -14,6 +14,7 @@ import { getTransferSolInstruction } from "@solana-program/system";
 import { fetchMaybeFaucetReceipt } from "@/generated/vouch";
 import { claimFaucet } from "@/lib/solana/actions";
 import { faucetReceiptPda } from "@/lib/solana/pdas";
+import { sendAndConfirm } from "@/lib/solana/send";
 
 import { fail } from "./api";
 import { getConfig, rpc } from "./chain";
@@ -55,7 +56,7 @@ async function buildClient() {
   const bytes = faucetKeypairBytes();
   if (!bytes) return undefined;
   const sponsor = await createKeyPairSignerFromBytes(bytes);
-  return createClient().use(signer(sponsor)).use(solanaRpc({ rpcUrl: SERVER_RPC_URL }));
+  return createClient().use(signer(sponsor)).use(solanaRpc({ rpcUrl: SERVER_RPC_URL, transactionConfig: { version: 0 } }));
 }
 
 type SponsorClient = NonNullable<Awaited<ReturnType<typeof buildClient>>>;
@@ -164,7 +165,7 @@ export async function sponsorFaucet(recipient: Address, caller?: string): Promis
   const sendsUsdc = usdcWaitSecs === 0;
   if (sendsUsdc) instructions.push(...(await claimFaucet(client.payer, recipient)));
 
-  const result = await client.sendTransaction(instructions);
+  const result = await sendAndConfirm(client, instructions);
   if (sol > 0n) {
     (globalForFaucet.__vouchFaucetTopUps ??= []).push({ at: Date.now(), wallet: recipient });
   }
