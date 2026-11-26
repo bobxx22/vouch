@@ -18,6 +18,7 @@ import { formatDateTime, formatUsd, handleOf, percentOf } from "@/lib/client/for
 import { useEnsureSession, useTx } from "@/lib/client/hooks";
 import { prepareMedia } from "@/lib/client/media";
 import { fromHex, sha256OfBlob, toHex } from "@/lib/shared/content";
+import { formatWindow, SHORT_REVIEW_SECS } from "@/lib/shared/rules";
 import type { PostDto } from "@/lib/shared/types";
 import { approveProof, disputeProof, resolveDispute, submitProof } from "@/lib/solana/actions";
 
@@ -134,7 +135,16 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
         ) : status === "succeeded" || status === "paid" ? (
           "The proof was accepted."
         ) : (
-          "Supporters approve or dispute the proof."
+          <>
+            Once the proof is in, supporters get{" "}
+            <span className="font-semibold text-ink">{formatWindow(post.reviewSecs)}</span> to approve
+            or dispute it. Silence counts as approval.
+            {post.reviewSecs < SHORT_REVIEW_SECS && status !== "failed" && status !== "cancelled" ? (
+              <span className="mt-1 block text-warn">
+                That is a short window: check the proof as soon as it arrives.
+              </span>
+            ) : null}
+          </>
         ),
     },
     {
@@ -378,11 +388,14 @@ function VerifyProof({
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <Button variant="secondary" size="sm" loading={result === "checking"} onClick={verify}>
-        Check the file against this hash
+        {proof.url ? "Check the file against this hash" : "Check the note against this hash"}
       </Button>
       {result === "match" ? (
         <span className="flex items-center gap-1.5 text-[13px] font-semibold text-green" role="status">
-          <BadgeCheck className="size-4" aria-hidden /> Matches: this is the file the creator committed to
+          <BadgeCheck className="size-4" aria-hidden />{" "}
+          {proof.url
+            ? "Matches: this is the file the creator committed to"
+            : "Matches: this is the text the creator committed to"}
         </span>
       ) : result === "mismatch" ? (
         <span className="flex items-center gap-1.5 text-[13px] font-semibold text-danger" role="status">
