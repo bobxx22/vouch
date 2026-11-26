@@ -35,6 +35,16 @@ const CENTER = SIZE / 2;
 const RADIUS = SIZE / 2 - 10;
 const HUB_RADIUS = 62;
 
+/**
+ * Font size of the winner's name inside the hub: as large as its longest word allows, so a
+ * name like "TypeScript" stays on one line instead of breaking in the middle. A character of
+ * the display face is about 0.64em wide; `cqw` is a hundredth of the hub's width.
+ */
+function hubLabelSize(label: string): string {
+  const longestWord = Math.max(...label.split(/\s+/).map((word) => word.length), 1);
+  return `clamp(10px, ${(145 / longestWord).toFixed(1)}cqw, 17px)`;
+}
+
 /** easeOutQuint: fast start, long crawl into the landing angle. */
 const SPIN_EASE = [0.23, 1, 0.32, 1] as const;
 
@@ -381,7 +391,8 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
 
         {/* Hub: does not rotate. */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="flex size-[28%] flex-col items-center justify-center text-center">
+          {/* A size container, so the winner's name can be set relative to the hub's width. */}
+          <div className="flex size-[28%] flex-col items-center justify-center text-center [container-type:inline-size]">
             {stage.name === "done" && winner ? (
               <motion.div
                 initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
@@ -389,7 +400,10 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
                 transition={{ duration: 0.35, ease: SPIN_EASE }}
               >
                 <div className="text-[11px] font-bold text-muted">Winner</div>
-                <div className="display line-clamp-2 text-[17px] leading-tight wrap-anywhere">
+                <div
+                  className="display line-clamp-2 leading-tight wrap-anywhere"
+                  style={{ fontSize: hubLabelSize(truncate(winner.label, 24)) }}
+                >
                   {truncate(winner.label, 24)}
                 </div>
               </motion.div>
