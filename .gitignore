@@ -1,0 +1,34 @@
+# secrets — never commit
+.env
+.env.*
+!.env.example
+*keypair*.json
+id.json
+
+# local tooling / workspace config — not part of the project
+CLAUDE.md
+START_PROMPT.md
+.claude/
+.agents/
+skills-lock.json
+
+# deps / build
+node_modules/
+.next/
+target/
+dist/
+.vercel/
+.turbo/
+.anchor/
+.surfpool/
+test-ledger/
+**/*.rs.bk
+*.tsbuildinfo
+next-env.d.ts
+
+# local dev data (embedded Postgres + uploaded media)
+.data/
+
+# misc
+.DS_Store
+*.log
