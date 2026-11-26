@@ -1,0 +1,173 @@
+/**
+ * JSON shapes exchanged between the API routes and the browser.
+ *
+ * Token amounts travel as decimal strings of base units (USDC has 6 decimals) because they
+ * are 64-bit on-chain; timestamps are Unix seconds.
+ */
+
+export type PostKindName = "ask" | "promise" | "auction";
+
+export type PostStatusName =
+  | "active"
+  | "delivering"
+  | "inReview"
+  | "disputed"
+  | "spinning"
+  | "succeeded"
+  | "paid"
+  | "failed"
+  | "cancelled";
+
+export type FundingModeName = "keepWhatYouRaise" | "allOrNothing";
+export type AuctionModeName = "wheelElimination" | "wheelInstant" | "topWins";
+
+export type MediaRef = {
+  key: string;
+  url: string;
+  kind: "image" | "video";
+  width?: number;
+  height?: number;
+};
+
+/** Off-chain part of a post. Its SHA-256 (see `hashContent`) is stored on-chain. */
+export type PostContent = {
+  description: string;
+  media: MediaRef[];
+};
+
+export type AuthorDto = {
+  wallet: string;
+  username: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+};
+
+export type AuctionOptionDto = {
+  label: string;
+  amount: string;
+  backers: number;
+};
+
+export type AuctionDto = {
+  mode: AuctionModeName;
+  allowViewerOptions: boolean;
+  minContribution: string;
+  newOptionMin: string;
+  options: AuctionOptionDto[];
+  settledTs: number;
+  /** Hex of the 32-byte VRF output; all zeroes until settled (and for "top wins"). */
+  randomness: string;
+  /** 255 until settled. */
+  winnerIndex: number;
+  eliminationOrder: number[];
+};
+
+export type PostDto = {
+  address: string;
+  creator: string;
+  id: string;
+  kind: PostKindName;
+  /** Status after applying time-based transitions that are due (what the program would see). */
+  status: PostStatusName;
+  /** Status as currently stored in the account. */
+  storedStatus: PostStatusName;
+  fundingMode: FundingModeName;
+  goalAmount: string;
+  raisedAmount: string;
+  claimedAmount: string;
+  refundedAmount: string;
+  supporterCount: number;
+  createdTs: number;
+  deadlineTs: number;
+  title: string;
+  contentHash: string;
+
+  bondAmount: string;
+  deliverByTs: number;
+  reviewSecs: number;
+  reviewDeadlineTs: number;
+  proofHash: string;
+  proofTs: number;
+  approveAmount: string;
+  disputedBy: string | null;
+  disputeTs: number;
+  bondSlashed: boolean;
+  bondReturned: boolean;
+  spinRequestedTs: number;
+
+  auction?: AuctionDto;
+  content?: PostContent;
+  author: AuthorDto;
+  likes: number;
+  comments: number;
+};
+
+export type ProfileDto = AuthorDto & {
+  bio: string | null;
+  links: string[];
+  /** Whether the on-chain profile (and therefore the username) exists. */
+  onChain: boolean;
+  createdTs: number;
+  postCount: number;
+  totalReceived: string;
+  totalTips: string;
+  asksFunded: number;
+  promisesKept: number;
+  promisesBroken: number;
+  auctionsHeld: number;
+  followers: number;
+  following: number;
+};
+
+export type SupporterDto = {
+  wallet: string;
+  amount: string;
+  author: AuthorDto;
+};
+
+export type CommentDto = {
+  id: string;
+  post: string;
+  body: string;
+  createdAt: string;
+  author: AuthorDto;
+};
+
+export type StoryAccess = "public" | "followers" | "supporters" | "post_donors";
+
+export type StoryDto = {
+  id: string;
+  creator: string;
+  kind: "image" | "video" | "text";
+  access: StoryAccess;
+  /** Minimum lifetime support (base units) for `supporters` stories. */
+  minSupport: string;
+  /** Post the viewer must have backed, for `post_donors` stories. */
+  post: string | null;
+  createdAt: string;
+  expiresAt: string;
+  /** Whether the current viewer may open it. Locked stories carry only the preview. */
+  unlocked: boolean;
+  /** Tiny blurred image (data URL) for locked visual stories. */
+  preview: string | null;
+  /** Present only when unlocked. */
+  mediaUrl: string | null;
+  body: string | null;
+  background: string | null;
+  seen: boolean;
+};
+
+export type StoryTrayItem = {
+  author: AuthorDto;
+  count: number;
+  hasUnseen: boolean;
+  hasLocked: boolean;
+};
+
+export type SessionDto = {
+  wallet: string | null;
+};
+
+export type ApiError = {
+  error: string;
+};

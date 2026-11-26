@@ -1,0 +1,146 @@
+import "server-only";
+
+import { randomBytes } from "node:crypto";
+
+import {
+  type Address,
+  getBase58Encoder,
+  getPublicKeyFromAddress,
+  isAddress,
+  type SignatureBytes,
+  verifySignature,
+} from "@solana/kit";
+import { jwtVerify, SignJWT } from "jose";
+import { cookies } from "next/headers";
+
+import { buildSignInMessage } from "@/lib/shared/siws";
+
+import { APP_URL, sessionSecret } from "./env";
+
+/**
+ * Wallet sessions.
+ *
+ * 1. The browser asks for a nonce; the server returns it and also stores it in a signed,
+ *    short-lived cookie (no database round trip, nothing to clean up).
+ * 2. The wallet signs the sign-in message containing that nonce.
+ * 3. The server rebuilds the message, verifies the ed25519 signature against the claimed
+ *    address and, if it holds, issues an HTTP-only session cookie.
+ *
+ * A session only proves "this browser controls this wallet". Everything about money is
+ * verified on-chain and never trusts the session.
+ */
+
+const SESSION_COOKIE = "vouch_session";
+const NONCE_COOKIE = "vouch_nonce";
+const SESSION_TTL_SECS = 7 * 24 * 60 * 60;
+const NONCE_TTL_SECS = 10 * 60;
+
+const secureCookies = APP_URL.startsWith("https://");
+
+export type SignInChallenge = {
+  domain: string;
+  uri: string;
+  nonce: string;
+  issuedAt: string;
+};
+
+function appDomain(): string {
+  return new URL(APP_URL).host;
+}
+
+/** Starts a sign-in: remembers a fresh nonce in a signed cookie and returns the challenge. */
+export async function issueChallenge(): Promise<SignInChallenge> {
+  const challenge: SignInChallenge = {
+    domain: appDomain(),
+    uri: APP_URL,
+    nonce: randomBytes(16).toString("hex"),
+    issuedAt: new Date().toISOString(),
+  };
+  const token = await new SignJWT({ nonce: challenge.nonce, issuedAt: challenge.issuedAt })
+    .setProtectedHeader({ alg: "HS256" })
+    .setExpirationTime(`${NONCE_TTL_SECS}s`)
+    .sign(sessionSecret());
+  (await cookies()).set(NONCE_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: secureCookies,
+    path: "/",
+    maxAge: NONCE_TTL_SECS,
+  });
+  return challenge;
+}
+
+/**
+ * Finishes a sign-in. Returns the wallet address when the signature is valid for the pending
+ * challenge, otherwise `undefined`.
+ */
+export async function completeSignIn(
+  address: string,
+  signatureBase58: string,
+): Promise<Address | undefined> {
+  if (!isAddress(address)) return undefined;
+  const store = await cookies();
+  const pending = store.get(NONCE_COOKIE)?.value;
+  if (!pending) return undefined;
+
+  let nonce: string;
+  let issuedAt: string;
+  try {
+    const { payload } = await jwtVerify(pending, sessionSecret());
+    nonce = String(payload.nonce);
+    issuedAt = String(payload.issuedAt);
+  } catch {
+    return undefined;
+  }
+
+  const message = buildSignInMessage({
+    domain: appDomain(),
+    address,
+    uri: APP_URL,
+    nonce,
+    issuedAt,
+  });
+
+  let valid = false;
+  try {
+    const signature = getBase58Encoder().encode(signatureBase58) as SignatureBytes;
+    const publicKey = await getPublicKeyFromAddress(address);
+    valid = await verifySignature(publicKey, signature, new TextEncoder().encode(message));
+  } catch {
+    valid = false;
+  }
+  // One attempt per nonce, whatever the outcome.
+  store.delete(NONCE_COOKIE);
+  if (!valid) return undefined;
+
+  const session = await new SignJWT({})
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(address)
+    .setIssuedAt()
+    .setExpirationTime(`${SESSION_TTL_SECS}s`)
+    .sign(sessionSecret());
+  store.set(SESSION_COOKIE, session, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: secureCookies,
+    path: "/",
+    maxAge: SESSION_TTL_SECS,
+  });
+  return address;
+}
+
+/** Wallet address of the signed-in user, if any. */
+export async function getSessionWallet(): Promise<Address | undefined> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return undefined;
+  try {
+    const { payload } = await jwtVerify(token, sessionSecret());
+    return payload.sub && isAddress(payload.sub) ? payload.sub : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function clearSession(): Promise<void> {
+  (await cookies()).delete(SESSION_COOKIE);
+}
