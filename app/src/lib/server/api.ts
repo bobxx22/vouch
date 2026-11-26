@@ -77,5 +77,11 @@ export function assertSameOrigin(request: Request): void {
   const origin = request.headers.get("origin");
   if (!origin) return;
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  if (host && new URL(origin).host !== host) fail(403, "Cross-site request blocked.");
+  let originHost: string | undefined;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    // `Origin: null` (sandboxed frames, local files) and anything unparsable is not us.
+  }
+  if (host && originHost !== host) fail(403, "Cross-site request blocked.");
 }
