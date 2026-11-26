@@ -61,6 +61,9 @@ export function Feed() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!top || supporting) return;
+      // A story player, a sheet or the wallet panel is open on top of the feed: the keys
+      // belong to it, not to the deck underneath.
+      if (document.querySelector('[role="dialog"]:not([data-state="closed"])')) return;
       const target = event.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
       if (event.key === "ArrowLeft") deck.current?.dismiss(-1);
