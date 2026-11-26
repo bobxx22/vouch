@@ -244,4 +244,4 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   - `cargo test -p vouch` (60), `pnpm typecheck`, `pnpm lint`, `pnpm test` (30) and `pnpm build` pass.
   - Left on devnet by an interrupted smoke test: the auction `Ebd3Nk3chtppXBB91iLbhjaKEAuc7yp74LjTiftihX8N`
     ("Smoke test: what should I play next?"). Its wallets are gone; it leaves the feed at its deadline.
-  Deployer balance: 11.94 SOL (0.15 SOL went to the throw-away wallets of two interrupted smoke tests).
+  Deployer balance: 11.92 SOL (0.15 SOL went to the throw-away wallets of two interrupted smoke tests).
