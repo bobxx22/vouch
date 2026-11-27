@@ -1,6 +1,6 @@
 import "server-only";
 
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -154,6 +154,33 @@ export function publicUrl(key: string): string {
 export function absolutePublicUrl(key: string): string {
   const url = publicUrl(key);
   return url.startsWith("http") ? url : `${APP_URL}${url}`;
+}
+
+/**
+ * Removes files for good. A file that is already gone is not an error (so a deletion can be
+ * repeated); a storage call that fails is, because the caller must not forget files that are
+ * still there.
+ */
+export async function deleteFiles(files: { key: string; visibility: Visibility }[]): Promise<void> {
+  const valid = files.filter((file) => isValidKey(file.key));
+  if (valid.length === 0) return;
+
+  const client = supabase();
+  if (client) {
+    for (const visibility of ["public", "private"] as const) {
+      const keys = valid.filter((file) => file.visibility === visibility).map((file) => file.key);
+      for (let start = 0; start < keys.length; start += 100) {
+        const { error } = await client.storage
+          .from(BUCKETS[visibility])
+          .remove(keys.slice(start, start + 100));
+        if (error) throw error;
+      }
+    }
+    return;
+  }
+  await Promise.all(
+    valid.map((file) => rm(localPath(file.visibility, file.key), { force: true })),
+  );
 }
 
 /** Short-lived link to a private file. Only call after checking the viewer may see it. */

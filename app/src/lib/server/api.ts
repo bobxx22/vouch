@@ -108,3 +108,14 @@ export function assertSameOrigin(request: Request): void {
   }
   if (host && originHost !== host) fail(403, "Cross-site request blocked.");
 }
+
+/**
+ * For reads that hand out personal data. Another site could never read the answer, but a link
+ * or a hidden frame there should not even be able to make the browser ask for it. Browsers
+ * label every request with where it came from; a request the person typed themselves
+ * ("none") is their own.
+ */
+export function assertNotCrossSite(request: Request): void {
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") fail(403, "Cross-site request blocked.");
+}
