@@ -383,8 +383,8 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   and today's work. Checked before the push: no key, `.env` file or local note is tracked, and nothing in the
   diff looks like a secret. CI on the pushed head is green (run 45954985719): 60 program tests, 76 app tests,
   the committed IDL matches the build.
-- **27 Nov, 23:15** — Visual redesign on the branch `redesign-solana` (seven commits, 42 files, `main`
-  untouched, nothing pushed). Before any code: solana.com measured at 1280 px and 375 px (home,
+- **27 Nov, 23:15** — Visual redesign on the branch `redesign-solana` (`main` untouched, nothing
+  pushed; `git log main..redesign-solana` lists the steps). Before any code: solana.com measured at 1280 px and 375 px (home,
   `/ecosystem`, `/wallets`) and written up in `docs/design-system.md`; two directions weighed, the
   monochrome one taken (the other kept a gradient primary and glass cards, closer to the old loudness).
   Order of work: tokens and type → shared components → shell → feed and cards → post page, promise
