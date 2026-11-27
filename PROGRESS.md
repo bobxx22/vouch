@@ -226,7 +226,8 @@ Cut so far: packaging for the dApp Store (TWA). Everything else in the original 
 Things that cannot be scripted (accounts, logins, approvals), in the order they unblock work:
 
 - [x] **First push**: done 26 Nov, https://github.com/bobxx22/vouch. The local-tooling names stay in `.gitignore` as asked.
-- [ ] **Push the review fixes** of 26 Nov (evening): `git push`, then check that CI stays green.
+- [ ] **Push** the review fixes of 26 Nov (evening) and the hackathon work of 27 Nov (28 local commits):
+      `git push`, then check that CI stays green.
 - [x] **Top up devnet SOL**: done by the user on 26 Nov, deployer now holds 12.18 SOL (a program upgrade is possible again).
 - [ ] **Supabase project** (free tier). Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
       connection string `DATABASE_URL` (Connect → Transaction pooler) into `.env.local` to test the cloud drivers
@@ -331,3 +332,10 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - **27 Nov, 08:30** — "Dimmed" theme (decision 46): a `theme` preference mirrored on `<html>` before the
   first paint, a switch in Settings, and the browser's theme colour following it. Checked on the feed, a
   settled wheel auction and the settings sheet at 1280 px and 375 px, in both languages. 76 tests pass.
+- **27 Nov, 08:40** — Closing checks for the day. The production build (`next start`, its own data folder)
+  opened with saved preferences `ru` + `dimmed` + collapsed rail: the right language, theme and rail from
+  the first frame, Cyrillic from the second font, no console errors, no development switch. On the dev
+  server, a tip typed as `1,5` in the Russian interface went through on devnet from demo account 3 to
+  `@nova` ($1.50; the profile then showed the on-chain support total). Still to do by hand: push, deploy,
+  real wallets and phones (see "Manual actions"); on a phone, check the Russian keypad's comma in an
+  amount field and the wheel sound after a tap.
