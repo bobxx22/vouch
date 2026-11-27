@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 
-import type { PostDto, PostStatusName } from "@/lib/shared/types";
+import type { Dictionary } from "@/lib/i18n";
+import type { PostDto } from "@/lib/shared/types";
 
 import { api } from "./api";
+import { formatSpan, formatUsd, handleOf } from "./format";
 
 /**
  * Client-side helpers around posts: queries and the plain-language rules shown next to
@@ -62,38 +64,21 @@ export function useSupport(wallet: string | undefined, creator?: string) {
   });
 }
 
-export const KIND_LABEL: Record<PostDto["kind"], string> = {
-  ask: "Ask",
-  promise: "Promise",
-  auction: "Auction",
-};
-
-export const STATUS_LABEL: Record<PostStatusName, string> = {
-  active: "Open",
-  delivering: "In progress",
-  inReview: "In review",
-  disputed: "Disputed",
-  spinning: "Spinning",
-  succeeded: "Funded",
-  paid: "Paid out",
-  failed: "Refunding",
-  cancelled: "Cancelled",
-};
-
-/** Status label that reads right for the kind of post ("Settled" for a finished auction, …). */
-export function statusLabel(post: PostDto): string {
+/** Status label that reads right for the kind of post ("Wheel settled" for an auction, …). */
+export function statusLabel(t: Dictionary, post: PostDto): string {
+  const labels = t.post.status;
   if (post.kind === "auction") {
-    if (post.status === "succeeded") return "Wheel settled";
-    if (post.status === "active" && isPastDeadline(post)) return "Awaiting spin";
+    if (post.status === "succeeded") return labels.wheelSettled;
+    if (post.status === "active" && isPastDeadline(post)) return labels.awaitingSpin;
   }
   if (post.kind === "promise") {
-    if (post.status === "succeeded") return "Approved";
-    if (post.status === "failed") return post.bondSlashed ? "Broken" : "Not funded";
-    if (post.status === "active") return "Funding";
-    if (post.status === "delivering") return "Delivering";
+    if (post.status === "succeeded") return labels.approved;
+    if (post.status === "failed") return post.bondSlashed ? labels.broken : labels.notFunded;
+    if (post.status === "active") return labels.funding;
+    if (post.status === "delivering") return labels.deliveringPromise;
   }
-  if (post.kind === "ask" && post.status === "failed") return "Goal missed";
-  return STATUS_LABEL[post.status];
+  if (post.kind === "ask" && post.status === "failed") return labels.goalMissed;
+  return labels[post.status];
 }
 
 export function isPastDeadline(post: PostDto, now = Math.floor(Date.now() / 1000)): boolean {
@@ -113,5 +98,21 @@ export function auctionPot(post: PostDto): bigint {
   return (post.auction?.options ?? []).reduce((sum, option) => sum + BigInt(option.amount), 0n);
 }
 
-/** The plain-language money rule of a post (shared with the Blink endpoints). */
-export { escrowRule } from "@/lib/shared/rules";
+/**
+ * One or two sentences that tell a supporter exactly what happens to their money, in the
+ * language on screen. The English wording is the same as `escrowRule` in `lib/shared/rules`,
+ * which the Blink endpoints use (a test keeps the two in step).
+ */
+export function moneyRule(t: Dictionary, post: PostDto): string {
+  const creator = handleOf({ username: post.author.username, wallet: post.creator });
+  switch (post.kind) {
+    case "ask":
+      return post.fundingMode === "allOrNothing"
+        ? t.rules.askAllOrNothing(formatUsd(post.goalAmount))
+        : t.rules.askKeep(creator);
+    case "promise":
+      return t.rules.promise(creator, formatSpan(post.reviewSecs), formatUsd(post.bondAmount));
+    case "auction":
+      return t.rules.auction(creator);
+  }
+}

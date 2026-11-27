@@ -6,6 +6,7 @@ import { type CSSProperties, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { handleOf } from "@/lib/client/format";
 import { useSession, useWallet } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import { useStoryTray } from "@/lib/client/stories";
 import type { AuthorDto } from "@/lib/shared/types";
 
@@ -20,6 +21,7 @@ export function StoryTray() {
   const { address: wallet } = useWallet();
   const session = useSession();
   const tray = useStoryTray(session.wallet);
+  const t = useT();
 
   // The list is frozen when the player opens, so a background refresh cannot reshuffle it.
   const [viewing, setViewing] = useState<{ creators: AuthorDto[]; index: number } | null>(null);
@@ -29,7 +31,7 @@ export function StoryTray() {
   if (!wallet && items.length === 0) return null;
 
   return (
-    <section aria-label="Stories" data-story-tray>
+    <section aria-label={t.stories.tray} data-story-tray>
       <ul className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
         {wallet ? (
           <li className="shrink-0">
@@ -45,7 +47,7 @@ export function StoryTray() {
                 <Plus className="size-6" aria-hidden />
               </span>
               <span className="w-full truncate text-center text-[12px] font-semibold text-muted">
-                Add story
+                {t.stories.addStory}
               </span>
             </button>
           </li>
@@ -58,9 +60,7 @@ export function StoryTray() {
               <button
                 type="button"
                 onClick={() => setViewing({ creators: items.map((entry) => entry.author), index })}
-                aria-label={`Stories of ${handleOf(item.author)}${item.hasUnseen ? ", new" : ""}${
-                  item.hasLocked ? ", has supporter-only stories" : ""
-                }`}
+                aria-label={t.stories.trayAria(handleOf(item.author), item.hasUnseen, item.hasLocked)}
                 className="pressable group relative flex w-[76px] flex-col items-center gap-1.5 py-1 outline-none"
               >
                 <span className="relative">
@@ -75,7 +75,7 @@ export function StoryTray() {
                   ) : null}
                 </span>
                 <span className="w-full truncate text-center text-[12px] font-semibold text-muted group-hover:text-ink group-focus-visible:text-ink">
-                  {own ? "You" : handleOf(item.author)}
+                  {own ? t.stories.you : handleOf(item.author)}
                 </span>
               </button>
             </li>

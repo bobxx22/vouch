@@ -1,0 +1,942 @@
+import type { ReactNode } from "react";
+
+/**
+ * English: the source dictionary. Its shape is the type every other language must match
+ * (`Dictionary`), so a missing or mistyped entry in a translation is a compile error.
+ *
+ * Entries are plain strings, or functions when a sentence carries a value. Functions keep
+ * word order and plural forms inside the language file, where they belong. Amounts arrive
+ * already formatted; entries that embed live elements (a countdown, a styled number) take
+ * and return React nodes.
+ */
+
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
+export const en = {
+  common: {
+    connectWallet: "Connect wallet",
+    signIn: "Sign in",
+    settings: "Settings",
+    share: "Share",
+    cancel: "Cancel",
+    copy: "Copy",
+    copied: "Copied",
+    amount: "Amount",
+    balance: "Balance",
+    explorer: "Explorer",
+    support: "Support",
+    skip: "Skip",
+    backToFeed: "Back to the feed",
+    createPost: "Create a post",
+    networkDown: "The network did not answer. Reload the page to try again.",
+    tryAgain: "Try again.",
+    somethingWrong: "Something went wrong. Try again.",
+    send: (amount: string | null) => (amount ? `Send ${amount}` : "Send"),
+    yourMoney: "What happens to your money",
+    theMoney: "What happens to the money",
+    usdcDevnet: "USDC (devnet)",
+    solForFees: "SOL for fees",
+    confirmedOnDevnet: "Confirmed on Solana devnet",
+    lowBalance: (balance: string) => `You have ${balance}. Get more test USDC on the Faucet page.`,
+    enterAmount: "Enter an amount.",
+    minimum: (amount: string) => `The minimum is ${amount}.`,
+    copyAddress: (value: string) => `Copy address ${value}`,
+    copySignature: (value: string) => `Copy signature ${value}`,
+    openInExplorer: "Open in Solana Explorer",
+    ended: "Ended",
+  },
+
+  shell: {
+    feed: "Feed",
+    create: "Create",
+    faucet: "Faucet",
+    profile: "Profile",
+    mainNav: "Main",
+    home: "Vouch home",
+    collapse: "Collapse",
+    expand: "Expand",
+    collapseSidebar: "Collapse sidebar",
+    expandSidebar: "Expand sidebar",
+    devnetNote: "Running on Solana devnet. All money here is test money.",
+  },
+
+  wallet: {
+    buttonAria: (address: string) => `Wallet ${address}. Open wallet panel.`,
+    couldNotConnect: (name: string) => `Could not connect ${name}`,
+    title: "Your wallet",
+    connectedWith: (name: string) => `Connected with ${name} on devnet.`,
+    account: "Account",
+    accountNumber: (index: number) => `Account ${index}`,
+    switchHint: "Switch accounts to play both sides: publish with one, support with another.",
+    yourProfile: "Your profile",
+    claimHint: "Claim a username to start posting",
+    getTestFunds: "Get test funds",
+    faucetHint: "Free devnet USDC and SOL",
+    settingsHint: "Appearance, sound, session and your data",
+    disconnect: "Disconnect",
+    connectTitle: "Connect a wallet",
+    connectDescription:
+      "Your wallet signs every payment. Vouch never holds your keys, and everything here runs on Solana devnet with test money.",
+    looking: "Looking for wallets…",
+    noneFound: "No Solana wallet found in this browser. Install one, then reload this page.",
+    get: (name: string) => `Get ${name}`,
+    demoHint: "No install needed. Three throw-away devnet accounts in this browser.",
+  },
+
+  feed: {
+    everything: "Everything",
+    asks: "Asks",
+    promises: "Promises",
+    auctions: "Auctions",
+    newest: "Newest",
+    endingSoon: "Ending soon",
+    almostFunded: "Almost funded",
+    layout: "Feed layout",
+    layoutSwipe: "Swipe: one post at a time",
+    layoutGrid: "Grid: many posts at a glance",
+    tabs: "Feed",
+    explore: "Explore",
+    following: "Following",
+    followTitle: "Follow people to fill this tab.",
+    followBody:
+      "Sign in with your wallet, follow a few creators, and their asks, promises and auctions show up here.",
+    emptyTitle: "Nothing here yet.",
+    emptyBody: "Be the first: ask for help, make a promise, or let people vote with a wheel.",
+    caughtUpTitle: "You're all caught up.",
+    caughtUpBody: "That was every open post matching these filters.",
+    startOver: "Start over",
+    posts: "Posts",
+    skipAria: "Skip this post",
+    keysHint: "Swipe, or use the arrow keys: left to skip, right to support.",
+    about: "About this post",
+    kind: "Kind",
+    closesIn: "Closes in",
+    supporters: "Supporters",
+    openFull: "Open the full post",
+  },
+
+  post: {
+    kinds: { ask: "Ask", promise: "Promise", auction: "Auction" },
+    status: {
+      active: "Open",
+      delivering: "In progress",
+      inReview: "In review",
+      disputed: "Disputed",
+      spinning: "Spinning",
+      succeeded: "Funded",
+      paid: "Paid out",
+      failed: "Refunding",
+      cancelled: "Cancelled",
+      wheelSettled: "Wheel settled",
+      awaitingSpin: "Awaiting spin",
+      approved: "Approved",
+      broken: "Broken",
+      notFunded: "Not funded",
+      funding: "Funding",
+      deliveringPromise: "Delivering",
+      goalMissed: "Goal missed",
+    },
+    inThePot: "in the pot",
+    ofGoal: (goal: string) => `of ${goal}`,
+    funded: "Funded",
+    noOptions: "No options yet. Add the first one.",
+
+    missingTitle: "This post does not exist.",
+    loadErrorTitle: "The post could not be loaded.",
+    missingBody: "The link may be wrong, or the post was created on another network.",
+
+    fundingAria: "Funding",
+    supporters: "Supporters",
+    closesIn: "Closes in",
+    closed: "Closed",
+    backOption: "Back an option",
+    fundPromise: "Fund this promise",
+    takeBack: (amount: string) => `Take back ${amount}`,
+    stillInEscrow: (mine: string, bondShare: string | null) =>
+      `Your ${mine} is still in escrow${bondShare ? `, plus ${bondShare} from the creator's bond` : ""}. Only you can receive it.`,
+    youPutIn: (amount: ReactNode): ReactNode => <>You put in {amount}.</>,
+    paidOut: (amount: ReactNode, handle: string): ReactNode => (
+      <>
+        {amount} was paid out to {handle}.
+      </>
+    ),
+    likesToggle: "likes. Toggle like.",
+    likeFailed: "Could not save your like",
+    postAccount: "Post account",
+    escrowVault: "Escrow vault",
+
+    claim: (amount: string) => `Claim ${amount}`,
+    claimAndClose: (amount: string) => `Claim ${amount} and close`,
+    closeAsk: "Close this ask",
+    takeBackBond: (bond: string) => `Take back the ${bond} bond`,
+    claiming: "Claiming…",
+    claimed: "Claimed to your wallet",
+    refunding: "Taking your money back…",
+    refunded: (amount: string) => `${amount} returned to your wallet`,
+
+    cancelAsk: "Cancel this ask",
+    cancelAskWarning: "Supporters will be able to take all their money back. This cannot be undone.",
+    cancelAuction: "Cancel this auction",
+    cancelAuctionWarning: "Backers will be able to take all their money back. This cannot be undone.",
+    cancelPromise: "Cancel this promise",
+    cancelPromiseWarning:
+      "The goal is not reached yet, so cancelling is free: supporters are refunded and your bond comes back.",
+    giveUp: "Give up on this promise",
+    giveUpWarning: (bond: string) =>
+      `The promise is funded. Giving up refunds your supporters and hands them your ${bond} bond. This cannot be undone.`,
+    cancelling: "Cancelling…",
+    cancelled: "Post cancelled",
+    refundsOpen: "Refunds are open",
+    keepIt: "Keep it",
+    inPotNow: (amount: string) => `${amount} is currently in the pot.`,
+    raisedSoFar: (amount: string) => `${amount} has been raised so far.`,
+
+    shareTitle: "Share this post",
+    blinkVote: "vote with USDC",
+    blinkBack: "back this post",
+
+    everyoneRefunded: "Everyone has taken their money back.",
+    noSupporters: "No supporters yet. Be the first.",
+    supportersNote:
+      "Read from the contribution accounts on-chain. Refunded contributions disappear from this list.",
+
+    comments: "Comments",
+    commentFailed: "Comment not posted",
+    commentPlaceholder: "Say something",
+    commentAria: "Your comment",
+    commentSend: "Post",
+    noComments: "No comments yet.",
+  },
+
+  contribute: {
+    titles: { ask: "Back this ask", promise: "Fund this promise", auction: "Back an option" },
+    closed: "This post is no longer open for contributions.",
+    ownPost: "You can't back your own post.",
+    newOptionMinimum: (amount: string) => `Adding an option takes at least ${amount}.`,
+    nameOption: "Name your option.",
+    nameTooLong: "Keep the name under 32 characters.",
+    duplicate: "There is already an option with that name.",
+    pickOption: "Pick an option.",
+    sending: (amount: string) => `Sending ${amount}…`,
+    sent: (amount: string, handle: string) => `${amount} sent to ${handle}`,
+    heldInEscrow: "Held in escrow on Solana devnet",
+    feeNote:
+      "Network fee under $0.01, paid in SOL. Your first contribution to a post also sets aside about 0.0023 SOL for its on-chain records.",
+    option: "Option",
+    yourOption: "Your option",
+    newOptionAria: "Name of the new option",
+    newOptionsStart: (amount: string) => `New options start at ${amount}.`,
+    addOwn: "Add your own option",
+  },
+
+  profile: {
+    openStories: (handle: string) => `Open ${handle}'s stories`,
+    connectTitle: "Connect a wallet to see your profile.",
+    connectBody:
+      "Your profile shows what you raised, the promises you kept and the stories you share with supporters.",
+    missingTitle: "Nobody has claimed this name.",
+    loadErrorTitle: "The profile could not be loaded.",
+    missingBody: "Check the spelling, or open a profile by its wallet address.",
+    followFailed: "Could not follow",
+    unfollowFailed: "Could not unfollow",
+    addStory: "Add story",
+    edit: "Edit profile",
+    sendTip: "Send a tip",
+    following: "Following",
+    follow: "Follow",
+    shareAria: "Share this profile",
+    received: "received on-chain",
+    followers: (count: number) => plural(count, "follower", "followers"),
+    promisesKept: (broken: number) => (broken > 0 ? `promises kept, ${broken} broken` : "promises kept"),
+    asksAndAuctions: "asks funded and auctions held",
+    supported: (handle: string, amount: ReactNode): ReactNode => (
+      <>
+        You have supported {handle} with {amount} in total. That opens their supporter-only
+        stories up to that amount.
+      </>
+    ),
+    claimTitle: "Claim your username",
+    claimBody:
+      "Posts, tips and supporter-only stories all hang off your on-chain profile. Pick a name: it is reserved by the program, so nobody else can take it.",
+    sections: "Profile sections",
+    posts: "Posts",
+    backing: "Backing",
+    ownEmptyTitle: "You have not posted yet.",
+    emptyTitle: "No posts yet.",
+    ownEmptyBody: "Ask for help, put a bond behind a promise, or let people vote with a wheel.",
+    emptyBody: (handle: string) => `${handle} has not asked for anything yet. You can still send a tip.`,
+    shareTitle: (handle: string) => `Share ${handle}`,
+    blinkTip: "tip",
+    nothingInEscrow: "Nothing in escrow.",
+    browseFeed: "Browse the feed",
+    backingBody:
+      "Posts you back show up here with what you put in. If one fails or is cancelled, this is where you take your money back.",
+    refundingAmount: (amount: string) => `Refunding ${amount}…`,
+    refundedAmount: (amount: string) => `${amount} is back in your wallet`,
+    takeRefund: "Take refund",
+  },
+
+  claim: {
+    claiming: (name: string) => `Claiming @${name}…`,
+    claimed: (name: string) => `@${name} is yours`,
+    rules: "3 to 20 characters: a-z, 0-9 and underscore.",
+    rulesError: "Use 3 to 20 characters: a-z, 0-9 and underscore.",
+    taken: "That name is taken. Try another one.",
+    available: "Available.",
+    checking: "Checking…",
+    label: "Username",
+    placeholder: "yourname",
+    submit: "Claim username",
+    note: "One transaction. It creates your on-chain profile and locks about 0.0023 SOL of rent for it.",
+  },
+
+  editProfile: {
+    title: "Edit profile",
+    pickPicture: "Pick a picture for the avatar.",
+    uploadFailed: "The picture was not uploaded",
+    notALink: (value: string) => `"${value}" is not a link.`,
+    tooManyLinks: "Up to four links.",
+    saved: "Profile saved",
+    saveFailed: "The profile was not saved",
+    save: "Save profile",
+    changePicture: "Change picture",
+    pictureHint: "JPEG, PNG or WebP. Shrunk before upload.",
+    name: "Name",
+    namePlaceholder: "Your name",
+    bio: "Bio",
+    bioPlaceholder: "What you do and what support goes towards.",
+    links: "Links",
+    linksHint: "One per line, up to four.",
+  },
+
+  shareSheet: {
+    link: "Link",
+    blink: "Blink",
+    sendMoney: "send money",
+    blinkBody: (action: string) =>
+      `A Blink lets people ${action} right where the link is posted: on X, in a wallet, in a chat. They sign one transaction and never leave the page.`,
+    localNote:
+      "Blinks are fetched over the internet, so this one starts working once the app runs on a public address.",
+    preview: "Preview the Blink",
+  },
+
+  tip: {
+    title: (handle: string) => `Tip ${handle}`,
+    noProfile: (handle: string) =>
+      `${handle} has not claimed a username yet, so tips can't be counted for them.`,
+    self: "You can't tip yourself.",
+    paidStraight: "Paid straight to their wallet on Solana devnet",
+    feeNote:
+      "Network fee under $0.01, paid in SOL. Your first tip to a creator also sets aside about 0.0012 SOL for the on-chain record of your support.",
+    rule: (handle: string) =>
+      `A tip is not held in escrow: it lands in ${handle}'s wallet in the same transaction and can't be taken back. The program adds it to your lifetime support of this creator, which is the number their supporter-only stories check.`,
+  },
+
+  promise: {
+    aria: "Promise",
+    title: "The promise",
+    bond: "Bond:",
+    bondToSupporters: "(goes to supporters)",
+    bondReturned: "(returned to the creator)",
+    bondLockedBy: (handle: string) => `locked by ${handle}`,
+    currentStep: " (current step)",
+    steps: {
+      funding: "Funding",
+      delivery: "Delivery",
+      review: "Review",
+      payout: "Payout",
+      fundingActive: (raised: string, goal: string, countdown: ReactNode, funded: boolean): ReactNode => (
+        <>
+          {raised} of {goal}. Closes in {countdown}.
+          {funded ? " The goal is reached, so the creator can already deliver." : ""}
+        </>
+      ),
+      cancelled: "Cancelled by the creator before the goal was reached. Supporters take their money back.",
+      notReached:
+        "The goal was not reached. Supporters take their money back; the bond returns to the creator.",
+      fundedWith: (amount: string) => `Funded with ${amount}.`,
+      deliveryActive: (countdown: ReactNode): ReactNode => (
+        <>The creator must submit a proof within {countdown}. Missing it breaks the promise.</>
+      ),
+      noTime: "no time",
+      noProof: "No proof arrived in time. The promise is broken.",
+      proofSubmitted: (date: string) => `Proof submitted ${date}.`,
+      proofDue: (date: string) => `Proof is due by ${date}.`,
+      reviewActive: (countdown: ReactNode): ReactNode => (
+        <>Supporters check the proof. Silence approves it in {countdown}.</>
+      ),
+      disputed: "A supporter disputed the proof. The payout is frozen until the arbiter decides.",
+      ruledBroken: "The arbiter ruled that the promise was not kept.",
+      accepted: "The proof was accepted.",
+      reviewAhead: (window: ReactNode): ReactNode => (
+        <>
+          Once the proof is in, supporters get {window} to approve or dispute it. Silence counts as
+          approval.
+        </>
+      ),
+      shortWindow: "That is a short window: check the proof as soon as it arrives.",
+      paid: (amount: string) => `${amount} paid out and the bond returned.`,
+      claimable: (raised: string, bond: string) =>
+        `The creator can claim ${raised} plus the ${bond} bond.`,
+      brokenPayout: (bond: string) => `Supporters take their money back and split the ${bond} bond.`,
+      payoutAhead: "Released to the creator once the proof is accepted.",
+    },
+    approving: "Approving proof…",
+    approvedToast: "Proof approved",
+    recordingRuling: "Recording the ruling…",
+    ruledForCreator: "Ruled for the creator",
+    ruledForSupporters: "Ruled for the supporters",
+    submitProof: "Submit proof",
+    submitHint:
+      "Upload what shows the work is done. Its SHA-256 goes on-chain, so the file cannot be swapped later. Submitting closes funding and starts the review.",
+    proof: "Proof",
+    proofImageAlt: "Proof submitted by the creator",
+    openProofFile: "Open the proof file",
+    hashLabel: "SHA-256 stored on-chain",
+    approvedByAmount: "Approved by amount",
+    reviewRule:
+      "Everyone approves: paid at once. A majority approves: paid after half of the review window. Nobody objects: paid when the window ends. One dispute freezes the payout for the arbiter.",
+    youApproved: "You approved this proof",
+    approve: "Approve proof",
+    dispute: "Dispute",
+    disputeHeading: "Dispute",
+    rulingTitle: "Your ruling as arbiter",
+    rulingBody: (bond: string) =>
+      `Compare the proof with what was promised. Ruling for the supporters refunds them and splits the creator's ${bond} bond between them. This cannot be undone.`,
+    ruleKept: "Promise kept: pay the creator",
+    ruleBroken: "Promise broken: refund supporters",
+    checkFile: "Check the file against this hash",
+    checkNote: "Check the note against this hash",
+    matchesFile: "Matches: this is the file the creator committed to",
+    matchesNote: "Matches: this is the text the creator committed to",
+    mismatch: "Does not match the on-chain hash",
+    downloadFailed: "The file could not be downloaded. Try again.",
+    submitting: "Submitting proof…",
+    submitted: "Proof submitted",
+    reviewOpen: "The review window is open",
+    notSubmitted: "Proof not submitted",
+    proofSheetBody:
+      "Show your supporters the promise is kept. The file's SHA-256 is written on-chain.",
+    chooseFile: "Choose a file",
+    chooseAnother: "Choose another file",
+    note: "Note",
+    notePlaceholder: "What did you deliver, and where can supporters see it?",
+    openingDispute: "Opening dispute…",
+    disputeOpened: "Dispute opened",
+    payoutFrozen: "The payout is frozen until the arbiter decides",
+    disputeFailed: "Dispute not opened",
+    disputeTitle: "Dispute this proof",
+    disputeBody:
+      "Use this when the proof does not show what was promised. It freezes the payout, and the arbiter decides between you and the creator.",
+    openDispute: "Open dispute",
+    disputeLabel: "What is wrong with the proof?",
+    disputeHint:
+      "At least 10 characters. Your explanation is public; its hash is recorded with the dispute.",
+  },
+
+  auction: {
+    aria: "Wheel auction",
+    modes: {
+      wheelElimination: {
+        name: "Elimination wheel",
+        open: "Every round one option is knocked out. A bigger slice means a bigger chance to go, and more money makes a slice smaller. The last option standing wins.",
+        short:
+          "Options are knocked out one by one. The more an option has, the less likely it goes. Last one standing wins.",
+      },
+      wheelInstant: {
+        name: "Single spin",
+        open: "One spin decides. Each option's slice is its share of the pot.",
+        short: "One spin. Each option's chance to win equals its share of the pot.",
+      },
+      topWins: {
+        name: "Top option wins",
+        open: "No wheel here: when the creator closes the auction, the option with the most money wins.",
+        short: "No wheel: the option with the most money wins.",
+      },
+    },
+    replayingInstant: "The result is already on-chain. The wheel is replaying where it landed.",
+    replayingRounds: "The result is already on-chain. The wheel is replaying it round by round.",
+    stopped: "The wheel has stopped. The result below was derived on-chain from verifiable randomness.",
+    closedTop: "The auction is closed. The option with the most money won.",
+    frozen: "The auction is frozen. The VRF oracle is delivering randomness straight to the program.",
+    under: "Under 0.1%",
+    winner: "Winner",
+    notBacked: "Not backed",
+    stillOn: "Still on the wheel",
+    outInRound: (round: number) => `Out in round ${round}`,
+    didNotWin: "Did not win",
+    notOnWheel: "Not on the wheel yet",
+    riskRoundOne: (chance: string) => `${chance} risk in round 1`,
+    chanceToWin: (chance: string) => `${chance} chance to win`,
+    contributions: (count: number) => `${count} ${plural(count, "contribution", "contributions")}`,
+    back: "Back",
+    noOptions: "No options yet. Be the first to add one.",
+    addOwnFrom: (amount: string) => `Add your own option from ${amount}`,
+    anotherOption: "Another option",
+    newOptionAria: "New option",
+    add: "Add",
+    spin: "Spin the wheel",
+    spinNote:
+      "One transaction. It freezes the auction and asks the VRF oracle for randomness (fee 0.0005 SOL). The oracle then settles the result on-chain; nobody, including you, can change or redo it.",
+    settle: "Close and settle",
+    settleOne: "Only one option has backing, so it wins without a spin.",
+    settleTop: "The option with the most money wins. Ties go to the earlier option.",
+    nothingBacked: "Backing is closed and nothing was backed. Cancel the auction to finish it.",
+    needTwo: "The wheel needs at least two backed options before it can spin.",
+    waiting: "Waiting for the oracle…",
+    askAgain: "Ask again",
+    askAgainNote: "The last request expired without an answer. A new one costs another 0.0005 SOL.",
+    refundFrom: (date: string) =>
+      `If no answer ever arrives, backers can take their money back from ${date}. Asking again does not move that date.`,
+    requesting: "Requesting randomness…",
+    spinning: "Wheel is spinning",
+    oracleAnswers: "The VRF oracle answers in a few seconds",
+    closing: "Closing the auction…",
+    settled: "Auction settled",
+    addingOption: "Adding option…",
+    optionAdded: (label: string) => `"${label}" added`,
+    fairTitle: "Provably fair: verified in your browser",
+    verifiedTitle: "Verified in your browser",
+    mismatchTitle: "The stored result does not match a local recomputation",
+    fairBody: (instant: boolean) =>
+      `This page took the amounts and the randomness stored in the auction account and ran the same math as the program. It got the same ${
+        instant ? "landing point" : "knock-out order"
+      } and the same winner. The animation above is a replay of that result, not a simulation.`,
+    topBody: "The winner is simply the option with the largest amount in the auction account.",
+    randomness: "Randomness (VRF output)",
+    deliveredIn: "Delivered by the oracle in",
+    history: "Auction account history",
+    showDraws: "Show every draw",
+    drawsBody: (n: ReactNode, formula: ReactNode): ReactNode => (
+      <>
+        Round {n} takes the first 16 bytes of {formula} as a little-endian number, modulo the total
+        weight of the options still on the wheel.
+      </>
+    ),
+    draw: (target: string, total: string) => `draw ${target} of ${total} →`,
+  },
+
+  wheel: {
+    asking: "Asking the",
+    oracle: "oracle",
+    spinning: "Spinning",
+    round: (round: number) => `Round ${round}`,
+    ofRounds: (total: number) => `of ${total}`,
+    winner: "Winner",
+    onTheWheel: "on the wheel",
+    stoppedOn: (label: string) => `The wheel stopped on ${label}.`,
+    roundOut: (round: number, label: string) => `Round ${round}: ${label} is out.`,
+    wins: (label: string) => `${label} wins.`,
+    waiting: "Waiting for verifiable randomness.",
+    skip: "Skip to result",
+    replay: "Replay the spin",
+    sound: "Wheel sound",
+    mute: "Mute the wheel",
+    unmute: "Unmute the wheel",
+  },
+
+  stories: {
+    tray: "Stories",
+    addStory: "Add story",
+    you: "You",
+    trayAria: (handle: string, unseen: boolean, locked: boolean) =>
+      `Stories of ${handle}${unseen ? ", new" : ""}${locked ? ", has supporter-only stories" : ""}`,
+    dialogAria: (handle: string) => `Stories of ${handle}`,
+    previous: "Previous story",
+    next: "Next story",
+    soundOn: "Turn sound on",
+    soundOff: "Turn sound off",
+    deleteStory: "Delete this story",
+    close: "Close stories",
+    followFailed: "Could not follow",
+    deleted: "Story deleted",
+    deleteFailed: "The story was not deleted",
+    access: {
+      public: "Everyone",
+      followers: "Followers",
+      supporters: (amount: string) => `Supporters ${amount}+`,
+      postDonors: "Backers of a post",
+    },
+    supportersOnly: "Supporters only",
+    supportersBody: (handle: string) =>
+      `of lifetime support for ${handle} opens this story. The total is counted on-chain from your tips and contributions.`,
+    progressAria: "Your support towards this story",
+    youAreAt: (amount: ReactNode): ReactNode => <>You are at {amount}</>,
+    tipToUnlock: (amount: string) => `Tip ${amount} to unlock`,
+    signInToCheck: "Sign in to check your access",
+    followersOnly: "Followers only",
+    followersBody: (handle: string) => `Follow ${handle} to open this story. Following is free.`,
+    followHandle: (handle: string) => `Follow ${handle}`,
+    backersOnly: "Backers only",
+    backersBody: (handle: string) => `This story is for people who backed one of ${handle}'s posts.`,
+    openPost: "Open the post",
+    tipReason: (amount: string) => `${amount} of lifetime support opens this story.`,
+  },
+
+  composer: {
+    title: "New story",
+    description: "Visible for 24 hours.",
+    access: {
+      public: { label: "Everyone", hint: "Anyone who opens your profile or the feed." },
+      followers: { label: "Followers", hint: "People who follow you." },
+      supporters: {
+        label: "Supporters",
+        hint: "People whose lifetime support of you, counted on-chain, reaches the amount you set.",
+      },
+      post_donors: { label: "Backers of a post", hint: "People who backed one of your posts." },
+    },
+    badFile: "This file can't be used",
+    pickMedia: "Pick a picture or a video.",
+    writeSomething: "Write something.",
+    claimFirst: "Claim a username first: support is counted against your on-chain profile.",
+    setAmount: "Set the amount that unlocks this story.",
+    pickPost: "Pick the post whose backers may see this.",
+    live: "Story is live",
+    disappears: "It disappears in 24 hours.",
+    failed: "The story was not posted",
+    openProfile: "Open your profile",
+    share: "Share story",
+    kindAria: "Kind of story",
+    media: "Photo or video",
+    text: "Text",
+    previewAlt: "Story preview",
+    removeFile: "Remove this file",
+    choose: "Choose a photo or a video",
+    formats: "JPEG, PNG, WebP, GIF, MP4 or WebM",
+    textPlaceholder: "Say it in a few words",
+    textAria: "Story text",
+    background: "Background",
+    backgrounds: {
+      purple: "Purple",
+      green: "Green",
+      magenta: "Magenta",
+      ink: "Black",
+      white: "White",
+    },
+    who: "Who can open it",
+    unlocksAt: "Unlocks at",
+    ofSupport: "of support",
+    blurredNote: (tipLabel: ReactNode): ReactNode => (
+      <>Everyone else sees a blurred preview and {tipLabel}.</>
+    ),
+    tipQuote: (amount: string) => `“Tip ${amount} to unlock”`,
+    noPosts: "You have no posts yet.",
+    post: "Post",
+    choosePost: "Choose a post",
+  },
+
+  create: {
+    kinds: {
+      ask: {
+        title: "Ask",
+        line: "Say what you need. Supporters chip in; you choose whether it is all-or-nothing.",
+        heading: "New ask",
+        publish: "Publish ask",
+        placeholder: "Vet bill for my dog's surgery",
+      },
+      promise: {
+        title: "Promise",
+        line: "Commit to doing something once funded. You lock a bond; the money is released when supporters accept your proof.",
+        heading: "New promise",
+        publish: "Publish promise",
+        placeholder: "I'll run a marathon if we raise $500",
+      },
+      auction: {
+        title: "Wheel auction",
+        line: "Let people pay to push their option. A verifiably random wheel decides; everything raised is yours.",
+        heading: "New wheel auction",
+        publish: "Publish wheel auction",
+        placeholder: "Which game do I finish next?",
+      },
+    },
+    connectTitle: "Publish a post.",
+    connectBody: "Connect a wallet to ask for support, make a promise or start a wheel auction.",
+    nameTitle: "First, pick a name.",
+    nameBody:
+      "Posts belong to a profile. Your username is reserved on-chain and becomes your link: /u/yourname.",
+    chooseTitle: "What are you posting?",
+    problems: {
+      title: "Add a title.",
+      titleLong: "Keep the title under 80 characters.",
+      goal: "Set a goal of at least $0.01.",
+      bond: (bond: string, balance: string) =>
+        `The bond is ${bond} but you have ${balance}. Lower the goal or get test USDC on the Faucet page.`,
+      duplicateOptions: "Two options have the same name.",
+      optionLong: "Keep option names under 32 characters.",
+      twoOptions: "Add at least two options, or let viewers add their own.",
+      minimum: "Set a minimum contribution of at least $0.01.",
+      newOptionPrice: "The price of a new option cannot be below the minimum contribution.",
+    },
+    uploadFailed: "The file was not uploaded",
+    tryAnotherFile: "Try another file.",
+    publishing: "Publishing…",
+    published: "Published",
+    publishedPromise: "Promise published, bond locked",
+    addingOptions: "Adding the remaining options…",
+    optionsAdded: "All options added",
+    notPublished: "Not published",
+    changeType: "Change type",
+    question: "Question",
+    titleLabel: "Title",
+    titleHint: (bytes: number) => `${bytes}/80. This line is stored on-chain.`,
+    details: "Details",
+    detailsHint: "Optional. Tell people why, and what they can expect.",
+    media: "Picture or video",
+    mediaHint: "Optional. Up to 8 MB for pictures, 40 MB for video.",
+    mediaAlt: "Selected media",
+    removeMedia: "Remove media",
+    addMedia: "Add media",
+    goal: "Goal",
+    ifNotReached: "If the goal is not reached",
+    allOrNothing: "All or nothing",
+    allOrNothingLine: "Money stays in escrow. Miss the goal and every supporter takes theirs back.",
+    keep: "Keep what you raise",
+    keepLine: "You can claim whatever comes in, at any time. No refunds.",
+    bond: "Your bond",
+    bondNote: (amount: ReactNode): ReactNode => (
+      <>
+        {amount} of your own USDC is locked with the post. Keep the promise and it comes back.
+        Break it and it is split between your supporters.
+      </>
+    ),
+    delivery: "Time to deliver after funding closes",
+    review: "Review window for supporters",
+    reviewHint: "Supporters approve or dispute your proof in this window. Silence counts as approval.",
+    howItEnds: "How it ends",
+    options: "Options",
+    optionNumber: (index: number) => `Option ${index}`,
+    removeOption: (index: number) => `Remove option ${index}`,
+    addOption: "Add option",
+    viewerOptions: "Let viewers add options",
+    viewerOptionsHint: "Anyone can bring their own option by backing it.",
+    minContribution: "Minimum contribution",
+    newOptionPrice: "Price of a new option",
+    backingCloses: "Backing closes in",
+    fundingCloses: "Funding closes in",
+    deadlineHint: "Short windows are handy for trying the whole flow.",
+    rentNote: (sol: string, bond: string | null) =>
+      `One transaction. Publishing sets aside about ${sol} SOL of rent for the post and its escrow account${
+        bond ? `, and moves your ${bond} bond into that escrow` : ""
+      }.`,
+  },
+
+  faucet: {
+    sending: "Sending test funds…",
+    usdcSent: (amount: string) => `${amount} test USDC sent`,
+    solSent: (amount: string) => `${amount} SOL sent for fees`,
+    moreIn: (minutes: number) => `More test USDC in ${minutes} min`,
+    plusSol: (amount: string) => `Plus ${amount} SOL for fees`,
+    noAnswer: "The faucet did not answer. Try again.",
+    nothingSent: "No funds sent",
+    claiming: "Claiming test USDC…",
+    claimed: "Test USDC claimed",
+    headline: "Test money,",
+    headlineAccent: "on the house.",
+    intro:
+      "Vouch runs on Solana devnet. Take 1,000 test USDC and a little SOL for fees, then back a post, make a promise or spin a wheel. None of it is real money.",
+    getFunds: "Get test funds",
+    claimWithWallet: "Or claim with my wallet",
+    connectHint: "Connect a wallet and the faucet sends funds straight to it. You sign nothing.",
+    looking: "Looking for your wallet…",
+    perClaim: "1,000 USDC per claim",
+    perClaimBody: "Minted by the program itself. One claim per wallet every 10 minutes.",
+    solTitle: "SOL when you have none",
+    solBody:
+      "Wallets that run low get 0.02 SOL for fees and account rent. Come back any time you run out.",
+    token: "The token",
+    tokenBody: "A devnet test mint with 6 decimals.",
+  },
+
+  settings: {
+    title: "Settings",
+    description:
+      "Appearance and sound are saved in this browser. Your wallet and your data are below.",
+    appearance: "Appearance",
+    language: "Language",
+    languageHint: "The app's own text. Posts and comments stay as people wrote them.",
+    languageFailed: "The language could not be loaded",
+    motion: "Reduce motion",
+    motionHint:
+      "Cards, sheets and the wheel change state at once instead of moving. System follows your device.",
+    system: "System",
+    on: "On",
+    off: "Off",
+    feed: "Feed layout",
+    feedHint: "Swipe shows one post at a time. Grid shows many at a glance.",
+    swipe: "Swipe",
+    grid: "Grid",
+    sound: "Sound",
+    wheelSound: "Wheel sound",
+    wheelSoundHint: "Ticks while the auction wheel spins, and a chord for the winner.",
+    wallet: "Wallet and session",
+    noWallet:
+      "No wallet is connected. Browsing works without one; paying, posting and signing in need a wallet.",
+    connectedWith: (name: string | undefined) => `Connected with ${name ?? "a wallet"} on devnet`,
+    viewOnExplorer: "View on Solana Explorer",
+    session: "Session",
+    signedIn:
+      "Signed in on this device. The session ends by itself after 7 days, or now if you sign out. Your wallet stays connected.",
+    signedOut:
+      "Not signed in. Signing in is free and sends no transaction; it lets you comment, follow and open stories.",
+    signOut: "Sign out",
+    walletRow: "Wallet",
+    walletHint: "Disconnecting also ends the session. Nothing on-chain changes.",
+    data: "Privacy and data",
+    dataIntro: "Vouch holds two kinds of data about you.",
+    onChainTitle: "On-chain: permanent",
+    onChainBody:
+      "Your username, posts, contributions, tips and reputation are Solana accounts. Nobody can edit or delete them, including us. Escrow and reputation only work because that history cannot be rewritten.",
+    offChainTitle: "Off-chain: yours to take or delete",
+    offChainBody:
+      "Display name, bio, avatar and links, comments, likes, who you follow, stories with their media, and which stories you watched.",
+    connectForData: "Connect the wallet whose data you want to download or delete.",
+    download: "Download my data",
+    delete: "Delete my data",
+    dataNote:
+      "The download is one JSON file with every row stored under your wallet. Both actions ask your wallet for a free signature if you are not signed in.",
+    downloading: "Your data file is downloading",
+    downloadingBody: "It is a JSON file. Links to private files inside it expire after an hour.",
+    downloadFailed: "The data file was not prepared",
+    deleted: "Your off-chain data is deleted",
+    deleteFailed: "Nothing was deleted",
+    confirmTitle: "Delete your off-chain data?",
+    deletedForGood: "Deleted for good:",
+    deletedList:
+      "your display name, bio, avatar and links, your comments and likes, the list of people you follow, your stories with their media, and your story views.",
+    stays: "Stays:",
+    staysList:
+      "everything on-chain. The descriptions and pictures of your posts, your proofs and your dispute notes stay too: each is the readable half of a hash you put on-chain, and other people's money may depend on it. The faucet keeps its log of grants.",
+    typeToConfirm: (phrase: ReactNode): ReactNode => <>Type {phrase} to confirm</>,
+    deleteForGood: "Delete for good",
+    removed: (parts: {
+      profile: boolean;
+      comments: number;
+      likes: number;
+      following: number;
+      stories: number;
+      storyViews: number;
+      files: number;
+    }) => {
+      const count = (value: number, one: string, many: string) =>
+        value === 0 ? null : `${value} ${plural(value, one, many)}`;
+      const list = [
+        parts.profile ? "profile details" : null,
+        count(parts.comments, "comment", "comments"),
+        count(parts.likes, "like", "likes"),
+        count(parts.following, "follow", "follows"),
+        count(parts.stories, "story", "stories"),
+        count(parts.storyViews, "story view", "story views"),
+        count(parts.files, "file", "files"),
+      ].filter((part): part is string => part !== null);
+      return list.length > 0 ? `Removed: ${list.join(", ")}.` : "There was nothing stored to remove.";
+    },
+  },
+
+  time: {
+    daysHours: (days: number, hours: number) => `${days}d ${hours}h`,
+    hoursMinutes: (hours: number, minutes: number) => `${hours}h ${minutes}m`,
+    minutesSeconds: (minutes: number, seconds: number) => `${minutes}m ${seconds}s`,
+    seconds: (seconds: number) => `${seconds}s`,
+    justNow: "just now",
+    minutesAgo: (count: number) => `${count}m ago`,
+    hoursAgo: (count: number) => `${count}h ago`,
+    daysAgo: (count: number) => `${count}d ago`,
+    /** A duration in words: "2 minutes", "1 hour", "3 days". */
+    span: (count: number, unit: "second" | "minute" | "hour" | "day") =>
+      `${count} ${unit}${count === 1 ? "" : "s"}`,
+    /** The same, short enough for a chip: "3 min", "1 hour", "7 days". */
+    chip: (count: number, unit: "minute" | "hour" | "day") =>
+      unit === "minute" ? `${count} min` : `${count} ${unit}${count === 1 ? "" : "s"}`,
+  },
+
+  rules: {
+    askAllOrNothing: (goal: string) =>
+      `Your USDC is locked in escrow. If the goal of ${goal} is not reached by the deadline, you take all of it back yourself.`,
+    askKeep: (creator: string) =>
+      `Your USDC goes into the post's escrow and ${creator} can claim it at any time. This kind of ask does not refund.`,
+    promise: (creator: string, window: string, bond: string) =>
+      `Your USDC stays in escrow until ${creator} proves the work and supporters accept it. Supporters get ${window} to dispute the proof; if nobody does, it counts as accepted. If the promise breaks, you get all of it back plus a share of the ${bond} bond.`,
+    auction: (creator: string) =>
+      `This is a paid vote, not a bet: your USDC adds weight to the option you pick, and all of it goes to ${creator} when the wheel stops. Backers win nothing. If the auction is cancelled you get a refund.`,
+  },
+
+  tx: {
+    confirmInWallet: "Confirm in your wallet",
+    notSent: "Transaction not sent",
+    signInFailed: "Sign-in was not completed",
+  },
+
+  errors: {
+    noAnswer: "The server did not answer. Try again.",
+    uploadFailed: "The upload failed. Try again.",
+    rejected: "You cancelled the request in your wallet. Nothing was sent.",
+    noSol:
+      "Not enough SOL for the network fee and account rent. The Faucet page tops you up for free.",
+    noUsdc: "Not enough USDC in your wallet for this amount. Get test USDC on the Faucet page.",
+    expired: "The transaction expired before it was confirmed. Your funds didn't move. Try again.",
+    alreadyExists: "That already exists. If you were picking a username, it is taken: try another one.",
+    network: "The network did not answer. Check your connection and try again.",
+    noWallet: "Connect a wallet first.",
+    generic: "The transaction failed and nothing was charged. Try again in a moment.",
+    cannotEncode: "Could not encode the image.",
+    noCanvas: "Canvas is not available in this browser.",
+    notMedia: "Pick a picture or a video.",
+    badVideo: "This video cannot be read.",
+    /** Program errors by code (6000 + index in `programs/vouch/src/error.rs`). */
+    program: {
+      6000: "Only the program's upgrade authority can set it up.",
+      6001: "Only the admin can change the config.",
+      6002: "Only the arbiter can rule on a dispute.",
+      6003: "Only the creator of this post can do that.",
+      6004: "The app is paused for new posts and contributions. Claims and refunds still work.",
+      6005: "Usernames are 3-20 characters: a-z, 0-9 and underscore.",
+      6006: "The title must be between 1 and 80 characters.",
+      6007: "That amount is below the minimum.",
+      6008: "Set a goal above zero.",
+      6009: "Pick a deadline between one minute and 180 days from now.",
+      6010: "The bond must be at least 10% of the goal.",
+      6011: "The review period is out of range.",
+      6012: "The delivery period is out of range.",
+      6013: "That token account does not belong here.",
+      6014: "That action does not apply to this kind of post.",
+      6015: "This post is no longer open for contributions. Your funds didn't move.",
+      6016: "The post changed state, so this action is not available right now. Refresh and check again.",
+      6017: "You can't back your own post.",
+      6018: "There is nothing to claim right now.",
+      6019: "The goal has not been reached yet, so the escrow stays locked.",
+      6020: "Refunds are not open for this post.",
+      6021: "This post can no longer be cancelled.",
+      6022: "This promise is not waiting for a proof.",
+      6023: "This promise is not under review.",
+      6024: "You already approved this proof.",
+      6025: "Only supporters of this post can vote.",
+      6026: "This promise is not disputed.",
+      6027: "Add at least two options, or let viewers add their own.",
+      6028: "An auction can have at most 16 options.",
+      6029: "Option names must be between 1 and 32 characters.",
+      6030: "There is already an option with that name.",
+      6031: "That option does not exist. Someone may have added one at the same time: try again.",
+      6032: "Pick an option to back.",
+      6033: "Only auctions have options.",
+      6034: "The creator does not accept new options from viewers.",
+      6035: "That auction does not belong to this post.",
+      6036: "At least two options need backing before the wheel can spin.",
+      6037: "This auction is decided by the top option, not by the wheel.",
+      6038: "This auction needs the wheel. Request a spin instead.",
+      6039: "A spin was requested moments ago. Wait for the oracle before asking again.",
+      6040: "The auction is not waiting for randomness.",
+      6041: "The faucet is switched off.",
+      6042: "This wallet used the faucet recently. Try again in a few minutes.",
+      6043: "That amount is too large.",
+    } as Record<number, string>,
+    /**
+     * Sentences the server answers with, by their English text. English needs no entries;
+     * a translation maps each one, and anything unlisted is shown as the server wrote it.
+     */
+    server: {} as Record<string, string>,
+    /** The few server sentences that carry a value. */
+    serverPatterns: [] as { pattern: RegExp; text: (...groups: string[]) => string }[],
+  },
+};
+
+export type Dictionary = typeof en;

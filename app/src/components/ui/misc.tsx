@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { formatUsd, shortAddress, timeLeft } from "@/lib/client/format";
 import { useNow } from "@/lib/client/hooks";
+import { useLocale, useT } from "@/lib/client/i18n";
 import { explorerAddressUrl, explorerTxUrl } from "@/lib/solana/deployment";
 
 /** Middle-truncated address in monospace with one-tap copy and an Explorer link. */
@@ -18,6 +19,7 @@ export function AddressPill({
   kind?: "address" | "tx";
   className?: string;
 }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -39,7 +41,13 @@ export function AddressPill({
         type="button"
         onClick={copy}
         className="pressable inline-flex items-center gap-1.5 py-1 hover:text-ink"
-        aria-label={copied ? "Copied" : `Copy ${kind === "tx" ? "signature" : "address"} ${value}`}
+        aria-label={
+          copied
+            ? t.common.copied
+            : kind === "tx"
+              ? t.common.copySignature(value)
+              : t.common.copyAddress(value)
+        }
       >
         <span className="nums">{shortAddress(value)}</span>
         {copied ? (
@@ -53,7 +61,7 @@ export function AddressPill({
         target="_blank"
         rel="noopener noreferrer"
         className="pressable p-1 hover:text-ink"
-        aria-label="Open in Solana Explorer"
+        aria-label={t.common.openInExplorer}
       >
         <ExternalLink className="size-3.5" aria-hidden />
       </a>
@@ -91,19 +99,22 @@ export function ExplorerLink({
 /** Live countdown to a Unix timestamp. Renders a stable placeholder until the clock is known. */
 export function Countdown({
   to,
-  endedLabel = "Ended",
+  endedLabel,
   className,
 }: {
   to: number;
+  /** Shown once the time is up; "Ended" in the language on screen by default. */
   endedLabel?: string;
   className?: string;
 }) {
   const now = useNow();
+  // The label is built from the dictionary, so it has to follow the language.
+  useLocale();
   if (now === 0) return <span className={clsx("nums", className)}>&nbsp;</span>;
   const left = timeLeft(to, now);
   return (
     <span className={clsx("nums", left.urgent && !left.ended && "text-warn", className)}>
-      {left.ended ? endedLabel : left.label}
+      {left.ended ? (endedLabel ?? left.label) : left.label}
     </span>
   );
 }
@@ -138,6 +149,7 @@ export function Stat({
 }
 
 export function Usd({ value, compact, className }: { value: bigint | string; compact?: boolean; className?: string }) {
+  useLocale();
   return <span className={clsx("nums", className)}>{formatUsd(value, { compact })}</span>;
 }
 

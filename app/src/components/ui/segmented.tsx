@@ -71,7 +71,7 @@ export function Segmented<T extends string>({
             className={clsx(
               "slant pressable inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold whitespace-nowrap outline-none",
               compact
-                ? "h-9 w-11 shrink-0 [--slant-h:2.25rem]"
+                ? "h-9 w-10 shrink-0 [--slant-h:2.25rem] min-[360px]:w-11"
                 : "h-11 min-w-0 flex-1 px-3 [--slant-h:2.75rem] sm:h-9 sm:[--slant-h:2.25rem]",
               // The slant clips outlines, so focus is drawn inside the shape: purple on the
               // white (selected) fill, white on the dark one.

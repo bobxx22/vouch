@@ -1,3 +1,5 @@
+"use client";
+
 import { clsx } from "clsx";
 import { Clock, Users } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -7,6 +9,7 @@ import { Tag } from "@/components/ui/chip";
 import { Countdown } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
 import { formatCount, formatUsd, handleOf, percentOf } from "@/lib/client/format";
+import { useT } from "@/lib/client/i18n";
 import type { PostDto } from "@/lib/shared/types";
 
 import { FundingFigure, KindTag, PostBackdrop, StatusTag } from "./post-bits";
@@ -16,6 +19,7 @@ import { FundingFigure, KindTag, PostBackdrop, StatusTag } from "./post-bits";
  * claim, and the money as the loudest element.
  */
 export function PostCard({ post, emphasis = false }: { post: PostDto; emphasis?: boolean }) {
+  const t = useT();
   const open = post.status === "active";
   return (
     <article className="relative flex size-full flex-col justify-between overflow-hidden border border-line bg-section select-none">
@@ -57,7 +61,7 @@ export function PostCard({ post, emphasis = false }: { post: PostDto; emphasis?:
               percent={percentOf(post.raisedAmount, post.goalAmount)}
               // The gradient is spent once per screen: on the card in front.
               tone={emphasis ? "gradient" : "muted"}
-              label="Funded"
+              label={t.post.funded}
             />
           )}
         </div>
@@ -68,6 +72,7 @@ export function PostCard({ post, emphasis = false }: { post: PostDto; emphasis?:
 
 /** The three best-backed options of an auction as slanted bars. */
 function AuctionBars({ post }: { post: PostDto }) {
+  const t = useT();
   const options = [...(post.auction?.options ?? [])]
     .map((option) => ({ ...option, value: BigInt(option.amount) }))
     .sort((a, b) => Number(b.value - a.value))
@@ -75,7 +80,7 @@ function AuctionBars({ post }: { post: PostDto }) {
   const max = options[0]?.value ?? 0n;
 
   if (options.length === 0) {
-    return <p className="mt-3 text-[13px] text-muted">No options yet. Add the first one.</p>;
+    return <p className="mt-3 text-[13px] text-muted">{t.post.noOptions}</p>;
   }
   return (
     <ul className="mt-3 flex flex-col gap-1.5">

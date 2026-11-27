@@ -12,6 +12,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { api } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
 import { useEnsureSession, useResetOnOpen } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import { uploadMedia } from "@/lib/client/media";
 import type { ProfileDto } from "@/lib/shared/types";
 
@@ -40,6 +41,7 @@ function normalizeLink(input: string): string | null {
 export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
   const ensureSession = useEnsureSession();
   const queryClient = useQueryClient();
+  const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [displayName, setDisplayName] = useState("");
@@ -62,7 +64,7 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
   const pickAvatar = async (file: File | undefined) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      toast.error("Pick a picture for the avatar.");
+      toast.error(t.editProfile.pickPicture);
       return;
     }
     setUploading(true);
@@ -71,7 +73,7 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
       const uploaded = await uploadMedia(file, "public");
       if (uploaded.url) setAvatar({ key: uploaded.key, url: uploaded.url });
     } catch (error) {
-      toast.error("The picture was not uploaded", { description: describeError(error) });
+      toast.error(t.editProfile.uploadFailed, { description: describeError(error) });
     } finally {
       setUploading(false);
     }
@@ -83,8 +85,8 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
       .filter(Boolean)
       .map((link) => ({ raw: link, url: normalizeLink(link) }));
     const broken = parsed.find((link) => !link.url);
-    if (broken) return setLinkError(`"${broken.raw}" is not a link.`);
-    if (parsed.length > 4) return setLinkError("Up to four links.");
+    if (broken) return setLinkError(t.editProfile.notALink(broken.raw));
+    if (parsed.length > 4) return setLinkError(t.editProfile.tooManyLinks);
     setLinkError(null);
 
     setSaving(true);
@@ -101,10 +103,10 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
         queryClient.invalidateQueries({ queryKey: ["me"] }),
         queryClient.invalidateQueries({ queryKey: ["feed"] }),
       ]);
-      toast.success("Profile saved");
+      toast.success(t.editProfile.saved);
       onOpenChange(false);
     } catch (error) {
-      toast.error("The profile was not saved", { description: describeError(error) });
+      toast.error(t.editProfile.saveFailed, { description: describeError(error) });
     } finally {
       setSaving(false);
     }
@@ -114,10 +116,10 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Edit profile"
+      title={t.editProfile.title}
       footer={
         <Button full size="lg" loading={saving} disabled={uploading} onClick={save}>
-          Save profile
+          {t.editProfile.save}
         </Button>
       }
     >
@@ -144,13 +146,13 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
               icon={<Camera className="size-4" aria-hidden />}
               onClick={() => fileInput.current?.click()}
             >
-              Change picture
+              {t.editProfile.changePicture}
             </Button>
-            <p className="mt-2 text-[12px] text-faint">JPEG, PNG or WebP. Shrunk before upload.</p>
+            <p className="mt-2 text-[12px] text-faint">{t.editProfile.pictureHint}</p>
           </div>
         </div>
 
-        <Field label="Name" htmlFor="profile-name">
+        <Field label={t.editProfile.name} htmlFor="profile-name">
           <input
             id="profile-name"
             value={displayName}
@@ -158,27 +160,27 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
             maxLength={40}
             autoComplete="off"
             enterKeyHint="next"
-            placeholder={profile.username ? `@${profile.username}` : "Your name"}
+            placeholder={profile.username ? `@${profile.username}` : t.editProfile.namePlaceholder}
             className={inputClass}
           />
         </Field>
 
-        <Field label="Bio" htmlFor="profile-bio" hint={`${bio.length}/240`}>
+        <Field label={t.editProfile.bio} htmlFor="profile-bio" hint={`${bio.length}/240`}>
           <textarea
             id="profile-bio"
             value={bio}
             onChange={(event) => setBio(event.target.value)}
             maxLength={240}
             rows={3}
-            placeholder="What you do and what support goes towards."
+            placeholder={t.editProfile.bioPlaceholder}
             className={inputClass}
           />
         </Field>
 
         <Field
-          label="Links"
+          label={t.editProfile.links}
           htmlFor="profile-links"
-          hint="One per line, up to four."
+          hint={t.editProfile.linksHint}
           error={linkError}
         >
           <textarea

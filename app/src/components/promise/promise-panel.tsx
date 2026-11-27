@@ -13,12 +13,14 @@ import { Button } from "@/components/ui/button";
 import { Countdown, inputClass } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
 import { Sheet } from "@/components/ui/sheet";
-import { api, ApiClientError, uploadFile } from "@/lib/client/api";
-import { formatDateTime, formatUsd, handleOf, percentOf } from "@/lib/client/format";
+import { api, uploadFile } from "@/lib/client/api";
+import { apiErrorMessage } from "@/lib/client/errors";
+import { formatDateTime, formatSpan, formatUsd, handleOf, percentOf } from "@/lib/client/format";
 import { useEnsureSession, useTx } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import { prepareMedia } from "@/lib/client/media";
 import { fromHex, sha256OfBlob, toHex } from "@/lib/shared/content";
-import { formatWindow, SHORT_REVIEW_SECS } from "@/lib/shared/rules";
+import { SHORT_REVIEW_SECS } from "@/lib/shared/rules";
 import type { PostDto } from "@/lib/shared/types";
 import { approveProof, disputeProof, resolveDispute, submitProof } from "@/lib/solana/actions";
 
@@ -38,6 +40,8 @@ type StepState = "done" | "current" | "todo" | "failed";
  */
 export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props) {
   const tx = useTx();
+  const t = useT();
+  const s = t.promise.steps;
   const ensureSession = useEnsureSession();
   const queryClient = useQueryClient();
   const [proofOpen, setProofOpen] = useState(false);
@@ -70,27 +74,24 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
 
   const steps: { title: string; line: React.ReactNode; state: StepState }[] = [
     {
-      title: "Funding",
+      title: s.funding,
       state: status === "active" ? "current" : unfunded ? "failed" : "done",
       line:
-        status === "active" ? (
-          <>
-            {formatUsd(post.raisedAmount)} of {formatUsd(post.goalAmount)}. Closes in{" "}
-            <Countdown to={post.deadlineTs} />.
-            {funded ? " The goal is reached, so the creator can already deliver." : ""}
-          </>
-        ) : unfunded ? (
-          status === "cancelled" ? (
-            "Cancelled by the creator before the goal was reached. Supporters take their money back."
-          ) : (
-            "The goal was not reached. Supporters take their money back; the bond returns to the creator."
-          )
-        ) : (
-          `Funded with ${formatUsd(post.raisedAmount)}.`
-        ),
+        status === "active"
+          ? s.fundingActive(
+              formatUsd(post.raisedAmount),
+              formatUsd(post.goalAmount),
+              <Countdown to={post.deadlineTs} />,
+              funded,
+            )
+          : unfunded
+            ? status === "cancelled"
+              ? s.cancelled
+              : s.notReached
+            : s.fundedWith(formatUsd(post.raisedAmount)),
     },
     {
-      title: "Delivery",
+      title: s.delivery,
       state:
         status === "delivering"
           ? "current"
@@ -100,21 +101,16 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
               ? "done"
               : "todo",
       line:
-        status === "delivering" ? (
-          <>
-            The creator must submit a proof within <Countdown to={post.deliverByTs} endedLabel="no time" />.
-            Missing it breaks the promise.
-          </>
-        ) : broken && !hasProof ? (
-          "No proof arrived in time. The promise is broken."
-        ) : hasProof ? (
-          `Proof submitted ${formatDateTime(post.proofTs)}.`
-        ) : (
-          `Proof is due by ${formatDateTime(post.deliverByTs)}.`
-        ),
+        status === "delivering"
+          ? s.deliveryActive(<Countdown to={post.deliverByTs} endedLabel={s.noTime} />)
+          : broken && !hasProof
+            ? s.noProof
+            : hasProof
+              ? s.proofSubmitted(formatDateTime(post.proofTs))
+              : s.proofDue(formatDateTime(post.deliverByTs)),
     },
     {
-      title: "Review",
+      title: s.review,
       state:
         status === "inReview" || status === "disputed"
           ? "current"
@@ -125,39 +121,35 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
               : "todo",
       line:
         status === "inReview" ? (
-          <>
-            Supporters check the proof. Silence approves it in <Countdown to={post.reviewDeadlineTs} />.
-          </>
+          s.reviewActive(<Countdown to={post.reviewDeadlineTs} />)
         ) : status === "disputed" ? (
-          "A supporter disputed the proof. The payout is frozen until the arbiter decides."
+          s.disputed
         ) : broken && hasProof ? (
-          "The arbiter ruled that the promise was not kept."
+          s.ruledBroken
         ) : status === "succeeded" || status === "paid" ? (
-          "The proof was accepted."
+          s.accepted
         ) : (
           <>
-            Once the proof is in, supporters get{" "}
-            <span className="font-semibold text-ink">{formatWindow(post.reviewSecs)}</span> to approve
-            or dispute it. Silence counts as approval.
+            {s.reviewAhead(
+              <span className="font-semibold text-ink">{formatSpan(post.reviewSecs)}</span>,
+            )}
             {post.reviewSecs < SHORT_REVIEW_SECS && status !== "failed" && status !== "cancelled" ? (
-              <span className="mt-1 block text-warn">
-                That is a short window: check the proof as soon as it arrives.
-              </span>
+              <span className="mt-1 block text-warn">{s.shortWindow}</span>
             ) : null}
           </>
         ),
     },
     {
-      title: "Payout",
+      title: s.payout,
       state: status === "paid" ? "done" : status === "succeeded" ? "current" : broken ? "failed" : "todo",
       line:
         status === "paid"
-          ? `${formatUsd(post.claimedAmount)} paid out and the bond returned.`
+          ? s.paid(formatUsd(post.claimedAmount))
           : status === "succeeded"
-            ? `The creator can claim ${formatUsd(post.raisedAmount)} plus the ${formatUsd(post.bondAmount)} bond.`
+            ? s.claimable(formatUsd(post.raisedAmount), formatUsd(post.bondAmount))
             : broken
-              ? `Supporters take their money back and split the ${formatUsd(post.bondAmount)} bond.`
-              : "Released to the creator once the proof is accepted.",
+              ? s.brokenPayout(formatUsd(post.bondAmount))
+              : s.payoutAhead,
     },
   ];
 
@@ -165,8 +157,8 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
 
   const approve = () =>
     tx.send((signer) => approveProof(signer, postAddress), {
-      pending: "Approving proof…",
-      success: "Proof approved",
+      pending: t.promise.approving,
+      success: t.promise.approvedToast,
       invalidate,
     });
 
@@ -175,8 +167,8 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
       (signer) =>
         resolveDispute(signer, { address: postAddress, creator: toAddress(post.creator) }, creatorWins),
       {
-        pending: "Recording the ruling…",
-        success: creatorWins ? "Ruled for the creator" : "Ruled for the supporters",
+        pending: t.promise.recordingRuling,
+        success: creatorWins ? t.promise.ruledForCreator : t.promise.ruledForSupporters,
         invalidate,
       },
     );
@@ -184,24 +176,24 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
   const canVote = status === "inReview" && Boolean(contribution) && !isCreator;
 
   return (
-    <section aria-label="Promise" className="border border-line bg-section">
+    <section aria-label={t.promise.aria} className="border border-line bg-section">
       <div className="p-5 md:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="display text-2xl">The promise</h2>
+          <h2 className="display text-2xl">{t.promise.title}</h2>
           <p className="text-[13px] text-muted">
-            Bond:{" "}
+            {t.promise.bond}{" "}
             <span className="nums font-semibold text-ink">{formatUsd(post.bondAmount)}</span>{" "}
             {post.bondSlashed
-              ? "(goes to supporters)"
+              ? t.promise.bondToSupporters
               : post.bondReturned
-                ? "(returned to the creator)"
-                : `locked by ${handleOf(post.author)}`}
+                ? t.promise.bondReturned
+                : t.promise.bondLockedBy(handleOf(post.author))}
           </p>
         </div>
 
         <ol className="mt-5 flex flex-col">
           {steps.map((step, index) => (
-            <li key={step.title} className="flex gap-4">
+            <li key={index} className="flex gap-4">
               <div className="flex flex-col items-center">
                 <span
                   className={clsx(
@@ -219,7 +211,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
               <div className="min-w-0 pb-6">
                 <h3 className={clsx("font-bold", step.state === "todo" && "text-muted")}>
                   {step.title}
-                  {step.state === "current" ? <span className="sr-only"> (current step)</span> : null}
+                  {step.state === "current" ? <span className="sr-only">{t.promise.currentStep}</span> : null}
                 </h3>
                 <p className="mt-1 text-[14px] leading-relaxed text-muted">{step.line}</p>
               </div>
@@ -230,26 +222,23 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
         {isCreator && (status === "delivering" || (status === "active" && funded)) ? (
           <div className="border-t border-line pt-5">
             <Button size="lg" icon={<FileUp className="size-4" aria-hidden />} onClick={() => setProofOpen(true)}>
-              Submit proof
+              {t.promise.submitProof}
             </Button>
-            <p className="mt-3 text-[13px] leading-snug text-muted">
-              Upload what shows the work is done. Its SHA-256 goes on-chain, so the file cannot be
-              swapped later. Submitting closes funding and starts the review.
-            </p>
+            <p className="mt-3 text-[13px] leading-snug text-muted">{t.promise.submitHint}</p>
           </div>
         ) : null}
       </div>
 
       {hasProof ? (
         <div className="border-t border-line p-5 md:p-6">
-          <h3 className="font-bold">Proof</h3>
+          <h3 className="font-bold">{t.promise.proof}</h3>
           {proof.data?.note ? (
             <p className="mt-2 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">{proof.data.note}</p>
           ) : null}
           {proof.data?.url ? (
             proof.data.contentType?.startsWith("image/") ? (
               <a href={proof.data.url} target="_blank" rel="noopener noreferrer" className="mt-3 block max-w-md">
-                <img src={proof.data.url} alt="Proof submitted by the creator" className="w-full border border-line" />
+                <img src={proof.data.url} alt={t.promise.proofImageAlt} className="w-full border border-line" />
               </a>
             ) : proof.data.contentType?.startsWith("video/") ? (
               <video src={proof.data.url} controls playsInline className="mt-3 w-full max-w-md border border-line" />
@@ -260,12 +249,12 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
                 rel="noopener noreferrer"
                 className="mt-3 inline-block font-semibold underline underline-offset-4"
               >
-                Open the proof file
+                {t.promise.openProofFile}
               </a>
             )
           ) : null}
           <dl className="mt-4 text-[13px]">
-            <dt className="text-muted">SHA-256 stored on-chain</dt>
+            <dt className="text-muted">{t.promise.hashLabel}</dt>
             <dd className="mt-1 font-mono break-all">{post.proofHash}</dd>
           </dl>
           {proof.data ? <VerifyProof proof={proof.data} onChainHash={post.proofHash} /> : null}
@@ -273,15 +262,11 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
           {status === "inReview" || status === "disputed" ? (
             <div className="mt-6">
               <div className="flex items-end justify-between gap-3 text-[13px]">
-                <span className="text-muted">Approved by amount</span>
+                <span className="text-muted">{t.promise.approvedByAmount}</span>
                 <span className="stat text-lg">{Math.floor(approvedPercent)}%</span>
               </div>
-              <Progress className="mt-2" percent={approvedPercent} tone="green" label="Approved by amount" />
-              <p className="mt-3 text-[13px] leading-relaxed text-muted">
-                Everyone approves: paid at once. A majority approves: paid after half of the review
-                window. Nobody objects: paid when the window ends. One dispute freezes the payout for
-                the arbiter.
-              </p>
+              <Progress className="mt-2" percent={approvedPercent} tone="green" label={t.promise.approvedByAmount} />
+              <p className="mt-3 text-[13px] leading-relaxed text-muted">{t.promise.reviewRule}</p>
             </div>
           ) : null}
 
@@ -289,11 +274,11 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
             <div className="mt-5 flex flex-wrap items-center gap-3">
               {contribution?.approved ? (
                 <p className="flex items-center gap-2 text-[14px] font-semibold text-green">
-                  <Check className="size-4" aria-hidden /> You approved this proof
+                  <Check className="size-4" aria-hidden /> {t.promise.youApproved}
                 </p>
               ) : (
                 <Button loading={tx.pending} onClick={approve}>
-                  Approve proof
+                  {t.promise.approve}
                 </Button>
               )}
               <Button
@@ -301,7 +286,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
                 icon={<ShieldAlert className="size-4" aria-hidden />}
                 onClick={() => setDisputeOpen(true)}
               >
-                Dispute
+                {t.promise.dispute}
               </Button>
             </div>
           ) : null}
@@ -310,7 +295,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
 
       {notes.data && notes.data.length > 0 ? (
         <div className="border-t border-line p-5 md:p-6">
-          <h3 className="font-bold">Dispute</h3>
+          <h3 className="font-bold">{t.promise.disputeHeading}</h3>
           <ul className="mt-3 flex flex-col gap-4">
             {notes.data.map((note) => (
               <li key={note.reasonHash} className="flex gap-3">
@@ -327,17 +312,16 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
 
       {isArbiter && status === "disputed" ? (
         <div className="border-t border-line p-5 md:p-6">
-          <h3 className="font-bold">Your ruling as arbiter</h3>
+          <h3 className="font-bold">{t.promise.rulingTitle}</h3>
           <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-muted">
-            Compare the proof with what was promised. Ruling for the supporters refunds them and
-            splits the creator&apos;s {formatUsd(post.bondAmount)} bond between them. This cannot be undone.
+            {t.promise.rulingBody(formatUsd(post.bondAmount))}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Button loading={tx.pending} onClick={() => resolve(true)}>
-              Promise kept: pay the creator
+              {t.promise.ruleKept}
             </Button>
             <Button variant="danger" loading={tx.pending} onClick={() => resolve(false)}>
-              Promise broken: refund supporters
+              {t.promise.ruleBroken}
             </Button>
           </div>
         </div>
@@ -366,6 +350,7 @@ function VerifyProof({
   proof: { note: string | null; url: string | null; sha256: string };
   onChainHash: string;
 }) {
+  const t = useT();
   const [result, setResult] = useState<"idle" | "checking" | "match" | "mismatch" | "error">("idle");
 
   const verify = async () => {
@@ -388,22 +373,20 @@ function VerifyProof({
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <Button variant="secondary" size="sm" loading={result === "checking"} onClick={verify}>
-        {proof.url ? "Check the file against this hash" : "Check the note against this hash"}
+        {proof.url ? t.promise.checkFile : t.promise.checkNote}
       </Button>
       {result === "match" ? (
         <span className="flex items-center gap-1.5 text-[13px] font-semibold text-green" role="status">
           <BadgeCheck className="size-4" aria-hidden />{" "}
-          {proof.url
-            ? "Matches: this is the file the creator committed to"
-            : "Matches: this is the text the creator committed to"}
+          {proof.url ? t.promise.matchesFile : t.promise.matchesNote}
         </span>
       ) : result === "mismatch" ? (
         <span className="flex items-center gap-1.5 text-[13px] font-semibold text-danger" role="status">
-          <TriangleAlert className="size-4" aria-hidden /> Does not match the on-chain hash
+          <TriangleAlert className="size-4" aria-hidden /> {t.promise.mismatch}
         </span>
       ) : result === "error" ? (
         <span className="text-[13px] text-warn" role="status">
-          The file could not be downloaded. Try again.
+          {t.promise.downloadFailed}
         </span>
       ) : null}
     </div>
@@ -428,6 +411,7 @@ function ProofSheet({
   onDone: () => void;
 }) {
   const tx = useTx();
+  const t = useT();
   const [note, setNote] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -450,9 +434,9 @@ function ProofSheet({
       }
       await api.saveProof(post.address, { mediaKey, note: note.trim() || undefined, sha256: toHex(hash) });
       const signature = await tx.send((signer) => submitProof(signer, toAddress(post.address), hash), {
-        pending: "Submitting proof…",
-        success: "Proof submitted",
-        successDescription: "The review window is open",
+        pending: t.promise.submitting,
+        success: t.promise.submitted,
+        successDescription: t.promise.reviewOpen,
         invalidate: [["post", post.address], ["feed"]],
       });
       if (signature) {
@@ -460,8 +444,8 @@ function ProofSheet({
         onOpenChange(false);
       }
     } catch (error) {
-      toast.error("Proof not submitted", {
-        description: error instanceof ApiClientError ? error.message : "Something went wrong. Try again.",
+      toast.error(t.promise.notSubmitted, {
+        description: apiErrorMessage(error, t.common.somethingWrong),
       });
     } finally {
       setBusy(false);
@@ -472,16 +456,16 @@ function ProofSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Submit proof"
-      description="Show your supporters the promise is kept. The file's SHA-256 is written on-chain."
+      title={t.promise.submitProof}
+      description={t.promise.proofSheetBody}
       footer={
         <Button full size="lg" loading={busy || tx.pending} disabled={!file && !note.trim()} onClick={submit}>
-          Submit proof
+          {t.promise.submitProof}
         </Button>
       }
     >
       <Button variant="secondary" icon={<FileUp className="size-4" aria-hidden />} onClick={() => input.current?.click()}>
-        {file ? "Choose another file" : "Choose a file"}
+        {file ? t.promise.chooseAnother : t.promise.chooseFile}
       </Button>
       {file ? <p className="mt-2 truncate text-[13px] text-muted">{file.name}</p> : null}
       <input
@@ -493,7 +477,7 @@ function ProofSheet({
         onChange={(event) => setFile(event.target.files?.[0] ?? null)}
       />
       <label htmlFor="proof-note" className="mt-5 mb-2 block text-[13px] font-semibold">
-        Note
+        {t.promise.note}
       </label>
       <textarea
         id="proof-note"
@@ -501,7 +485,7 @@ function ProofSheet({
         onChange={(event) => setNote(event.target.value)}
         rows={4}
         maxLength={1000}
-        placeholder="What did you deliver, and where can supporters see it?"
+        placeholder={t.promise.notePlaceholder}
         className={clsx(inputClass, "resize-y")}
       />
     </Sheet>
@@ -520,6 +504,7 @@ function DisputeSheet({
   ensureSession: () => Promise<boolean>;
 }) {
   const tx = useTx();
+  const t = useT();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -532,16 +517,16 @@ function DisputeSheet({
       const signature = await tx.send(
         (signer) => disputeProof(signer, toAddress(post.address), fromHex(reasonHash)),
         {
-          pending: "Opening dispute…",
-          success: "Dispute opened",
-          successDescription: "The payout is frozen until the arbiter decides",
+          pending: t.promise.openingDispute,
+          success: t.promise.disputeOpened,
+          successDescription: t.promise.payoutFrozen,
           invalidate: [["post", post.address], ["feed"], ["dispute-notes", post.address]],
         },
       );
       if (signature) onOpenChange(false);
     } catch (error) {
-      toast.error("Dispute not opened", {
-        description: error instanceof ApiClientError ? error.message : "Something went wrong. Try again.",
+      toast.error(t.promise.disputeFailed, {
+        description: apiErrorMessage(error, t.common.somethingWrong),
       });
     } finally {
       setBusy(false);
@@ -552,16 +537,16 @@ function DisputeSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Dispute this proof"
-      description="Use this when the proof does not show what was promised. It freezes the payout, and the arbiter decides between you and the creator."
+      title={t.promise.disputeTitle}
+      description={t.promise.disputeBody}
       footer={
         <Button full size="lg" variant="danger" loading={busy || tx.pending} disabled={reason.trim().length < 10} onClick={submit}>
-          Open dispute
+          {t.promise.openDispute}
         </Button>
       }
     >
       <label htmlFor="dispute-reason" className="mb-2 block text-[13px] font-semibold">
-        What is wrong with the proof?
+        {t.promise.disputeLabel}
       </label>
       <textarea
         id="dispute-reason"
@@ -571,9 +556,7 @@ function DisputeSheet({
         maxLength={1000}
         className={clsx(inputClass, "resize-y")}
       />
-      <p className="mt-2 text-[13px] leading-snug text-muted">
-        At least 10 characters. Your explanation is public; its hash is recorded with the dispute.
-      </p>
+      <p className="mt-2 text-[13px] leading-snug text-muted">{t.promise.disputeHint}</p>
     </Sheet>
   );
 }

@@ -31,11 +31,13 @@ import { TipSheet } from "@/components/profile/tip-sheet";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tag } from "@/components/ui/chip";
+import { figureSize } from "@/components/ui/figure";
 import { Progress } from "@/components/ui/progress";
 import { api } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
 import { formatUsd, handleOf, percentOf, timeAgo } from "@/lib/client/format";
 import { useEnsureSession, useSession, useWallet } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import { useSupport } from "@/lib/client/posts";
 import { useReduceMotion } from "@/lib/client/prefs";
 import { useProfile } from "@/lib/client/profiles";
@@ -94,6 +96,7 @@ function Player({
   onClose: () => void;
 }) {
   const reduceMotion = useReduceMotion();
+  const t = useT();
   const queryClient = useQueryClient();
   const session = useSession();
   const { address: wallet } = useWallet();
@@ -282,7 +285,7 @@ function Player({
         queryClient.invalidateQueries({ queryKey: ["me"] }),
       ]);
     } catch (error) {
-      toast.error("Could not follow", { description: describeError(error) });
+      toast.error(t.stories.followFailed, { description: describeError(error) });
     } finally {
       setBusy(false);
     }
@@ -294,13 +297,13 @@ function Player({
     try {
       if (!(await ensureSession())) return;
       await api.deleteStory(story.id);
-      toast.success("Story deleted");
+      toast.success(t.stories.deleted);
       const remaining = (list?.length ?? 1) - 1;
       await queryClient.invalidateQueries({ queryKey: ["stories"] });
       if (remaining <= 0) close();
       else setStoryIndex(Math.min(index, remaining - 1));
     } catch (error) {
-      toast.error("The story was not deleted", { description: describeError(error) });
+      toast.error(t.stories.deleteFailed, { description: describeError(error) });
     } finally {
       setBusy(false);
     }
@@ -313,7 +316,7 @@ function Player({
       ref={root}
       role="dialog"
       aria-modal="true"
-      aria-label={`Stories of ${handleOf(creator)}`}
+      aria-label={t.stories.dialogAria(handleOf(creator))}
       tabIndex={-1}
       className="fixed inset-0 z-40 flex items-center justify-center outline-none"
       initial={{ opacity: 0 }}
@@ -327,7 +330,7 @@ function Player({
       <button
         type="button"
         onClick={previous}
-        aria-label="Previous story"
+        aria-label={t.stories.previous}
         className="pressable absolute left-[max(1rem,calc(50%-19rem))] z-10 hidden size-11 items-center justify-center bg-white/10 text-ink outline-none hover:bg-white/20 focus-visible:bg-white/25 md:flex"
       >
         <ChevronLeft className="size-6" aria-hidden />
@@ -335,7 +338,7 @@ function Player({
       <button
         type="button"
         onClick={next}
-        aria-label="Next story"
+        aria-label={t.stories.next}
         className="pressable absolute right-[max(1rem,calc(50%-19rem))] z-10 hidden size-11 items-center justify-center bg-white/10 text-ink outline-none hover:bg-white/20 focus-visible:bg-white/25 md:flex"
       >
         <ChevronRight className="size-6" aria-hidden />
@@ -454,7 +457,7 @@ function Player({
             <Link
               href={`/u/${creator.username ?? creator.wallet}`}
               onClick={close}
-              className="pointer-events-auto flex min-w-0 items-center gap-2.5 outline-none"
+              className="pointer-events-auto flex min-w-[6.5rem] shrink items-center gap-2.5 outline-none"
             >
               <Avatar author={creator} size={34} />
               <span className="min-w-0">
@@ -462,36 +465,39 @@ function Player({
                   {handleOf(creator)}
                 </span>
                 {story ? (
-                  <span className="block text-[12px] text-white/75 drop-shadow">
+                  <span className="block truncate text-[12px] text-white/75 drop-shadow">
                     {timeAgo(story.createdAt)}
                   </span>
                 ) : null}
               </span>
             </Link>
             {story && story.access !== "public" ? (
+              // The label can be long ("Supporters $1,000,000+"); it is the part that gives
+              // way, so the author stays readable and the buttons stay on screen.
               <Tag
                 tone={story.unlocked ? "green" : "light"}
-                icon={<Lock className="size-3" aria-hidden />}
+                icon={<Lock className="size-3 shrink-0" aria-hidden />}
+                yields
               >
-                {accessLabel(story)}
+                {accessLabel(t, story)}
               </Tag>
             ) : null}
 
-            <div className="pointer-events-auto ml-auto flex items-center">
+            <div className="pointer-events-auto ml-auto flex shrink-0 items-center">
               {story?.kind === "video" && story.unlocked ? (
                 <IconButton
-                  label={muted ? "Turn sound on" : "Turn sound off"}
+                  label={muted ? t.stories.soundOn : t.stories.soundOff}
                   onClick={() => setMuted((value) => !value)}
                 >
                   {muted ? <VolumeX className="size-5" aria-hidden /> : <Volume2 className="size-5" aria-hidden />}
                 </IconButton>
               ) : null}
               {isOwn && story ? (
-                <IconButton label="Delete this story" onClick={() => void remove()}>
+                <IconButton label={t.stories.deleteStory} onClick={() => void remove()}>
                   <Trash2 className="size-5" aria-hidden />
                 </IconButton>
               ) : null}
-              <IconButton label="Close stories" onClick={close}>
+              <IconButton label={t.stories.close} onClick={close}>
                 <X className="size-6" aria-hidden />
               </IconButton>
             </div>
@@ -501,7 +507,8 @@ function Player({
         {/* What unlocks a locked story */}
         {story && !story.unlocked ? (
           <div className="pb-safe absolute inset-x-0 bottom-0 px-5">
-            <div className="pb-6">
+            {/* A size container, so the threshold can be set as large as its digits allow. */}
+            <div className="pb-6 [container-type:inline-size]">
               <span
                 className="slant bg-gradient-brand inline-flex size-11 items-center justify-center text-black [--slant-h:2.75rem]"
                 aria-hidden
@@ -511,64 +518,72 @@ function Player({
 
               {story.access === "supporters" ? (
                 <>
-                  <p className="mt-4 text-[13px] font-semibold text-white/80">Supporters only</p>
-                  <p className="stat mt-1 text-[64px]">{formatUsd(story.minSupport)}</p>
+                  <p className="mt-4 text-[13px] font-semibold text-white/80">
+                    {t.stories.supportersOnly}
+                  </p>
+                  <p
+                    className="stat mt-1 text-[64px]"
+                    style={figureSize(formatUsd(story.minSupport), 64, 96, 28)}
+                  >
+                    {formatUsd(story.minSupport)}
+                  </p>
                   <p className="mt-2 max-w-xs text-[15px] leading-snug text-white/80">
-                    of lifetime support for {handleOf(creator)} opens this story. The total is
-                    counted on-chain from your tips and contributions.
+                    {t.stories.supportersBody(handleOf(creator))}
                   </p>
                   {signedIn ? (
                     <div className="mt-4 max-w-xs">
                       <Progress
                         percent={percentOf(supportTotal, threshold)}
                         tone="green"
-                        label="Your support towards this story"
+                        label={t.stories.progressAria}
                       />
                       <p className="mt-2 text-[13px] text-white/80">
-                        You are at <span className="nums font-semibold text-ink">{formatUsd(supportTotal)}</span>
+                        {t.stories.youAreAt(
+                          <span className="nums font-semibold text-ink">{formatUsd(supportTotal)}</span>,
+                        )}
                       </p>
                     </div>
                   ) : null}
                   <div className="mt-5">
                     {signedIn ? (
                       <Button full size="lg" onClick={() => setTipOpen(true)}>
-                        Tip {formatUsd(missing > 0n ? missing : threshold)} to unlock
+                        {t.stories.tipToUnlock(formatUsd(missing > 0n ? missing : threshold))}
                       </Button>
                     ) : (
                       <Button full size="lg" variant="light" loading={busy} onClick={() => void signIn()}>
-                        {wallet ? "Sign in to check your access" : "Connect wallet"}
+                        {wallet ? t.stories.signInToCheck : t.common.connectWallet}
                       </Button>
                     )}
                   </div>
                 </>
               ) : story.access === "followers" ? (
                 <>
-                  <p className="display mt-4 text-[34px]">Followers only</p>
+                  <p className="display mt-4 text-[34px] wrap-anywhere">{t.stories.followersOnly}</p>
                   <p className="mt-2 max-w-xs text-[15px] leading-snug text-white/80">
-                    Follow {handleOf(creator)} to open this story. Following is free.
+                    {t.stories.followersBody(handleOf(creator))}
                   </p>
                   <div className="mt-5">
                     <Button full size="lg" loading={busy} onClick={() => void (wallet ? follow() : openWallet())}>
-                      {wallet ? `Follow ${handleOf(creator)}` : "Connect wallet"}
+                      {wallet ? t.stories.followHandle(handleOf(creator)) : t.common.connectWallet}
                     </Button>
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="display mt-4 text-[34px]">Backers only</p>
+                  <p className="display mt-4 text-[34px] wrap-anywhere">{t.stories.backersOnly}</p>
                   <p className="mt-2 max-w-xs text-[15px] leading-snug text-white/80">
-                    This story is for people who backed one of {handleOf(creator)}&apos;s posts.
+                    {t.stories.backersBody(handleOf(creator))}
                   </p>
                   <div className="mt-5">
                     {signedIn && story.post ? (
                       <Link href={`/p/${story.post}`} onClick={close}>
                         <Button full size="lg">
-                          Open the post
+                          {t.stories.openPost}
                         </Button>
                       </Link>
                     ) : (
                       <Button full size="lg" variant="light" loading={busy} onClick={() => void signIn()}>
-                        {wallet ? "Sign in to check your access" : "Connect wallet"}
+                        {wallet ? t.stories.signInToCheck : t.common.connectWallet}
                       </Button>
                     )}
                   </div>
@@ -587,7 +602,7 @@ function Player({
         suggested={missing > 0n ? missing : threshold}
         reason={
           story?.access === "supporters"
-            ? `${formatUsd(story.minSupport)} of lifetime support opens this story.`
+            ? t.stories.tipReason(formatUsd(story.minSupport))
             : undefined
         }
       />

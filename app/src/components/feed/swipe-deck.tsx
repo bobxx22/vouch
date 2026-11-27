@@ -5,6 +5,7 @@ import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { forwardRef, useImperativeHandle, useRef } from "react";
 
 import { PostCard } from "@/components/post/post-card";
+import { useT } from "@/lib/client/i18n";
 import { useReduceMotion } from "@/lib/client/prefs";
 import type { PostDto } from "@/lib/shared/types";
 
@@ -75,6 +76,7 @@ const SwipeCard = forwardRef<DeckHandle, CardProps>(function SwipeCard(
   ref,
 ) {
   const reduceMotion = useReduceMotion();
+  const t = useT();
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-280, 0, 280], reduceMotion ? [0, 0, 0] : [-6, 0, 6]);
   const supportOpacity = useTransform(x, [24, 120], [0, 1]);
@@ -133,10 +135,10 @@ const SwipeCard = forwardRef<DeckHandle, CardProps>(function SwipeCard(
     >
       <PostCard post={post} emphasis />
       <SwipeStamp opacity={supportOpacity} side="left" tone="green">
-        Support
+        {t.common.support}
       </SwipeStamp>
       <SwipeStamp opacity={skipOpacity} side="right" tone="neutral">
-        Skip
+        {t.common.skip}
       </SwipeStamp>
     </motion.div>
   );

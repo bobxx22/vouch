@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 
+import type { Dictionary } from "@/lib/i18n";
+import type { StoryDto } from "@/lib/shared/types";
+
 import { api } from "./api";
 import { formatUsd } from "./format";
-import type { StoryDto } from "@/lib/shared/types";
 
 /**
  * Story queries. Both are keyed by the signed-in wallet because what the server returns
@@ -31,15 +33,19 @@ export function useStories(creator: string | undefined, viewer: string | null, e
 }
 
 /** Short label of who may open a story: shown on the story itself and in the composer. */
-export function accessLabel(story: Pick<StoryDto, "access" | "minSupport">): string {
+export function accessLabel(
+  t: Dictionary,
+  story: Pick<StoryDto, "access" | "minSupport">,
+): string {
+  const labels = t.stories.access;
   switch (story.access) {
     case "public":
-      return "Everyone";
+      return labels.public;
     case "followers":
-      return "Followers";
+      return labels.followers;
     case "supporters":
-      return `Supporters ${formatUsd(story.minSupport)}+`;
+      return labels.supporters(formatUsd(story.minSupport));
     case "post_donors":
-      return "Backers of a post";
+      return labels.postDonors;
   }
 }

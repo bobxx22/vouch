@@ -1,4 +1,5 @@
 import { uploadFile } from "./api";
+import { getT } from "./i18n";
 
 /**
  * Browser-side media handling: shrink pictures before upload, read dimensions, and make the
@@ -7,6 +8,9 @@ import { uploadFile } from "./api";
 
 const MAX_IMAGE_EDGE = 1600;
 const JPEG_QUALITY = 0.86;
+
+/** A file that cannot be used, with a message written for the person who picked it. */
+export class MediaError extends Error {}
 
 export type PreparedMedia = {
   blob: Blob;
@@ -18,7 +22,7 @@ export type PreparedMedia = {
 function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Could not encode the image."))),
+      (blob) => (blob ? resolve(blob) : reject(new MediaError(getT().errors.cannotEncode))),
       type,
       quality,
     );
@@ -30,7 +34,7 @@ function draw(source: CanvasImageSource, width: number, height: number): HTMLCan
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas is not available in this browser.");
+  if (!context) throw new MediaError(getT().errors.noCanvas);
   context.drawImage(source, 0, 0, width, height);
   return canvas;
 }
@@ -41,7 +45,7 @@ export async function prepareMedia(file: File): Promise<PreparedMedia> {
     const size = await videoSize(file).catch(() => undefined);
     return { blob: file, kind: "video", ...size };
   }
-  if (!file.type.startsWith("image/")) throw new Error("Pick a picture or a video.");
+  if (!file.type.startsWith("image/")) throw new MediaError(getT().errors.notMedia);
   const bitmap = await createImageBitmap(file);
   try {
     if (file.type === "image/gif") {
@@ -71,7 +75,7 @@ function loadVideo(source: Blob): Promise<{ video: HTMLVideoElement; release: ()
       "error",
       () => {
         release();
-        reject(new Error("This video cannot be read."));
+        reject(new MediaError(getT().errors.badVideo));
       },
       { once: true },
     );

@@ -30,6 +30,7 @@ import { api, ApiClientError } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
 import { formatCount, formatUsd, handleOf, nameOf } from "@/lib/client/format";
 import { useEnsureSession, useSession, useTx, useWallet } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import { isRefundable, useFeed, useSupport } from "@/lib/client/posts";
 import { useProfile } from "@/lib/client/profiles";
 import { useStories } from "@/lib/client/stories";
@@ -47,6 +48,7 @@ export function ProfileView() {
   const router = useRouter();
   const { address: wallet, ready } = useWallet();
   const { openWallet, openSettings } = useUi();
+  const t = useT();
 
   // "/u/me" is a shortcut to the connected wallet's profile.
   const isMe = handle === "me";
@@ -61,10 +63,10 @@ export function ProfileView() {
     if (!ready) return <ProfileSkeleton />;
     return (
       <EmptyState
-        title="Connect a wallet to see your profile."
+        title={t.profile.connectTitle}
         action={
           <div className="flex flex-wrap gap-2">
-            <Button onClick={openWallet}>Connect wallet</Button>
+            <Button onClick={openWallet}>{t.common.connectWallet}</Button>
             {/* Phones have no rail, so this page is where Settings lives for them. */}
             <Button
               variant="secondary"
@@ -72,13 +74,12 @@ export function ProfileView() {
               icon={<Settings className="size-4" aria-hidden />}
               onClick={openSettings}
             >
-              Settings
+              {t.common.settings}
             </Button>
           </div>
         }
       >
-        Your profile shows what you raised, the promises you kept and the stories you share with
-        supporters.
+        {t.profile.connectBody}
       </EmptyState>
     );
   }
@@ -87,16 +88,14 @@ export function ProfileView() {
     const missing = query.error instanceof ApiClientError && query.error.status === 404;
     return (
       <EmptyState
-        title={missing ? "Nobody has claimed this name." : "The profile could not be loaded."}
+        title={missing ? t.profile.missingTitle : t.profile.loadErrorTitle}
         action={
           <Link href="/">
-            <Button variant="secondary">Back to the feed</Button>
+            <Button variant="secondary">{t.common.backToFeed}</Button>
           </Link>
         }
       >
-        {missing
-          ? "Check the spelling, or open a profile by its wallet address."
-          : "The network did not answer. Reload the page to try again."}
+        {missing ? t.profile.missingBody : t.common.networkDown}
       </EmptyState>
     );
   }
@@ -125,6 +124,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
   const queryClient = useQueryClient();
   const { address: wallet } = useWallet();
   const { openSettings } = useUi();
+  const t = useT();
   const session = useSession();
   const ensureSession = useEnsureSession();
 
@@ -158,7 +158,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
         queryClient.invalidateQueries({ queryKey: ["feed"] }),
       ]);
     } catch (error) {
-      toast.error(following ? "Could not unfollow" : "Could not follow", {
+      toast.error(following ? t.profile.unfollowFailed : t.profile.followFailed, {
         description: describeError(error),
       });
     } finally {
@@ -181,7 +181,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
           <button
             type="button"
             onClick={() => setStoriesOpen(true)}
-            aria-label={`Open ${handleOf(profile)}'s stories`}
+            aria-label={t.profile.openStories(handleOf(profile))}
             className="pressable shrink-0 self-start outline-none"
           >
             {avatar}
@@ -238,20 +238,20 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
                   icon={<Plus className="size-4" aria-hidden />}
                   onClick={() => setComposing(true)}
                 >
-                  Add story
+                  {t.profile.addStory}
                 </Button>
                 <Button
                   variant="secondary"
                   icon={<Pencil className="size-4" aria-hidden />}
                   onClick={() => setEditOpen(true)}
                 >
-                  Edit profile
+                  {t.profile.edit}
                 </Button>
               </>
             ) : (
               <>
                 <Button icon={<HandCoins className="size-4" aria-hidden />} onClick={() => setTipOpen(true)}>
-                  Send a tip
+                  {t.profile.sendTip}
                 </Button>
                 <Button
                   variant={following ? "secondary" : "light"}
@@ -266,24 +266,24 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
                   aria-pressed={following}
                   onClick={() => void toggleFollow()}
                 >
-                  {following ? "Following" : "Follow"}
+                  {following ? t.profile.following : t.profile.follow}
                 </Button>
               </>
             )}
             <Button
               variant="secondary"
-              aria-label="Share this profile"
+              aria-label={t.profile.shareAria}
               icon={<Share2 className="size-4" aria-hidden />}
               onClick={() => setShareOpen(true)}
             >
-              Share
+              {t.common.share}
             </Button>
             {isOwn ? (
               // On wide screens Settings is in the left rail; phones reach it from here.
               <Button
                 variant="secondary"
                 className="lg:hidden"
-                aria-label="Settings"
+                aria-label={t.common.settings}
                 icon={<Settings className="size-4" aria-hidden />}
                 onClick={openSettings}
               />
@@ -296,47 +296,43 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
       <dl className="mt-8 grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
         <Figure
           value={formatUsd(profile.totalReceived, { compact: true })}
-          label="received on-chain"
+          label={t.profile.received}
           accent={storyCount === 0}
         />
         <Figure
           value={formatCount(profile.followers)}
-          label={profile.followers === 1 ? "follower" : "followers"}
+          label={t.profile.followers(profile.followers)}
         />
         <Figure
           value={judged === 0 ? "0" : `${profile.promisesKept}/${judged}`}
-          label={
-            profile.promisesBroken > 0
-              ? `promises kept, ${profile.promisesBroken} broken`
-              : "promises kept"
-          }
+          label={t.profile.promisesKept(profile.promisesBroken)}
         />
         <Figure
           value={formatCount(profile.asksFunded + profile.auctionsHeld)}
-          label={`asks funded and auctions held`}
+          label={t.profile.asksAndAuctions}
         />
       </dl>
 
       {!isOwn && supportTotal > 0n ? (
         <p className="mt-4 border-l-2 border-green pl-4 text-[14px] leading-relaxed text-muted">
-          You have supported {handleOf(profile)} with{" "}
-          <span className="nums font-semibold text-ink">{formatUsd(supportTotal)}</span> in total.
-          That opens their supporter-only stories up to that amount.
+          {t.profile.supported(
+            handleOf(profile),
+            <span className="nums font-semibold text-ink">{formatUsd(supportTotal)}</span>,
+          )}
         </p>
       ) : null}
 
       {isOwn && !profile.onChain ? (
         <section className="mt-8 border border-line bg-section p-5 sm:p-6">
-          <h2 className="display text-2xl">Claim your username</h2>
+          <h2 className="display text-2xl">{t.profile.claimTitle}</h2>
           <p className="mt-2 mb-5 max-w-lg text-[15px] leading-relaxed text-muted">
-            Posts, tips and supporter-only stories all hang off your on-chain profile. Pick a
-            name: it is reserved by the program, so nobody else can take it.
+            {t.profile.claimBody}
           </p>
           <ClaimUsername onDone={(name) => router.replace(`/u/${name}`)} />
         </section>
       ) : null}
 
-      <div className="mt-10 flex gap-6" role="tablist" aria-label="Profile sections">
+      <div className="mt-10 flex gap-6" role="tablist" aria-label={t.profile.sections}>
         {(isOwn ? (["posts", "backing"] as const) : (["posts"] as const)).map((value) => (
           <button
             key={value}
@@ -351,7 +347,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
                 : "border-transparent text-faint hover:text-muted focus-visible:text-ink",
             )}
           >
-            {value === "posts" ? "Posts" : "Backing"}
+            {value === "posts" ? t.profile.posts : t.profile.backing}
           </button>
         ))}
       </div>
@@ -366,18 +362,16 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
             </div>
           ) : (posts.data?.length ?? 0) === 0 ? (
             <EmptyState
-              title={isOwn ? "You have not posted yet." : "No posts yet."}
+              title={isOwn ? t.profile.ownEmptyTitle : t.profile.emptyTitle}
               action={
                 isOwn ? (
                   <Link href="/create">
-                    <Button>Create a post</Button>
+                    <Button>{t.common.createPost}</Button>
                   </Link>
                 ) : undefined
               }
             >
-              {isOwn
-                ? "Ask for help, put a bond behind a promise, or let people vote with a wheel."
-                : `${handleOf(profile)} has not asked for anything yet. You can still send a tip.`}
+              {isOwn ? t.profile.ownEmptyBody : t.profile.emptyBody(handleOf(profile))}
             </EmptyState>
           ) : (
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -402,10 +396,10 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
       <ShareSheet
         open={shareOpen}
         onOpenChange={setShareOpen}
-        title={`Share ${handleOf(profile)}`}
+        title={t.profile.shareTitle(handleOf(profile))}
         path={`/u/${profile.username ?? profile.wallet}`}
         action={profile.onChain ? `/api/actions/tip/${profile.username}` : undefined}
-        actionLabel="tip"
+        actionLabel={t.profile.blinkTip}
       />
       {isOwn ? (
         <>
@@ -431,6 +425,7 @@ function Figure({ value, label, accent = false }: { value: string; label: string
 function Backing({ wallet }: { wallet: string }) {
   const support = useSupport(wallet);
   const tx = useTx();
+  const t = useT();
   const [refunding, setRefunding] = useState<string | null>(null);
 
   if (support.isLoading) return <Skeleton className="h-40 w-full" />;
@@ -438,15 +433,14 @@ function Backing({ wallet }: { wallet: string }) {
   if (rows.length === 0) {
     return (
       <EmptyState
-        title="Nothing in escrow."
+        title={t.profile.nothingInEscrow}
         action={
           <Link href="/">
-            <Button variant="secondary">Browse the feed</Button>
+            <Button variant="secondary">{t.profile.browseFeed}</Button>
           </Link>
         }
       >
-        Posts you back show up here with what you put in. If one fails or is cancelled, this is
-        where you take your money back.
+        {t.profile.backingBody}
       </EmptyState>
     );
   }
@@ -461,8 +455,8 @@ function Backing({ wallet }: { wallet: string }) {
           toAddress(wallet),
         ),
       {
-        pending: `Refunding ${formatUsd(amount)}…`,
-        success: `${formatUsd(amount)} is back in your wallet`,
+        pending: t.profile.refundingAmount(formatUsd(amount)),
+        success: t.profile.refundedAmount(formatUsd(amount)),
         invalidate: [["support"], ["post", post.address], ["supporters", post.address], ["feed"]],
       },
     );
@@ -492,7 +486,7 @@ function Backing({ wallet }: { wallet: string }) {
               disabled={tx.pending && refunding !== post.address}
               onClick={() => void takeRefund(post, amount)}
             >
-              Take refund
+              {t.profile.takeRefund}
             </Button>
           ) : null}
         </li>

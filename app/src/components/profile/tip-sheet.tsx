@@ -7,8 +7,15 @@ import { useUi } from "@/app/providers";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Sheet } from "@/components/ui/sheet";
-import { formatUsd, handleOf, parseUsd, usdInputValue } from "@/lib/client/format";
+import {
+  cleanAmountInput,
+  formatUsd,
+  handleOf,
+  parseUsd,
+  usdInputValue,
+} from "@/lib/client/format";
 import { useBalances, useResetOnOpen, useTx, useWallet } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import type { AuthorDto } from "@/lib/shared/types";
 import { tip } from "@/lib/solana/actions";
 
@@ -45,6 +52,7 @@ export function TipSheet({
   const { openWallet } = useUi();
   const balances = useBalances(open ? address : undefined);
   const tx = useTx();
+  const t = useT();
   const [amountText, setAmountText] = useState("5");
 
   useResetOnOpen(open, () => {
@@ -56,16 +64,16 @@ export function TipSheet({
   const problem = useMemo((): string | null => {
     if (!creator) return null;
     if (!creatorOnChain) {
-      return `${handleOf(creator)} has not claimed a username yet, so tips can't be counted for them.`;
+      return t.tip.noProfile(handleOf(creator));
     }
-    if (address && address === creator.wallet) return "You can't tip yourself.";
-    if (amount === null || amount === 0n) return "Enter an amount.";
-    if (amount < MIN_AMOUNT) return `The minimum is ${formatUsd(MIN_AMOUNT)}.`;
+    if (address && address === creator.wallet) return t.tip.self;
+    if (amount === null || amount === 0n) return t.common.enterAmount;
+    if (amount < MIN_AMOUNT) return t.common.minimum(formatUsd(MIN_AMOUNT));
     if (balances.data && amount > balances.data.usdc) {
-      return `You have ${formatUsd(balances.data.usdc)}. Get more test USDC on the Faucet page.`;
+      return t.common.lowBalance(formatUsd(balances.data.usdc));
     }
     return null;
-  }, [creator, creatorOnChain, address, amount, balances.data]);
+  }, [creator, creatorOnChain, address, amount, balances.data, t]);
 
   if (!creator) return null;
 
@@ -73,9 +81,9 @@ export function TipSheet({
     if (!address) return openWallet();
     if (problem || amount === null) return;
     const signature = await tx.send((signer) => tip(signer, toAddress(creator.wallet), amount), {
-      pending: `Sending ${formatUsd(amount)}…`,
-      success: `${formatUsd(amount)} sent to ${handleOf(creator)}`,
-      successDescription: "Paid straight to their wallet on Solana devnet",
+      pending: t.contribute.sending(formatUsd(amount)),
+      success: t.contribute.sent(formatUsd(amount), handleOf(creator)),
+      successDescription: t.tip.paidStraight,
       invalidate: [["profile"], ["support"], ["stories"], ["story-tray"]],
     });
     if (signature) {
@@ -88,7 +96,7 @@ export function TipSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={`Tip ${handleOf(creator)}`}
+      title={t.tip.title(handleOf(creator))}
       description={reason}
       footer={
         <div>
@@ -104,17 +112,14 @@ export function TipSheet({
             disabled={(Boolean(address) && Boolean(problem)) || !creatorOnChain}
             onClick={submit}
           >
-            {address ? `Send ${amount ? formatUsd(amount) : ""}`.trim() : "Connect wallet"}
+            {address ? t.common.send(amount ? formatUsd(amount) : null) : t.common.connectWallet}
           </Button>
-          <p className="mt-3 text-[12px] leading-snug text-faint">
-            Network fee under $0.01, paid in SOL. Your first tip to a creator also sets aside about
-            0.0012 SOL for the on-chain record of your support.
-          </p>
+          <p className="mt-3 text-[12px] leading-snug text-faint">{t.tip.feeNote}</p>
         </div>
       }
     >
       <label htmlFor="tip-amount" className="mb-2 block text-[13px] font-semibold">
-        Amount
+        {t.common.amount}
       </label>
       <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
         <span className="stat pl-4 text-4xl text-muted" aria-hidden>
@@ -123,7 +128,7 @@ export function TipSheet({
         <input
           id="tip-amount"
           value={amountText}
-          onChange={(event) => setAmountText(event.target.value.replace(/[^\d.]/g, ""))}
+          onChange={(event) => setAmountText(cleanAmountInput(event.target.value))}
           inputMode="decimal"
           autoComplete="off"
           enterKeyHint="done"
@@ -140,18 +145,14 @@ export function TipSheet({
         ))}
         {balances.data ? (
           <span className="ml-auto shrink-0 self-center text-[13px] text-muted">
-            Balance <span className="nums text-ink">{formatUsd(balances.data.usdc)}</span>
+            {t.common.balance} <span className="nums text-ink">{formatUsd(balances.data.usdc)}</span>
           </span>
         ) : null}
       </div>
 
       <div className="mt-6 border-l-2 border-green pl-4">
-        <p className="text-[13px] font-semibold">What happens to your money</p>
-        <p className="mt-1 text-[14px] leading-relaxed text-muted">
-          A tip is not held in escrow: it lands in {handleOf(creator)}&apos;s wallet in the same
-          transaction and can&apos;t be taken back. The program adds it to your lifetime support
-          of this creator, which is the number their supporter-only stories check.
-        </p>
+        <p className="text-[13px] font-semibold">{t.common.yourMoney}</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-muted">{t.tip.rule(handleOf(creator))}</p>
       </div>
     </Sheet>
   );

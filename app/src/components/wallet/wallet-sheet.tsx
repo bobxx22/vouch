@@ -12,12 +12,14 @@ import { toast } from "sonner";
 
 import { useUi } from "@/app/providers";
 import { Button } from "@/components/ui/button";
+import { figureSize } from "@/components/ui/figure";
 import { AddressPill } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
 import { DEMO_WALLET_NAME } from "@/lib/client/demo-wallet";
 import { describeError } from "@/lib/client/errors";
 import { formatSol, formatUsd, shortAddress } from "@/lib/client/format";
 import { useBalances, useDisconnectWallet, useMyProfile, useWallet } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 
 const INSTALL_LINKS = [
   { name: "Phantom", href: "https://phantom.com/download" },
@@ -40,6 +42,7 @@ export function WalletSheet({
   const selectAccount = useSelectAccount(client);
   const balances = useBalances(open ? address : undefined);
   const profile = useMyProfile();
+  const t = useT();
 
   const onConnect = async (wallet: (typeof wallets)[number]) => {
     try {
@@ -47,7 +50,7 @@ export function WalletSheet({
       onOpenChange(false);
     } catch (error) {
       if ((error as Error).name === "AbortError") return;
-      toast.error(`Could not connect ${wallet.name}`, { description: describeError(error) });
+      toast.error(t.wallet.couldNotConnect(wallet.name), { description: describeError(error) });
     }
   };
 
@@ -67,13 +70,18 @@ export function WalletSheet({
   if (address) {
     const username = profile.data?.username;
     return (
-      <Sheet open={open} onOpenChange={onOpenChange} title="Your wallet" description={`Connected with ${walletName} on devnet.`}>
+      <Sheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title={t.wallet.title}
+        description={t.wallet.connectedWith(walletName ?? "")}
+      >
         <AddressPill value={address} className="text-[15px]" />
 
         {connected && connected.wallet.accounts.length > 1 ? (
           <div className="mt-4">
-            <p className="mb-2 text-[13px] font-semibold">Account</p>
-            <div className="flex gap-2" role="radiogroup" aria-label="Account">
+            <p className="mb-2 text-[13px] font-semibold">{t.wallet.account}</p>
+            <div className="flex gap-2" role="radiogroup" aria-label={t.wallet.account}>
               {connected.wallet.accounts.map((account, index) => {
                 const selected = account.address === address;
                 return (
@@ -89,7 +97,7 @@ export function WalletSheet({
                         : "pressable flex-1 border border-line-strong px-3 py-2 text-left outline-none hover:border-white/60 focus-visible:border-white"
                     }
                   >
-                    <span className="block text-[13px] font-bold">{account.label ?? `Account ${index + 1}`}</span>
+                    <span className="block text-[13px] font-bold">{account.label ?? t.wallet.accountNumber(index + 1)}</span>
                     <span className="block font-mono text-[12px] opacity-70">
                       {shortAddress(account.address, 3)}
                     </span>
@@ -98,39 +106,41 @@ export function WalletSheet({
               })}
             </div>
             <p className="mt-2 text-[12px] leading-snug text-faint">
-              Switch accounts to play both sides: publish with one, support with another.
+              {t.wallet.switchHint}
             </p>
           </div>
         ) : null}
 
         <dl className="mt-5 grid grid-cols-2 gap-px bg-line">
-          <div className="bg-elev py-4 pr-4">
-            <dt className="text-[12px] text-muted">USDC (devnet)</dt>
-            <dd className="stat mt-1 text-3xl">
-              {balances.data ? formatUsd(balances.data.usdc) : "—"}
-            </dd>
-          </div>
-          <div className="bg-elev py-4 pl-4">
-            <dt className="text-[12px] text-muted">SOL for fees</dt>
-            <dd className="stat mt-1 text-3xl">
-              {balances.data ? formatSol(balances.data.sol) : "—"}
-            </dd>
-          </div>
+          {[
+            { label: t.common.usdcDevnet, value: balances.data ? formatUsd(balances.data.usdc) : "—" },
+            { label: t.common.solForFees, value: balances.data ? formatSol(balances.data.sol) : "—" },
+          ].map((balance, index) => (
+            <div key={balance.label} className={index === 0 ? "bg-elev py-4 pr-4" : "bg-elev py-4 pl-4"}>
+              {/* A size container: a long balance gets smaller instead of leaving its cell. */}
+              <div className="[container-type:inline-size]">
+                <dt className="text-[12px] text-muted">{balance.label}</dt>
+                <dd className="stat mt-1 text-3xl" style={figureSize(balance.value, 30, 96, 18)}>
+                  {balance.value}
+                </dd>
+              </div>
+            </div>
+          ))}
         </dl>
 
         <nav className="mt-4 flex flex-col">
           <SheetLink
             href={username ? `/u/${username}` : `/u/${address}`}
             icon={<UserRound className="size-5" aria-hidden />}
-            label="Your profile"
-            hint={username ? `@${username}` : "Claim a username to start posting"}
+            label={t.wallet.yourProfile}
+            hint={username ? `@${username}` : t.wallet.claimHint}
             onNavigate={() => onOpenChange(false)}
           />
           <SheetLink
             href="/faucet"
             icon={<Droplets className="size-5" aria-hidden />}
-            label="Get test funds"
-            hint="Free devnet USDC and SOL"
+            label={t.wallet.getTestFunds}
+            hint={t.wallet.faucetHint}
             onNavigate={() => onOpenChange(false)}
           />
           <button type="button" onClick={onSettings} className={SHEET_ROW}>
@@ -138,10 +148,8 @@ export function WalletSheet({
               <Settings className="size-5" aria-hidden />
             </span>
             <span className="flex-1">
-              <span className="block font-semibold">Settings</span>
-              <span className="block text-[13px] text-muted">
-                Appearance, sound, session and your data
-              </span>
+              <span className="block font-semibold">{t.common.settings}</span>
+              <span className="block text-[13px] text-muted">{t.wallet.settingsHint}</span>
             </span>
             <ChevronRight className="size-5 text-muted" aria-hidden />
           </button>
@@ -154,7 +162,7 @@ export function WalletSheet({
           icon={<LogOut className="size-4" aria-hidden />}
           onClick={onDisconnect}
         >
-          Disconnect
+          {t.wallet.disconnect}
         </Button>
       </Sheet>
     );
@@ -164,15 +172,15 @@ export function WalletSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Connect a wallet"
-      description="Your wallet signs every payment. Vouch never holds your keys, and everything here runs on Solana devnet with test money."
+      title={t.wallet.connectTitle}
+      description={t.wallet.connectDescription}
     >
       {status === "pending" || status === "reconnecting" ? (
-        <p className="py-6 text-muted">Looking for wallets…</p>
+        <p className="py-6 text-muted">{t.wallet.looking}</p>
       ) : wallets.length === 0 ? (
         <div>
           <p className="text-[15px] leading-relaxed text-muted">
-            No Solana wallet found in this browser. Install one, then reload this page.
+            {t.wallet.noneFound}
           </p>
           <ul className="mt-4 flex flex-col">
             {INSTALL_LINKS.map((link) => (
@@ -183,7 +191,7 @@ export function WalletSheet({
                   rel="noopener noreferrer"
                   className="pressable flex items-center justify-between border-b border-line py-4 font-semibold"
                 >
-                  Get {link.name}
+                  {t.wallet.get(link.name)}
                   <ChevronRight className="size-5 text-muted" aria-hidden />
                 </a>
               </li>
@@ -205,7 +213,7 @@ export function WalletSheet({
                   <span className="block text-[17px] font-semibold">{wallet.name}</span>
                   {wallet.name === DEMO_WALLET_NAME ? (
                     <span className="block text-[13px] text-muted">
-                      No install needed. Three throw-away devnet accounts in this browser.
+                      {t.wallet.demoHint}
                     </span>
                   ) : null}
                 </span>

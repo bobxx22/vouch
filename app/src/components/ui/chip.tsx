@@ -26,22 +26,30 @@ export function Chip({ selected = false, icon, className, children, ...rest }: C
   );
 }
 
-/** Static label with the same shape, for kinds and statuses. */
+/**
+ * Static label with the same shape, for kinds and statuses. It keeps its natural width next
+ * to other things, but never grows past its container: a label that is too long for a narrow
+ * tile (a status in a longer language) is cut with an ellipsis instead of sticking out.
+ */
 export function Tag({
   tone = "neutral",
   icon,
   children,
+  yields = false,
   className,
 }: {
   tone?: "neutral" | "green" | "purple" | "magenta" | "danger" | "warn" | "light";
   icon?: ReactNode;
   children: ReactNode;
+  /** In a crowded row, let this tag be the part that shrinks (its text ends in an ellipsis). */
+  yields?: boolean;
   className?: string;
 }) {
   return (
     <span
       className={clsx(
-        "slant inline-flex h-6 shrink-0 items-center gap-1 px-2.5 text-[11px] leading-none font-bold whitespace-nowrap [--slant-h:1.5rem]",
+        "slant inline-flex h-6 max-w-full min-w-0 items-center gap-1 px-2.5 text-[11px] leading-none font-bold whitespace-nowrap [--slant-h:1.5rem]",
+        yields ? "shrink" : "shrink-0",
         tone === "neutral" && "bg-white/14 text-ink",
         tone === "light" && "bg-white text-black",
         tone === "green" && "bg-green text-black",
@@ -53,7 +61,8 @@ export function Tag({
       )}
     >
       {icon}
-      {children}
+      {/* The line box is taller than the tag, so letters with tails are not clipped. */}
+      <span className="min-w-0 truncate leading-normal">{children}</span>
     </span>
   );
 }

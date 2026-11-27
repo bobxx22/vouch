@@ -18,6 +18,8 @@ export const PREF_CHOICES = {
   feed: ["swipe", "grid"],
   /** Ticks and the landing sound of the auction wheel. */
   sound: ["on", "off"],
+  /** Language of the interface. Dictionaries live in `lib/i18n`. */
+  locale: ["en", "ru"],
 } as const;
 
 export type Prefs = {
@@ -63,12 +65,22 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
  * applied in the browser. Doing it here, ahead of the first frame, means a collapsed rail
  * is collapsed from the start instead of snapping shut after the app has loaded.
  * A stored value is only ever copied into an attribute when it is on the allow-list.
+ *
+ * The language is special: its text is rendered by React, in English on the server. For a
+ * visitor who chose another language the script marks the page as pending, which CSS turns
+ * into "not visible yet", and the app lifts the mark once the dictionary is in place. The
+ * timer is the safety net: whatever happens to the app's scripts, the page shows up.
  */
+export const LOCALE_REVEAL_TIMEOUT_MS = 4000;
+
 export function prefsBootScript(): string {
   const mirrored = Object.fromEntries(MIRRORED_PREFS.map((key) => [key, PREF_CHOICES[key]]));
   return (
     `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(PREFS_KEY)})||"{}"),` +
-    `m=${JSON.stringify(mirrored)},d=document.documentElement;` +
-    `for(var k in m)if(m[k].indexOf(p[k])>0)d.setAttribute("data-"+k,p[k])}catch(e){}})()`
+    `m=${JSON.stringify(mirrored)},l=${JSON.stringify(PREF_CHOICES.locale)},d=document.documentElement;` +
+    `for(var k in m)if(m[k].indexOf(p[k])>0)d.setAttribute("data-"+k,p[k]);` +
+    `if(l.indexOf(p.locale)>0){d.lang=p.locale;d.setAttribute("data-i18n","pending");` +
+    `setTimeout(function(){d.removeAttribute("data-i18n")},${LOCALE_REVEAL_TIMEOUT_MS})}` +
+    `}catch(e){}})()`
   );
 }

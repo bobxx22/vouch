@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api, ApiClientError } from "@/lib/client/api";
 import { useEnsureSession, useTx } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import { createProfile } from "@/lib/solana/actions";
 
 const PATTERN = /^[a-z0-9_]{3,20}$/;
@@ -21,6 +22,7 @@ export function ClaimUsername({ onDone }: { onDone?: (username: string) => void 
   // Result of the latest lookup, remembered together with the name it was for.
   const [checked, setChecked] = useState<{ name: string; result: Availability } | null>(null);
   const tx = useTx();
+  const t = useT();
   const ensureSession = useEnsureSession();
   const queryClient = useQueryClient();
 
@@ -50,8 +52,8 @@ export function ClaimUsername({ onDone }: { onDone?: (username: string) => void 
   const submit = async () => {
     if (!valid || availability === "taken") return;
     const signature = await tx.send((signer) => createProfile(signer, username), {
-      pending: `Claiming @${username}…`,
-      success: `@${username} is yours`,
+      pending: t.claim.claiming(username),
+      success: t.claim.claimed(username),
       invalidate: [["me"], ["profile"]],
     });
     if (!signature) return;
@@ -65,14 +67,14 @@ export function ClaimUsername({ onDone }: { onDone?: (username: string) => void 
 
   const hint =
     username.length === 0
-      ? "3 to 20 characters: a-z, 0-9 and underscore."
+      ? t.claim.rules
       : !valid
-        ? "Use 3 to 20 characters: a-z, 0-9 and underscore."
+        ? t.claim.rulesError
         : availability === "taken"
-          ? "That name is taken. Try another one."
+          ? t.claim.taken
           : availability === "free"
-            ? "Available."
-            : "Checking…";
+            ? t.claim.available
+            : t.claim.checking;
 
   return (
     <form
@@ -83,7 +85,7 @@ export function ClaimUsername({ onDone }: { onDone?: (username: string) => void 
       }}
     >
       <label htmlFor="username" className="mb-2 block text-[13px] font-semibold">
-        Username
+        {t.claim.label}
       </label>
       <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
         <span className="pl-4 text-xl text-muted" aria-hidden>
@@ -99,7 +101,7 @@ export function ClaimUsername({ onDone }: { onDone?: (username: string) => void 
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="done"
-          placeholder="yourname"
+          placeholder={t.claim.placeholder}
           className="w-full min-w-0 bg-transparent px-1.5 py-3 text-xl outline-none placeholder:text-faint"
           aria-describedby="username-hint"
         />
@@ -123,11 +125,9 @@ export function ClaimUsername({ onDone }: { onDone?: (username: string) => void 
         loading={tx.pending}
         disabled={!valid || availability === "taken" || availability === "checking"}
       >
-        Claim username
+        {t.claim.submit}
       </Button>
-      <p className="mt-3 text-[12px] leading-snug text-faint">
-        One transaction. It creates your on-chain profile and locks about 0.0023 SOL of rent for it.
-      </p>
+      <p className="mt-3 text-[12px] leading-snug text-faint">{t.claim.note}</p>
     </form>
   );
 }

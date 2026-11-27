@@ -21,25 +21,14 @@ import {
   useSignOut,
   useWallet,
 } from "@/lib/client/hooks";
+import { setLocale, useT } from "@/lib/client/i18n";
 import { setPref, usePrefs } from "@/lib/client/prefs";
 import { wheelSound } from "@/lib/client/sound";
-import { confirmsDeletion, type DeletionSummary, deletionPhrase } from "@/lib/shared/user-data";
+import { type Locale, LOCALE_NAMES, LOCALES } from "@/lib/i18n";
+import { confirmsDeletion, deletionPhrase } from "@/lib/shared/user-data";
 
-const MOTION_OPTIONS = [
-  { value: "system", label: "System" },
-  { value: "reduce", label: "On" },
-  { value: "full", label: "Off" },
-] as const;
-
-const FEED_OPTIONS = [
-  { value: "swipe", label: "Swipe" },
-  { value: "grid", label: "Grid" },
-] as const;
-
-const SOUND_OPTIONS = [
-  { value: "on", label: "On" },
-  { value: "off", label: "Off" },
-] as const;
+/** Languages are listed under their own names, whatever language is on screen. */
+const LANGUAGE_OPTIONS = LOCALES.map((value) => ({ value, label: LOCALE_NAMES[value] }));
 
 /**
  * Settings: how the app looks and sounds in this browser, the wallet and its session, and
@@ -53,41 +42,60 @@ export function SettingsSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const prefs = usePrefs();
+  const t = useT();
+  const s = t.settings;
+
+  const changeLanguage = (locale: Locale) => {
+    setLocale(locale).catch((error: unknown) => {
+      toast.error(s.languageFailed, { description: describeError(error) });
+    });
+  };
+
   return (
-    <Sheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Settings"
-      description="Appearance and sound are saved in this browser. Your wallet and your data are below."
-    >
-      <Section title="Appearance">
-        <Row
-          label="Reduce motion"
-          hint="Cards, sheets and the wheel change state at once instead of moving. System follows your device."
-        >
+    <Sheet open={open} onOpenChange={onOpenChange} title={s.title} description={s.description}>
+      <Section title={s.appearance}>
+        <Row label={s.language} hint={s.languageHint}>
           <Segmented
-            label="Reduce motion"
+            label={s.language}
+            value={prefs.locale}
+            options={LANGUAGE_OPTIONS}
+            onChange={changeLanguage}
+          />
+        </Row>
+        <Row label={s.motion} hint={s.motionHint}>
+          <Segmented
+            label={s.motion}
             value={prefs.motion}
-            options={MOTION_OPTIONS}
+            options={[
+              { value: "system", label: s.system },
+              { value: "reduce", label: s.on },
+              { value: "full", label: s.off },
+            ]}
             onChange={(value) => setPref("motion", value)}
           />
         </Row>
-        <Row label="Feed layout" hint="Swipe shows one post at a time. Grid shows many at a glance.">
+        <Row label={s.feed} hint={s.feedHint}>
           <Segmented
-            label="Feed layout"
+            label={s.feed}
             value={prefs.feed}
-            options={FEED_OPTIONS}
+            options={[
+              { value: "swipe", label: s.swipe },
+              { value: "grid", label: s.grid },
+            ]}
             onChange={(value) => setPref("feed", value)}
           />
         </Row>
       </Section>
 
-      <Section title="Sound">
-        <Row label="Wheel sound" hint="Ticks while the auction wheel spins, and a chord for the winner.">
+      <Section title={s.sound}>
+        <Row label={s.wheelSound} hint={s.wheelSoundHint}>
           <Segmented
-            label="Wheel sound"
+            label={s.wheelSound}
             value={prefs.sound}
-            options={SOUND_OPTIONS}
+            options={[
+              { value: "on", label: s.on },
+              { value: "off", label: s.off },
+            ]}
             onChange={(value) => {
               setPref("sound", value);
               // Switching it on is a click, which is what lets the browser start audio.
@@ -97,11 +105,11 @@ export function SettingsSheet({
         </Row>
       </Section>
 
-      <Section title="Wallet and session">
+      <Section title={s.wallet}>
         <WalletSettings onClose={() => onOpenChange(false)} />
       </Section>
 
-      <Section title="Privacy and data">
+      <Section title={s.data}>
         <DataSettings open={open} onClose={() => onOpenChange(false)} />
       </Section>
     </Sheet>
@@ -111,7 +119,7 @@ export function SettingsSheet({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-8 first:mt-0">
-      <h3 className="display text-xl">{title}</h3>
+      <h3 className="display text-xl wrap-anywhere">{title}</h3>
       <div className="mt-1">{children}</div>
     </section>
   );
@@ -141,15 +149,14 @@ function WalletSettings({ onClose }: { onClose: () => void }) {
   const ensureSession = useEnsureSession();
   const signOut = useSignOut();
   const disconnect = useDisconnectWallet();
+  const t = useT();
+  const s = t.settings;
   const [busy, setBusy] = useState<"session" | "wallet" | null>(null);
 
   if (!address) {
     return (
       <div className="border-b border-line py-4">
-        <p className="text-[15px] leading-relaxed text-muted">
-          No wallet is connected. Browsing works without one; paying, posting and signing in
-          need a wallet.
-        </p>
+        <p className="text-[15px] leading-relaxed text-muted">{s.noWallet}</p>
         <Button
           className="mt-3"
           size="sm"
@@ -159,7 +166,7 @@ function WalletSettings({ onClose }: { onClose: () => void }) {
             openWallet();
           }}
         >
-          Connect wallet
+          {t.common.connectWallet}
         </Button>
       </div>
     );
@@ -179,22 +186,13 @@ function WalletSettings({ onClose }: { onClose: () => void }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line py-4">
         <div className="min-w-0">
-          <p className="text-[13px] text-muted">
-            Connected with {walletName ?? "a wallet"} on devnet
-          </p>
+          <p className="text-[13px] text-muted">{s.connectedWith(walletName)}</p>
           <AddressPill value={address} className="text-[15px] text-ink" />
         </div>
-        <ExplorerLink value={address}>View on Solana Explorer</ExplorerLink>
+        <ExplorerLink value={address}>{s.viewOnExplorer}</ExplorerLink>
       </div>
 
-      <Row
-        label="Session"
-        hint={
-          signedIn
-            ? "Signed in on this device. The session ends by itself after 7 days, or now if you sign out. Your wallet stays connected."
-            : "Not signed in. Signing in is free and sends no transaction; it lets you comment, follow and open stories."
-        }
-      >
+      <Row label={s.session} hint={signedIn ? s.signedIn : s.signedOut}>
         {signedIn ? (
           <Button
             variant="secondary"
@@ -204,7 +202,7 @@ function WalletSettings({ onClose }: { onClose: () => void }) {
             icon={<LogOut className="size-4" aria-hidden />}
             onClick={() => void run("session", signOut)}
           >
-            Sign out
+            {s.signOut}
           </Button>
         ) : (
           <Button
@@ -214,12 +212,12 @@ function WalletSettings({ onClose }: { onClose: () => void }) {
             loading={busy === "session"}
             onClick={() => void run("session", ensureSession)}
           >
-            Sign in
+            {t.common.signIn}
           </Button>
         )}
       </Row>
 
-      <Row label="Wallet" hint="Disconnecting also ends the session. Nothing on-chain changes.">
+      <Row label={s.walletRow} hint={s.walletHint}>
         <Button
           variant="secondary"
           size="sm"
@@ -228,7 +226,7 @@ function WalletSettings({ onClose }: { onClose: () => void }) {
           icon={<Unplug className="size-4" aria-hidden />}
           onClick={() => void run("wallet", disconnect)}
         >
-          Disconnect
+          {t.wallet.disconnect}
         </Button>
       </Row>
     </>
@@ -239,22 +237,6 @@ function WalletSettings({ onClose }: { onClose: () => void }) {
 // Privacy and data
 // ---------------------------------------------------------------------------
 
-/** "profile details, 3 comments, 1 like" from the counts the server returned. */
-function summarize(deleted: DeletionSummary): string {
-  const plural = (count: number, one: string, many: string) =>
-    count === 0 ? null : `${count} ${count === 1 ? one : many}`;
-  const parts = [
-    deleted.profile ? "profile details" : null,
-    plural(deleted.comments, "comment", "comments"),
-    plural(deleted.likes, "like", "likes"),
-    plural(deleted.following, "follow", "follows"),
-    plural(deleted.stories, "story", "stories"),
-    plural(deleted.storyViews, "story view", "story views"),
-    plural(deleted.files, "file", "files"),
-  ].filter((part): part is string => part !== null);
-  return parts.length > 0 ? `Removed: ${parts.join(", ")}.` : "There was nothing stored to remove.";
-}
-
 function DataSettings({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { address } = useWallet();
   const { openWallet } = useUi();
@@ -262,6 +244,8 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
   const ensureSession = useEnsureSession();
   const queryClient = useQueryClient();
   const inputId = useId();
+  const t = useT();
+  const s = t.settings;
 
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
@@ -281,11 +265,9 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
     try {
       if (!(await ensureSession())) return;
       await downloadMyData();
-      toast.success("Your data file is downloading", {
-        description: "It is a JSON file. Links to private files inside it expire after an hour.",
-      });
+      toast.success(s.downloading, { description: s.downloadingBody });
     } catch (error) {
-      toast.error("The data file was not prepared", { description: describeError(error) });
+      toast.error(s.downloadFailed, { description: describeError(error) });
     } finally {
       setBusy(null);
     }
@@ -300,9 +282,9 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
       setTyped("");
       // Every list on screen may have shown something that no longer exists.
       await queryClient.invalidateQueries();
-      toast.success("Your off-chain data is deleted", { description: summarize(deleted) });
+      toast.success(s.deleted, { description: s.removed(deleted) });
     } catch (error) {
-      toast.error("Nothing was deleted", { description: describeError(error) });
+      toast.error(s.deleteFailed, { description: describeError(error) });
     } finally {
       setBusy(null);
     }
@@ -310,31 +292,22 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
 
   return (
     <div className="py-4">
-      <p className="text-[15px] leading-relaxed text-muted">Vouch holds two kinds of data about you.</p>
+      <p className="text-[15px] leading-relaxed text-muted">{s.dataIntro}</p>
 
       <dl className="mt-4 grid gap-px bg-line sm:grid-cols-2">
         <div className="bg-elev py-3 sm:pr-4">
-          <dt className="text-[15px] font-semibold">On-chain: permanent</dt>
-          <dd className="mt-1 text-[13px] leading-relaxed text-muted">
-            Your username, posts, contributions, tips and reputation are Solana accounts.
-            Nobody can edit or delete them, including us. Escrow and reputation only work
-            because that history cannot be rewritten.
-          </dd>
+          <dt className="text-[15px] font-semibold">{s.onChainTitle}</dt>
+          <dd className="mt-1 text-[13px] leading-relaxed text-muted">{s.onChainBody}</dd>
         </div>
         <div className="bg-elev py-3 sm:pl-4">
-          <dt className="text-[15px] font-semibold">Off-chain: yours to take or delete</dt>
-          <dd className="mt-1 text-[13px] leading-relaxed text-muted">
-            Display name, bio, avatar and links, comments, likes, who you follow, stories with
-            their media, and which stories you watched.
-          </dd>
+          <dt className="text-[15px] font-semibold">{s.offChainTitle}</dt>
+          <dd className="mt-1 text-[13px] leading-relaxed text-muted">{s.offChainBody}</dd>
         </div>
       </dl>
 
       {!address ? (
         <div className="mt-4">
-          <p className="text-[13px] leading-relaxed text-muted">
-            Connect the wallet whose data you want to download or delete.
-          </p>
+          <p className="text-[13px] leading-relaxed text-muted">{s.connectForData}</p>
           <Button
             className="mt-3"
             size="sm"
@@ -344,7 +317,7 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
               openWallet();
             }}
           >
-            Connect wallet
+            {t.common.connectWallet}
           </Button>
         </div>
       ) : (
@@ -358,7 +331,7 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
               icon={<Download className="size-4" aria-hidden />}
               onClick={() => void download()}
             >
-              Download my data
+              {s.download}
             </Button>
             {confirming ? null : (
               <Button
@@ -368,14 +341,11 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
                 icon={<Trash2 className="size-4" aria-hidden />}
                 onClick={() => setConfirming(true)}
               >
-                Delete my data
+                {s.delete}
               </Button>
             )}
           </div>
-          <p className="mt-2 text-[13px] leading-snug text-muted">
-            The download is one JSON file with every row stored under your wallet. Both actions
-            ask your wallet for a free signature if you are not signed in.
-          </p>
+          <p className="mt-2 text-[13px] leading-snug text-muted">{s.dataNote}</p>
 
           {confirming ? (
             <form
@@ -385,20 +355,15 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
                 if (phraseKnown && confirmsDeletion(typed, username) && busy === null) void remove();
               }}
             >
-              <h4 className="text-[15px] font-semibold">Delete your off-chain data?</h4>
+              <h4 className="text-[15px] font-semibold">{s.confirmTitle}</h4>
               <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                <span className="font-semibold text-ink">Deleted for good:</span> your display
-                name, bio, avatar and links, your comments and likes, the list of people you
-                follow, your stories with their media, and your story views.
+                <span className="font-semibold text-ink">{s.deletedForGood}</span> {s.deletedList}
               </p>
               <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                <span className="font-semibold text-ink">Stays:</span> everything on-chain. The
-                descriptions and pictures of your posts, your proofs and your dispute notes
-                stay too: each is the readable half of a hash you put on-chain, and other
-                people&apos;s money may depend on it. The faucet keeps its log of grants.
+                <span className="font-semibold text-ink">{s.stays}</span> {s.staysList}
               </p>
               <label htmlFor={inputId} className="mt-4 mb-2 block text-[13px] font-semibold">
-                Type <span className="font-mono">{phrase}</span> to confirm
+                {s.typeToConfirm(<span className="font-mono">{phrase}</span>)}
               </label>
               <input
                 id={inputId}
@@ -421,7 +386,7 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
                   disabled={!phraseKnown || !confirmsDeletion(typed, username) || busy !== null}
                   icon={<Trash2 className="size-4" aria-hidden />}
                 >
-                  Delete for good
+                  {s.deleteForGood}
                 </Button>
                 <Button
                   variant="ghost"
@@ -432,7 +397,7 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
                     setTyped("");
                   }}
                 >
-                  Cancel
+                  {t.common.cancel}
                 </Button>
               </div>
             </form>

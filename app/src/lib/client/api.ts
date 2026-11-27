@@ -9,6 +9,7 @@ import type {
 import type { DeletionSummary } from "@/lib/shared/user-data";
 
 import type { FixtureMode } from "./fixtures";
+import { getT } from "./i18n";
 
 /**
  * Typed wrappers around the app's own API routes.
@@ -74,8 +75,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     data = undefined;
   }
   if (!response.ok) {
-    const message =
-      (data as { error?: string } | undefined)?.error ?? "The server did not answer. Try again.";
+    const message = (data as { error?: string } | undefined)?.error ?? getT().errors.noAnswer;
     throw new ApiClientError(response.status, message);
   }
   return data as T;
@@ -224,7 +224,7 @@ export const api = {
 export async function downloadMyData(): Promise<void> {
   const response = await fetch("/api/me/data", { credentials: "same-origin" });
   if (!response.ok) {
-    let message = "The server did not answer. Try again.";
+    let message = getT().errors.noAnswer;
     try {
       message = ((await response.json()) as { error?: string }).error ?? message;
     } catch {
@@ -261,6 +261,6 @@ export async function uploadFile(
     headers: target.upload.headers,
     body: file,
   });
-  if (!response.ok) throw new ApiClientError(response.status, "The upload failed. Try again.");
+  if (!response.ok) throw new ApiClientError(response.status, getT().errors.uploadFailed);
   return { key: target.key, url: target.url };
 }

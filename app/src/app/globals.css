@@ -26,13 +26,38 @@
   --color-danger: #ff5c7a;
   --color-warn: #ffc24b;
 
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  /*
+   * Archivo for Latin; its stand-in while it loads (below); then the family that supplies
+   * the letters Archivo lacks, Cyrillic above all. Browsers pick a family per character, so
+   * each font is only downloaded by pages that show its script.
+   */
+  --font-sans:
+    var(--font-archivo), "Archivo Latin Fallback", var(--font-cyrillic), ui-sans-serif, system-ui,
+    sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
 
   --ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
   --breakpoint-xs: 380px;
+}
+
+/*
+ * What shows for a moment while Archivo loads: the system's Arial, resized to Archivo's
+ * metrics so the text does not jump when the real font arrives. It is limited to the Latin
+ * ranges on purpose. Without the limit it would also claim Cyrillic, and Russian text would
+ * be set in Arial instead of reaching the Cyrillic family further down the list.
+ */
+@font-face {
+  font-family: "Archivo Latin Fallback";
+  src: local("Arial");
+  ascent-override: 88.96%;
+  descent-override: 21.28%;
+  line-gap-override: 0%;
+  size-adjust: 98.7%;
+  unicode-range:
+    U+0000-024F, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+1E00-1EFF,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
@@ -57,6 +82,16 @@ html[data-sidebar="collapsed"] {
 }
 
 @custom-variant rail-collapsed (html[data-sidebar="collapsed"] &);
+
+/*
+ * The page is prerendered in English. For someone who chose another language the same script
+ * marks it as pending, and it stays out of sight for the moment it takes the app to put the
+ * right words in, instead of showing English and then swapping it. The script lifts the mark
+ * by itself after a few seconds if the app never does.
+ */
+html[data-i18n="pending"] body {
+  visibility: hidden;
+}
 
 /*
  * Reduced motion follows the system setting unless the person chose a side in Settings:

@@ -10,9 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { inputClass } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
-import { formatUsd, handleOf, parseUsd, usdInputValue } from "@/lib/client/format";
+import {
+  cleanAmountInput,
+  formatUsd,
+  handleOf,
+  parseUsd,
+  usdInputValue,
+} from "@/lib/client/format";
 import { useBalances, useResetOnOpen, useTx, useWallet } from "@/lib/client/hooks";
-import { acceptsMoney, escrowRule } from "@/lib/client/posts";
+import { useT } from "@/lib/client/i18n";
+import { acceptsMoney, moneyRule } from "@/lib/client/posts";
 import type { PostDto } from "@/lib/shared/types";
 import { contribute } from "@/lib/solana/actions";
 
@@ -28,12 +35,6 @@ type Props = {
   onDone?: (signature: string) => void;
 };
 
-const TITLES: Record<PostDto["kind"], string> = {
-  ask: "Back this ask",
-  promise: "Fund this promise",
-  auction: "Back an option",
-};
-
 /**
  * The one place where money goes into a post. Shows what will happen to the funds in plain
  * words before the wallet prompt, and never changes the name of the action along the way.
@@ -43,6 +44,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
   const { openWallet } = useUi();
   const balances = useBalances(open ? address : undefined);
   const tx = useTx();
+  const t = useT();
 
   const [amountText, setAmountText] = useState("5");
   const [option, setOption] = useState<number | null>(null);
@@ -68,34 +70,34 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
 
   const problem = useMemo((): string | null => {
     if (!post) return null;
-    if (!acceptsMoney(post)) return "This post is no longer open for contributions.";
-    if (address && address === post.creator) return "You can't back your own post.";
-    if (amount === null || amount === 0n) return "Enter an amount.";
+    if (!acceptsMoney(post)) return t.contribute.closed;
+    if (address && address === post.creator) return t.contribute.ownPost;
+    if (amount === null || amount === 0n) return t.common.enterAmount;
     const minimum = auction
       ? BigInt(addingOption ? auction.newOptionMin : auction.minContribution)
       : MIN_AMOUNT;
     if (amount < minimum) {
       return addingOption
-        ? `Adding an option takes at least ${formatUsd(minimum)}.`
-        : `The minimum is ${formatUsd(minimum)}.`;
+        ? t.contribute.newOptionMinimum(formatUsd(minimum))
+        : t.common.minimum(formatUsd(minimum));
     }
     if (auction) {
       if (addingOption) {
         const label = newLabel.trim();
-        if (!label) return "Name your option.";
-        if (new TextEncoder().encode(label).length > 32) return "Keep the name under 32 characters.";
+        if (!label) return t.contribute.nameOption;
+        if (new TextEncoder().encode(label).length > 32) return t.contribute.nameTooLong;
         if (auction.options.some((existing) => existing.label === label)) {
-          return "There is already an option with that name.";
+          return t.contribute.duplicate;
         }
       } else if (option === null) {
-        return "Pick an option.";
+        return t.contribute.pickOption;
       }
     }
     if (balances.data && amount > balances.data.usdc) {
-      return `You have ${formatUsd(balances.data.usdc)}. Get more test USDC on the Faucet page.`;
+      return t.common.lowBalance(formatUsd(balances.data.usdc));
     }
     return null;
-  }, [post, address, amount, auction, addingOption, newLabel, option, balances.data]);
+  }, [post, address, amount, auction, addingOption, newLabel, option, balances.data, t]);
 
   if (!post) return null;
 
@@ -116,12 +118,12 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
           target,
         ),
       {
-        pending: `Sending ${formatUsd(amount)}…`,
-        success: `${formatUsd(amount)} sent to ${handleOf(post.author)}`,
+        pending: t.contribute.sending(formatUsd(amount)),
+        success: t.contribute.sent(formatUsd(amount), handleOf(post.author)),
         successDescription:
           post.kind === "ask" && post.fundingMode === "keepWhatYouRaise"
-            ? "Confirmed on Solana devnet"
-            : "Held in escrow on Solana devnet",
+            ? t.common.confirmedOnDevnet
+            : t.contribute.heldInEscrow,
         invalidate: [["post", post.address], ["feed"], ["supporters", post.address], ["support"]],
       },
     );
@@ -135,7 +137,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={TITLES[post.kind]}
+      title={t.contribute.titles[post.kind]}
       description={post.title}
       footer={
         <div>
@@ -151,18 +153,15 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
             disabled={Boolean(address) && Boolean(problem)}
             onClick={submit}
           >
-            {address ? `Send ${amount ? formatUsd(amount) : ""}`.trim() : "Connect wallet"}
+            {address ? t.common.send(amount ? formatUsd(amount) : null) : t.common.connectWallet}
           </Button>
-          <p className="mt-3 text-[12px] leading-snug text-faint">
-            Network fee under $0.01, paid in SOL. Your first contribution to a post also sets
-            aside about 0.0023 SOL for its on-chain records.
-          </p>
+          <p className="mt-3 text-[12px] leading-snug text-faint">{t.contribute.feeNote}</p>
         </div>
       }
     >
       {auction ? (
         <fieldset className="mb-6">
-          <legend className="mb-2 text-[13px] font-semibold">Option</legend>
+          <legend className="mb-2 text-[13px] font-semibold">{t.contribute.option}</legend>
           <div className="flex flex-col gap-1.5" role="radiogroup">
             {auction.options.map((entry, index) => {
               const selected = !addingOption && option === index;
@@ -195,15 +194,15 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
                     autoFocus
                     value={newLabel}
                     onChange={(event) => setNewLabel(event.target.value)}
-                    placeholder="Your option"
+                    placeholder={t.contribute.yourOption}
                     maxLength={32}
                     autoComplete="off"
                     enterKeyHint="done"
                     className={inputClass}
-                    aria-label="Name of the new option"
+                    aria-label={t.contribute.newOptionAria}
                   />
                   <p className="mt-2 text-[13px] text-muted">
-                    New options start at {formatUsd(auction.newOptionMin)}.
+                    {t.contribute.newOptionsStart(formatUsd(auction.newOptionMin))}
                   </p>
                 </div>
               ) : (
@@ -220,7 +219,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
                   className="pressable flex h-12 items-center gap-2 border border-dashed border-line-strong px-4 text-left font-semibold text-muted outline-none hover:text-ink focus-visible:border-white"
                 >
                   <Plus className="size-4" aria-hidden />
-                  Add your own option
+                  {t.contribute.addOwn}
                 </button>
               )
             ) : null}
@@ -229,7 +228,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
       ) : null}
 
       <label htmlFor="contribute-amount" className="mb-2 block text-[13px] font-semibold">
-        Amount
+        {t.common.amount}
       </label>
       <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
         <span className="stat pl-4 text-4xl text-muted" aria-hidden>
@@ -238,7 +237,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
         <input
           id="contribute-amount"
           value={amountText}
-          onChange={(event) => setAmountText(event.target.value.replace(/[^\d.]/g, ""))}
+          onChange={(event) => setAmountText(cleanAmountInput(event.target.value))}
           inputMode="decimal"
           autoComplete="off"
           enterKeyHint="done"
@@ -255,14 +254,14 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
         ))}
         {balances.data ? (
           <span className="ml-auto shrink-0 self-center text-[13px] text-muted">
-            Balance <span className="nums text-ink">{formatUsd(balances.data.usdc)}</span>
+            {t.common.balance} <span className="nums text-ink">{formatUsd(balances.data.usdc)}</span>
           </span>
         ) : null}
       </div>
 
       <div className="mt-6 border-l-2 border-green pl-4">
-        <p className="text-[13px] font-semibold">What happens to your money</p>
-        <p className="mt-1 text-[14px] leading-relaxed text-muted">{escrowRule(post)}</p>
+        <p className="text-[13px] font-semibold">{t.common.yourMoney}</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-muted">{moneyRule(t, post)}</p>
       </div>
     </Sheet>
   );

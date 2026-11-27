@@ -17,11 +17,14 @@ import { type ReactNode, Suspense, useEffect } from "react";
 import { useUi } from "@/app/providers";
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { useMyProfile, useWallet } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import { getPrefs, setPref, usePrefs } from "@/lib/client/prefs";
 
 import { Wordmark } from "./wordmark";
 
 type NavItem = {
+  /** Stable name of the destination; the label changes with the language. */
+  id: string;
   href: string;
   label: string;
   icon: ReactNode;
@@ -32,29 +35,34 @@ function useNavItems(): NavItem[] {
   const { address } = useWallet();
   const profile = useMyProfile();
   const username = profile.data?.username;
+  const t = useT();
   const profileHref = username ? `/u/${username}` : address ? `/u/${address}` : "/u/me";
   return [
     {
+      id: "feed",
       href: "/",
-      label: "Feed",
+      label: t.shell.feed,
       icon: <LayoutGrid className="size-[22px] shrink-0" aria-hidden />,
       match: (path) => path === "/" || path.startsWith("/p/"),
     },
     {
+      id: "create",
       href: "/create",
-      label: "Create",
+      label: t.shell.create,
       icon: <Plus className="size-[22px] shrink-0" aria-hidden />,
       match: (path) => path.startsWith("/create"),
     },
     {
+      id: "faucet",
       href: "/faucet",
-      label: "Faucet",
+      label: t.shell.faucet,
       icon: <Droplets className="size-[22px] shrink-0" aria-hidden />,
       match: (path) => path.startsWith("/faucet"),
     },
     {
+      id: "profile",
       href: profileHref,
-      label: "Profile",
+      label: t.shell.profile,
       icon: <UserRound className="size-[22px] shrink-0" aria-hidden />,
       match: (path) => path.startsWith("/u/"),
     },
@@ -151,11 +159,12 @@ function useSidebarHotkey(): void {
 
 function RailToggle() {
   const collapsed = usePrefs().sidebar === "collapsed";
+  const t = useT();
   return (
     <button
       type="button"
       onClick={toggleSidebar}
-      aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      aria-label={collapsed ? t.shell.expandSidebar : t.shell.collapseSidebar}
       aria-controls={RAIL_ID}
       aria-keyshortcuts="["
       className={clsx(RAIL_ITEM, "text-muted hover:text-ink")}
@@ -164,11 +173,11 @@ function RailToggle() {
       <PanelLeftClose className="size-[22px] shrink-0 rail-collapsed:hidden" aria-hidden />
       <PanelLeftOpen className="hidden size-[22px] shrink-0 rail-collapsed:block" aria-hidden />
       <RailLabel className="flex items-center justify-between gap-3">
-        Collapse
+        {t.shell.collapse}
         <Kbd>[</Kbd>
       </RailLabel>
       <RailTip>
-        Expand
+        {t.shell.expand}
         <Kbd>[</Kbd>
       </RailTip>
     </button>
@@ -177,6 +186,7 @@ function RailToggle() {
 
 function RailSettings() {
   const { openSettings } = useUi();
+  const t = useT();
   return (
     <button
       type="button"
@@ -185,15 +195,15 @@ function RailSettings() {
       className={clsx(RAIL_ITEM, "text-muted hover:text-ink")}
     >
       <Settings className="size-[22px] shrink-0" aria-hidden />
-      <RailLabel>Settings</RailLabel>
-      <RailTip>Settings</RailTip>
+      <RailLabel>{t.common.settings}</RailLabel>
+      <RailTip>{t.common.settings}</RailTip>
     </button>
   );
 }
 
 /** The reminder that this is devnet: a sentence when there is room, a badge when there is not. */
 function RailNote() {
-  const note = "Running on Solana devnet. All money here is test money.";
+  const note = useT().shell.devnetNote;
   return (
     <div className="group/rail relative">
       <div className="overflow-hidden px-[9px]">
@@ -219,14 +229,15 @@ function RailNote() {
 /** Navigation links for the left rail (wide screens) or the bottom tab bar (phones). */
 function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: string | null }) {
   const items = useNavItems();
+  const t = useT();
   if (variant === "rail") {
     return (
-      <nav className="mt-10 flex flex-col gap-1" aria-label="Main">
+      <nav className="mt-10 flex flex-col gap-1" aria-label={t.shell.mainNav}>
         {items.map((item) => {
           const active = pathname !== null && item.match(pathname);
           return (
             <Link
-              key={item.label}
+              key={item.id}
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={clsx(
@@ -248,7 +259,7 @@ function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: st
       {items.map((item) => {
         const active = pathname !== null && item.match(pathname);
         return (
-          <li key={item.label} className="flex-1">
+          <li key={item.id} className="min-w-0 flex-1">
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
@@ -258,7 +269,7 @@ function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: st
               )}
             >
               {item.icon}
-              {item.label}
+              <span className="max-w-full truncate px-1">{item.label}</span>
             </Link>
           </li>
         );
@@ -294,6 +305,7 @@ function Nav({ variant }: { variant: "rail" | "tabs" }) {
  */
 export function AppShell({ children }: { children: ReactNode }) {
   useSidebarHotkey();
+  const t = useT();
   return (
     <div className="min-h-dvh lg:pl-[var(--rail-w)] lg:transition-[padding-left] lg:duration-200 lg:ease-out motion-reduce:transition-none">
       {/* Left rail (desktop) */}
@@ -302,7 +314,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="fixed inset-y-0 left-0 z-30 hidden w-[var(--rail-w)] flex-col border-r border-line bg-bg px-3 pt-6 pb-4 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex"
       >
         {/* Clipped at the rail's edge: collapsed, only the mark is left of the wordmark. */}
-        <Link href="/" className="flex items-center overflow-hidden px-[9px]" aria-label="Vouch home">
+        <Link href="/" className="flex items-center overflow-hidden px-[9px]" aria-label={t.shell.home}>
           <Wordmark />
         </Link>
         <Nav variant="rail" />
@@ -318,7 +330,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Top bar */}
       <header className="pt-safe sticky top-0 z-20 border-b border-line bg-bg/92 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 lg:px-8">
-          <Link href="/" className="lg:hidden" aria-label="Vouch home">
+          <Link href="/" className="lg:hidden" aria-label={t.shell.home}>
             <Wordmark compact />
           </Link>
           <span className="slant hidden h-6 items-center bg-white/10 px-2.5 text-[11px] font-bold text-muted [--slant-h:1.5rem] lg:inline-flex">
@@ -334,7 +346,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Bottom tab bar (phones) */}
       <nav
-        aria-label="Main"
+        aria-label={t.shell.mainNav}
         className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 backdrop-blur-md lg:hidden"
       >
         <Nav variant="tabs" />

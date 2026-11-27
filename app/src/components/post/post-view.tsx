@@ -18,6 +18,7 @@ import { Countdown, EmptyState, ExplorerLink, inputClass, Skeleton } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Sheet } from "@/components/ui/sheet";
 import { api, ApiClientError } from "@/lib/client/api";
+import { apiErrorMessage } from "@/lib/client/errors";
 import {
   formatCount,
   formatDateTime,
@@ -28,11 +29,12 @@ import {
   timeAgo,
 } from "@/lib/client/format";
 import { useEnsureSession, useNow, useTx, useWallet } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import {
   acceptsMoney,
   auctionPot,
-  escrowRule,
   isRefundable,
+  moneyRule,
   useConfig,
   usePost,
   useSupporters,
@@ -50,6 +52,7 @@ export function PostView() {
   const query = usePost(postAddress, wallet);
   const config = useConfig();
   const now = useNow();
+  const t = useT();
 
   const [contributeOpen, setContributeOpen] = useState(false);
   const [option, setOption] = useState<number | undefined>(undefined);
@@ -66,16 +69,14 @@ export function PostView() {
     const missing = query.error instanceof ApiClientError && query.error.status === 404;
     return (
       <EmptyState
-        title={missing ? "This post does not exist." : "The post could not be loaded."}
+        title={missing ? t.post.missingTitle : t.post.loadErrorTitle}
         action={
           <Link href="/">
-            <Button variant="secondary">Back to the feed</Button>
+            <Button variant="secondary">{t.common.backToFeed}</Button>
           </Link>
         }
       >
-        {missing
-          ? "The link may be wrong, or the post was created on another network."
-          : "The network did not answer. Reload the page to try again."}
+        {missing ? t.post.missingBody : t.common.networkDown}
       </EmptyState>
     );
   }
@@ -184,6 +185,7 @@ function MoneyPanel({
   onContribute: () => void;
 }) {
   const tx = useTx();
+  const t = useT();
   const queryClient = useQueryClient();
   const ensureSession = useEnsureSession();
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -209,19 +211,19 @@ function MoneyPanel({
   if (isCreator) {
     if (post.kind === "ask") {
       if (post.status === "active" && post.fundingMode === "keepWhatYouRaise" && claimable > 0n) {
-        claimLabel = `Claim ${formatUsd(claimable)}`;
+        claimLabel = t.post.claim(formatUsd(claimable));
       } else if (post.status === "active" && post.fundingMode === "allOrNothing" && goalReached) {
-        claimLabel = `Claim ${formatUsd(claimable)} and close`;
+        claimLabel = t.post.claimAndClose(formatUsd(claimable));
       } else if (post.status === "succeeded") {
-        claimLabel = claimable > 0n ? `Claim ${formatUsd(claimable)}` : "Close this ask";
+        claimLabel = claimable > 0n ? t.post.claim(formatUsd(claimable)) : t.post.closeAsk;
       }
     } else if (post.kind === "promise") {
-      if (post.status === "succeeded") claimLabel = `Claim ${formatUsd(claimable + bond)}`;
+      if (post.status === "succeeded") claimLabel = t.post.claim(formatUsd(claimable + bond));
       else if (isRefundable(post) && !post.bondSlashed && !post.bondReturned && bond > 0n) {
-        claimLabel = `Take back the ${formatUsd(bond)} bond`;
+        claimLabel = t.post.takeBackBond(formatUsd(bond));
       }
     } else if (post.status === "succeeded") {
-      claimLabel = `Claim ${formatUsd(claimable)}`;
+      claimLabel = t.post.claim(formatUsd(claimable));
     }
   }
 
@@ -230,25 +232,24 @@ function MoneyPanel({
   let cancelWarning = "";
   if (isCreator) {
     if (post.kind === "ask" && post.status === "active" && BigInt(post.claimedAmount) === 0n) {
-      cancelLabel = "Cancel this ask";
-      cancelWarning = "Supporters will be able to take all their money back. This cannot be undone.";
+      cancelLabel = t.post.cancelAsk;
+      cancelWarning = t.post.cancelAskWarning;
     } else if (post.kind === "auction" && post.status === "active") {
-      cancelLabel = "Cancel this auction";
-      cancelWarning = "Backers will be able to take all their money back. This cannot be undone.";
+      cancelLabel = t.post.cancelAuction;
+      cancelWarning = t.post.cancelAuctionWarning;
     } else if (post.kind === "promise" && post.status === "active" && !goalReached) {
-      cancelLabel = "Cancel this promise";
-      cancelWarning =
-        "The goal is not reached yet, so cancelling is free: supporters are refunded and your bond comes back.";
+      cancelLabel = t.post.cancelPromise;
+      cancelWarning = t.post.cancelPromiseWarning;
     } else if (post.kind === "promise" && (post.status === "active" || post.status === "delivering")) {
-      cancelLabel = "Give up on this promise";
-      cancelWarning = `The promise is funded. Giving up refunds your supporters and hands them your ${formatUsd(bond)} bond. This cannot be undone.`;
+      cancelLabel = t.post.giveUp;
+      cancelWarning = t.post.giveUpWarning(formatUsd(bond));
     }
   }
 
   const doClaim = () =>
     tx.send((signer) => claim(signer, postAddress), {
-      pending: "Claiming…",
-      success: "Claimed to your wallet",
+      pending: t.post.claiming,
+      success: t.post.claimed,
       invalidate,
     });
 
@@ -257,17 +258,17 @@ function MoneyPanel({
       (signer) =>
         refund(signer, { address: postAddress, creator: toAddress(post.creator) }, signer.address),
       {
-        pending: "Taking your money back…",
-        success: `${formatUsd(mine + bondShare)} returned to your wallet`,
+        pending: t.post.refunding,
+        success: t.post.refunded(formatUsd(mine + bondShare)),
         invalidate,
       },
     );
 
   const doCancel = async () => {
     const signature = await tx.send((signer) => cancelPost(signer, postAddress), {
-      pending: "Cancelling…",
-      success: "Post cancelled",
-      successDescription: "Refunds are open",
+      pending: t.post.cancelling,
+      success: t.post.cancelled,
+      successDescription: t.post.refundsOpen,
       invalidate,
     });
     if (signature) setConfirmCancel(false);
@@ -280,12 +281,12 @@ function MoneyPanel({
       await api.like(post.address, !(current?.liked ?? false));
       await queryClient.invalidateQueries({ queryKey: ["post", post.address] });
     } catch (error) {
-      toast.error(error instanceof ApiClientError ? error.message : "Could not save your like");
+      toast.error(apiErrorMessage(error, t.post.likeFailed));
     }
   };
 
   return (
-    <aside className="border border-line bg-section lg:sticky lg:top-20" aria-label="Funding">
+    <aside className="border border-line bg-section lg:sticky lg:top-20" aria-label={t.post.fundingAria}>
       <div className="p-5">
         <FundingFigure post={post} />
         {post.kind !== "auction" ? (
@@ -294,17 +295,17 @@ function MoneyPanel({
             percent={percentOf(post.raisedAmount, post.goalAmount)}
             tone="gradient"
             height={12}
-            label="Funded"
+            label={t.post.funded}
           />
         ) : null}
 
         <dl className="mt-5 grid grid-cols-2 gap-px bg-line">
           <div className="bg-section py-3 pr-3">
-            <dt className="text-[12px] text-muted">Supporters</dt>
+            <dt className="text-[12px] text-muted">{t.post.supporters}</dt>
             <dd className="stat mt-1 text-xl">{formatCount(post.supporterCount)}</dd>
           </div>
           <div className="bg-section py-3 pl-3">
-            <dt className="text-[12px] text-muted">{open ? "Closes in" : "Closed"}</dt>
+            <dt className="text-[12px] text-muted">{open ? t.post.closesIn : t.post.closed}</dt>
             <dd className="stat mt-1 text-xl">
               {open ? <Countdown to={post.deadlineTs} /> : formatDateTime(post.deadlineTs)}
             </dd>
@@ -314,19 +315,21 @@ function MoneyPanel({
         <div className="mt-5 flex flex-col gap-3">
           {!isCreator && open ? (
             <Button full size="lg" onClick={onContribute}>
-              {post.kind === "auction" ? "Back an option" : post.kind === "promise" ? "Fund this promise" : "Support"}
+              {post.kind === "auction"
+                ? t.post.backOption
+                : post.kind === "promise"
+                  ? t.post.fundPromise
+                  : t.common.support}
             </Button>
           ) : null}
 
           {!isCreator && isRefundable(post) && mine > 0n ? (
             <>
               <Button full size="lg" loading={tx.pending} onClick={doRefund}>
-                Take back {formatUsd(mine + bondShare)}
+                {t.post.takeBack(formatUsd(mine + bondShare))}
               </Button>
               <p className="text-[13px] leading-snug text-muted">
-                Your {formatUsd(mine)} is still in escrow
-                {bondShare > 0n ? `, plus ${formatUsd(bondShare)} from the creator's bond` : ""}. Only
-                you can receive it.
+                {t.post.stillInEscrow(formatUsd(mine), bondShare > 0n ? formatUsd(bondShare) : null)}
               </p>
             </>
           ) : null}
@@ -339,22 +342,26 @@ function MoneyPanel({
 
           {mine > 0n && !isRefundable(post) ? (
             <p className="text-[13px] text-muted">
-              You put in <span className="nums font-semibold text-ink">{formatUsd(mine)}</span>.
+              {t.post.youPutIn(
+                <span className="nums font-semibold text-ink">{formatUsd(mine)}</span>,
+              )}
             </p>
           ) : null}
 
           {post.status === "paid" ? (
             <p className="text-[14px] text-muted">
-              <span className="nums font-semibold text-ink">{formatUsd(post.claimedAmount)}</span> was
-              paid out to {handleOf(post.author)}.
+              {t.post.paidOut(
+                <span className="nums font-semibold text-ink">{formatUsd(post.claimedAmount)}</span>,
+                handleOf(post.author),
+              )}
             </p>
           ) : null}
         </div>
       </div>
 
       <div className="border-t border-line p-5">
-        <p className="text-[13px] font-semibold">What happens to the money</p>
-        <p className="mt-1 text-[14px] leading-relaxed text-muted">{escrowRule(post)}</p>
+        <p className="text-[13px] font-semibold">{t.common.theMoney}</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-muted">{moneyRule(t, post)}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line p-5">
@@ -365,7 +372,7 @@ function MoneyPanel({
         >
           <Heart className="size-4" aria-hidden />
           <span className="nums">{formatCount(post.likes)}</span>
-          <span className="sr-only">likes. Toggle like.</span>
+          <span className="sr-only">{t.post.likesToggle}</span>
         </button>
         <button
           type="button"
@@ -373,10 +380,10 @@ function MoneyPanel({
           className="pressable inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted outline-none hover:text-ink focus-visible:text-ink"
         >
           <Share2 className="size-4" aria-hidden />
-          Share
+          {t.common.share}
         </button>
-        <ExplorerLink value={post.address}>Post account</ExplorerLink>
-        {vault.data ? <ExplorerLink value={vault.data}>Escrow vault</ExplorerLink> : null}
+        <ExplorerLink value={post.address}>{t.post.postAccount}</ExplorerLink>
+        {vault.data ? <ExplorerLink value={vault.data}>{t.post.escrowVault}</ExplorerLink> : null}
       </div>
 
       {cancelLabel ? (
@@ -390,12 +397,12 @@ function MoneyPanel({
       <Sheet
         open={confirmCancel}
         onOpenChange={setConfirmCancel}
-        title={cancelLabel ?? "Cancel"}
+        title={cancelLabel ?? t.common.cancel}
         description={cancelWarning}
         footer={
           <div className="flex gap-3">
             <Button variant="secondary" className="flex-1" onClick={() => setConfirmCancel(false)}>
-              Keep it
+              {t.post.keepIt}
             </Button>
             <Button variant="danger" className="flex-1" loading={tx.pending} onClick={doCancel}>
               {cancelLabel}
@@ -405,18 +412,18 @@ function MoneyPanel({
       >
         <p className="text-[15px] leading-relaxed text-muted">
           {post.kind === "auction"
-            ? `${formatUsd(auctionPot(post))} is currently in the pot.`
-            : `${formatUsd(post.raisedAmount)} has been raised so far.`}
+            ? t.post.inPotNow(formatUsd(auctionPot(post)))
+            : t.post.raisedSoFar(formatUsd(post.raisedAmount))}
         </p>
       </Sheet>
 
       <ShareSheet
         open={shareOpen}
         onOpenChange={setShareOpen}
-        title="Share this post"
+        title={t.post.shareTitle}
         path={`/p/${post.address}`}
         action={`/api/actions/contribute/${post.address}`}
-        actionLabel={post.kind === "auction" ? "vote with USDC" : "back this post"}
+        actionLabel={post.kind === "auction" ? t.post.blinkVote : t.post.blinkBack}
       />
     </aside>
   );
@@ -428,19 +435,18 @@ function MoneyPanel({
 
 function Supporters({ post }: { post: PostDto }) {
   const supporters = useSupporters(post.address);
+  const t = useT();
   return (
-    <section aria-label="Supporters">
+    <section aria-label={t.post.supporters}>
       <h2 className="display flex items-center gap-2 text-2xl">
-        <Users className="size-5" aria-hidden />
-        Supporters
+        <Users className="size-5 shrink-0" aria-hidden />
+        {t.post.supporters}
       </h2>
       {supporters.isLoading ? (
         <Skeleton className="mt-4 h-24 w-full" />
       ) : !supporters.data?.length ? (
         <p className="mt-4 text-[15px] text-muted">
-          {post.refundedAmount !== "0"
-            ? "Everyone has taken their money back."
-            : "No supporters yet. Be the first."}
+          {post.refundedAmount !== "0" ? t.post.everyoneRefunded : t.post.noSupporters}
         </p>
       ) : (
         <ul className="mt-4 flex flex-col">
@@ -458,9 +464,7 @@ function Supporters({ post }: { post: PostDto }) {
           ))}
         </ul>
       )}
-      <p className="mt-3 text-[12px] text-faint">
-        Read from the contribution accounts on-chain. Refunded contributions disappear from this list.
-      </p>
+      <p className="mt-3 text-[12px] text-faint">{t.post.supportersNote}</p>
     </section>
   );
 }
@@ -472,6 +476,7 @@ function Supporters({ post }: { post: PostDto }) {
 function Comments({ post }: { post: PostDto }) {
   const queryClient = useQueryClient();
   const ensureSession = useEnsureSession();
+  const t = useT();
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const comments = useQuery({
@@ -491,8 +496,8 @@ function Comments({ post }: { post: PostDto }) {
       setBody("");
       await queryClient.invalidateQueries({ queryKey: ["comments", post.address] });
     } catch (error) {
-      toast.error("Comment not posted", {
-        description: error instanceof ApiClientError ? error.message : "Try again.",
+      toast.error(t.post.commentFailed, {
+        description: apiErrorMessage(error, t.common.tryAgain),
       });
     } finally {
       setSending(false);
@@ -500,8 +505,8 @@ function Comments({ post }: { post: PostDto }) {
   };
 
   return (
-    <section aria-label="Comments">
-      <h2 className="display text-2xl">Comments</h2>
+    <section aria-label={t.post.comments}>
+      <h2 className="display text-2xl">{t.post.comments}</h2>
       <form
         className="mt-4 flex gap-2"
         onSubmit={(event) => {
@@ -513,13 +518,13 @@ function Comments({ post }: { post: PostDto }) {
           value={body}
           onChange={(event) => setBody(event.target.value)}
           maxLength={500}
-          placeholder="Say something"
-          aria-label="Your comment"
+          placeholder={t.post.commentPlaceholder}
+          aria-label={t.post.commentAria}
           enterKeyHint="send"
           className={inputClass}
         />
         <Button type="submit" variant="secondary" loading={sending} disabled={!body.trim()}>
-          Post
+          {t.post.commentSend}
         </Button>
       </form>
       {comments.data?.length ? (
@@ -540,7 +545,7 @@ function Comments({ post }: { post: PostDto }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-4 text-[15px] text-muted">No comments yet.</p>
+        <p className="mt-4 text-[15px] text-muted">{t.post.noComments}</p>
       )}
     </section>
   );

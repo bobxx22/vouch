@@ -6,10 +6,13 @@ import { toast } from "sonner";
 
 import { useUi } from "@/app/providers";
 import { Button } from "@/components/ui/button";
+import { figureSize } from "@/components/ui/figure";
 import { AddressPill } from "@/components/ui/misc";
-import { api, ApiClientError } from "@/lib/client/api";
+import { api } from "@/lib/client/api";
+import { apiErrorMessage } from "@/lib/client/errors";
 import { formatSol, formatUsd } from "@/lib/client/format";
 import { useBalances, useTx, useWallet } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import { claimFaucet } from "@/lib/solana/actions";
 import { explorerTxUrl, USDC_MINT } from "@/lib/solana/deployment";
 
@@ -22,6 +25,8 @@ export function FaucetPanel() {
   const balances = useBalances(address);
   const queryClient = useQueryClient();
   const tx = useTx();
+  const t = useT();
+  const fc = t.faucet;
   const [sponsoring, setSponsoring] = useState(false);
 
   const refreshBalances = () => {
@@ -33,33 +38,31 @@ export function FaucetPanel() {
   const claimSponsored = async () => {
     if (!address) return openWallet();
     setSponsoring(true);
-    const id = toast.loading("Sending test funds…");
+    const id = toast.loading(fc.sending);
     try {
       const result = await api.faucet(address);
       const sol = BigInt(result.sol);
       const usdc = BigInt(result.usdc);
       // While the USDC cooldown runs, a wallet that is out of SOL still gets its top-up.
       const title =
-        usdc > 0n ? `${formatUsd(usdc)} test USDC sent` : `${formatSol(sol)} SOL sent for fees`;
+        usdc > 0n ? fc.usdcSent(formatUsd(usdc)) : fc.solSent(formatSol(sol));
       const description =
         usdc === 0n
-          ? `More test USDC in ${Math.ceil(result.usdcWaitSecs / 60)} min`
+          ? fc.moreIn(Math.ceil(result.usdcWaitSecs / 60))
           : sol > 0n
-            ? `Plus ${formatSol(sol)} SOL for fees`
-            : "Confirmed on Solana devnet";
+            ? fc.plusSol(formatSol(sol))
+            : t.common.confirmedOnDevnet;
       toast.success(title, {
         id,
         description,
         action: {
-          label: "Explorer",
+          label: t.common.explorer,
           onClick: () => window.open(explorerTxUrl(result.signature), "_blank", "noopener"),
         },
       });
       refreshBalances();
     } catch (error) {
-      const message =
-        error instanceof ApiClientError ? error.message : "The faucet did not answer. Try again.";
-      toast.error("No funds sent", { id, description: message });
+      toast.error(fc.nothingSent, { id, description: apiErrorMessage(error, fc.noAnswer) });
     } finally {
       setSponsoring(false);
     }
@@ -68,48 +71,47 @@ export function FaucetPanel() {
   /** Self-paid claim: the same on-chain faucet instruction, signed by the user's wallet. */
   const claimWithWallet = () =>
     tx.send((signer) => claimFaucet(signer, signer.address), {
-      pending: "Claiming test USDC…",
-      success: "Test USDC claimed",
+      pending: fc.claiming,
+      success: fc.claimed,
     });
 
   const canSelfClaim = (balances.data?.sol ?? 0n) >= MIN_SOL_TO_SELF_CLAIM;
 
   return (
     <div className="mx-auto max-w-2xl py-4 lg:py-10">
-      <h1 className="display text-[44px] sm:text-6xl">
-        Test money,
+      <h1 className="display text-[44px] wrap-anywhere sm:text-6xl">
+        {fc.headline}
         <br />
-        <span className="text-gradient">on the house.</span>
+        <span className="text-gradient">{fc.headlineAccent}</span>
       </h1>
-      <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-muted">
-        Vouch runs on Solana devnet. Take 1,000 test USDC and a little SOL for fees, then back a
-        post, make a promise or spin a wheel. None of it is real money.
-      </p>
+      <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-muted">{fc.intro}</p>
 
       <div className="mt-8 border border-line bg-section">
         {address ? (
           <>
             <dl className="grid grid-cols-2 gap-px bg-line">
-              <div className="bg-section p-5">
-                <dt className="text-[13px] text-muted">USDC (devnet)</dt>
-                <dd className="stat mt-2 text-4xl sm:text-5xl">
-                  {balances.data ? formatUsd(balances.data.usdc) : "—"}
-                </dd>
-              </div>
-              <div className="bg-section p-5">
-                <dt className="text-[13px] text-muted">SOL for fees</dt>
-                <dd className="stat mt-2 text-4xl sm:text-5xl">
-                  {balances.data ? formatSol(balances.data.sol) : "—"}
-                </dd>
-              </div>
+              {[
+                { label: t.common.usdcDevnet, value: balances.data ? formatUsd(balances.data.usdc) : "—" },
+                { label: t.common.solForFees, value: balances.data ? formatSol(balances.data.sol) : "—" },
+              ].map((balance) => (
+                <div key={balance.label} className="bg-section p-5">
+                  {/* A size container: a long balance gets smaller instead of leaving its cell. */}
+                  <div className="[container-type:inline-size]">
+                    <dt className="text-[13px] text-muted">{balance.label}</dt>
+                    <dd className="stat mt-2 text-4xl sm:text-5xl" style={figureSize(balance.value, 48, 96, 20)}>
+                      {balance.value}
+                    </dd>
+                  </div>
+                </div>
+              ))}
             </dl>
             <div className="flex flex-col gap-3 border-t border-line p-5 sm:flex-row sm:items-center">
               <Button size="lg" loading={sponsoring} onClick={claimSponsored}>
-                Get test funds
+                {fc.getFunds}
               </Button>
               {canSelfClaim ? (
                 <Button variant="ghost" loading={tx.pending} onClick={claimWithWallet}>
-                  Or claim with my wallet
+                  {fc.claimWithWallet}
                 </Button>
               ) : null}
             </div>
@@ -117,12 +119,10 @@ export function FaucetPanel() {
         ) : (
           <div className="flex flex-col items-start gap-4 p-5">
             <p className="text-[15px] text-muted">
-              {ready
-                ? "Connect a wallet and the faucet sends funds straight to it. You sign nothing."
-                : "Looking for your wallet…"}
+              {ready ? fc.connectHint : fc.looking}
             </p>
             <Button size="lg" onClick={openWallet} disabled={!ready}>
-              Connect wallet
+              {t.common.connectWallet}
             </Button>
           </div>
         )}
@@ -130,20 +130,17 @@ export function FaucetPanel() {
 
       <dl className="mt-8 grid grid-cols-1 gap-6 text-[15px] sm:grid-cols-3">
         <div>
-          <dt className="font-semibold">1,000 USDC per claim</dt>
-          <dd className="mt-1 text-muted">Minted by the program itself. One claim per wallet every 10 minutes.</dd>
+          <dt className="font-semibold">{fc.perClaim}</dt>
+          <dd className="mt-1 text-muted">{fc.perClaimBody}</dd>
         </div>
         <div>
-          <dt className="font-semibold">SOL when you have none</dt>
-          <dd className="mt-1 text-muted">
-            Wallets that run low get 0.02 SOL for fees and account rent. Come back any time you
-            run out.
-          </dd>
+          <dt className="font-semibold">{fc.solTitle}</dt>
+          <dd className="mt-1 text-muted">{fc.solBody}</dd>
         </div>
         <div>
-          <dt className="font-semibold">The token</dt>
+          <dt className="font-semibold">{fc.token}</dt>
           <dd className="mt-1 text-muted">
-            A devnet test mint with 6 decimals.
+            {fc.tokenBody}
             <AddressPill value={USDC_MINT} className="mt-1 flex" />
           </dd>
         </div>

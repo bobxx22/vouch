@@ -10,6 +10,7 @@ import { SettingsSheet } from "@/components/settings/settings-sheet";
 import { WalletSheet } from "@/components/wallet/wallet-sheet";
 import { registerDemoWallet } from "@/lib/client/demo-wallet";
 import { useSessionGuard } from "@/lib/client/hooks";
+import { useLocaleSync } from "@/lib/client/i18n";
 import { createAppClient } from "@/lib/client/solana";
 import { CHAIN } from "@/lib/solana/deployment";
 
@@ -57,6 +58,12 @@ function SessionGuard() {
   return null;
 }
 
+/** Switches to the saved language once the app has hydrated. Renders nothing. */
+function LocaleSync() {
+  useLocaleSync();
+  return null;
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() => {
     // The built-in demo wallet registers before the client starts discovering wallets.
@@ -92,6 +99,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ClientProvider client={client}>
         <UiContext.Provider value={ui}>
           <SessionGuard />
+          <LocaleSync />
           {children}
           <WalletSheet open={walletOpen} onOpenChange={setWalletOpen} />
           <SettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} />

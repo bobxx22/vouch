@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { useOrigin } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 
 type Props = {
   open: boolean;
@@ -30,6 +31,7 @@ function blinkUrl(actionUrl: string): string {
  */
 export function ShareSheet({ open, onOpenChange, title, path, action, actionLabel }: Props) {
   const origin = useOrigin();
+  const t = useT();
 
   const pageUrl = `${origin}${path}`;
   const blink = action ? blinkUrl(`${origin}${action}`) : null;
@@ -38,24 +40,20 @@ export function ShareSheet({ open, onOpenChange, title, path, action, actionLabe
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={title}>
       <div className="flex flex-col gap-6">
-        <CopyRow label="Link" value={pageUrl} />
+        <CopyRow label={t.shareSheet.link} value={pageUrl} />
 
         {blink ? (
           <div>
-            <CopyRow label="Blink" value={blink} />
+            <CopyRow label={t.shareSheet.blink} value={blink} />
             <p className="mt-2 text-[13px] leading-relaxed text-muted">
-              A Blink lets people {actionLabel ?? "send money"} right where the link is posted:
-              on X, in a wallet, in a chat. They sign one transaction and never leave the page.
+              {t.shareSheet.blinkBody(actionLabel ?? t.shareSheet.sendMoney)}
             </p>
             {local ? (
-              <p className="mt-2 text-[13px] leading-relaxed text-warn">
-                Blinks are fetched over the internet, so this one starts working once the app
-                runs on a public address.
-              </p>
+              <p className="mt-2 text-[13px] leading-relaxed text-warn">{t.shareSheet.localNote}</p>
             ) : (
               <a href={blink} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block">
                 <Button variant="secondary" size="sm" icon={<ExternalLink className="size-4" aria-hidden />}>
-                  Preview the Blink
+                  {t.shareSheet.preview}
                 </Button>
               </a>
             )}
@@ -67,6 +65,7 @@ export function ShareSheet({ open, onOpenChange, title, path, action, actionLabe
 }
 
 function CopyRow({ label, value }: { label: string; value: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -99,7 +98,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
           onClick={() => void copy()}
           icon={copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
         >
-          {copied ? "Copied" : "Copy"}
+          {copied ? t.common.copied : t.common.copy}
         </Button>
       </div>
     </div>

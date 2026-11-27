@@ -9,8 +9,9 @@ import { type CSSProperties, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AddressPill, ExplorerLink, inputClass } from "@/components/ui/misc";
 import { api } from "@/lib/client/api";
-import { formatDateTime, formatUsd } from "@/lib/client/format";
+import { formatDateTime, formatNumber, formatUsd } from "@/lib/client/format";
 import { useNow, useTx } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import { acceptsMoney } from "@/lib/client/posts";
 import { fromHex } from "@/lib/shared/content";
 import type { PostDto } from "@/lib/shared/types";
@@ -31,21 +32,6 @@ const SPIN_RETRY_SECS = 150;
 /** Seconds after the first request at which an unanswered spin opens refunds (program constant). */
 const AUCTION_GRACE_SECS = 7 * 24 * 60 * 60;
 
-const MODE_COPY = {
-  wheelElimination: {
-    name: "Elimination wheel",
-    open: "Every round one option is knocked out. A bigger slice means a bigger chance to go, and more money makes a slice smaller. The last option standing wins.",
-  },
-  wheelInstant: {
-    name: "Single spin",
-    open: "One spin decides. Each option's slice is its share of the pot.",
-  },
-  topWins: {
-    name: "Top option wins",
-    open: "No wheel here: when the creator closes the auction, the option with the most money wins.",
-  },
-} as const;
-
 type Props = {
   post: PostDto;
   isCreator: boolean;
@@ -56,6 +42,8 @@ type Props = {
 export function AuctionPanel({ post, isCreator, onBack }: Props) {
   const auction = post.auction!;
   const tx = useTx();
+  const t = useT();
+  const a = t.auction;
   const now = useNow();
   const [newOption, setNewOption] = useState("");
   const [wheelStage, setWheelStage] = useState<WheelStage | null>(null);
@@ -117,9 +105,9 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
       if (total === 0n || weight === 0n) return "0%";
       // Rounded to the nearest tenth, so the shares of a wheel add up to 100%.
       const tenths = Number((weight * 2000n + total) / (2n * total));
-      return tenths === 0 ? "Under 0.1%" : `${tenths / 10}%`;
+      return tenths === 0 ? a.under : `${formatNumber(tenths / 10, 1)}%`;
     });
-  }, [amounts, auction.mode]);
+  }, [amounts, auction.mode, a]);
 
   const backedOrder = useMemo(
     () => amounts.map((amount, index) => ({ amount, index })).filter((entry) => entry.amount > 0n),
@@ -136,23 +124,23 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
 
   const spin = () =>
     tx.send((signer) => spinWheel(signer, toAddress(post.address)), {
-      pending: "Requesting randomness…",
-      success: "Wheel is spinning",
-      successDescription: "The VRF oracle answers in a few seconds",
+      pending: a.requesting,
+      success: a.spinning,
+      successDescription: a.oracleAnswers,
       invalidate,
     });
   const settle = () =>
     tx.send((signer) => settleAuction(signer, toAddress(post.address)), {
-      pending: "Closing the auction…",
-      success: "Auction settled",
+      pending: a.closing,
+      success: a.settled,
       invalidate,
     });
   const add = async () => {
     const label = newOption.trim();
     if (!label) return;
     const signature = await tx.send((signer) => addOption(signer, toAddress(post.address), label), {
-      pending: "Adding option…",
-      success: `"${label}" added`,
+      pending: a.addingOption,
+      success: a.optionAdded(label),
       invalidate,
     });
     if (signature) setNewOption("");
@@ -165,7 +153,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
   const pastDeadline = now > 0 && now >= post.deadlineTs;
 
   return (
-    <section aria-label="Wheel auction" className="border border-line bg-section">
+    <section aria-label={a.aria} className="border border-line bg-section">
       <div className="grid grid-cols-1 gap-8 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-6">
         {usesWheel ? (
           <Wheel
@@ -178,19 +166,19 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
         ) : null}
 
         <div className={clsx("min-w-0", !usesWheel && "md:col-span-2")}>
-          <h2 className="display text-2xl">{MODE_COPY[auction.mode].name}</h2>
+          <h2 className="display text-2xl">{a.modes[auction.mode].name}</h2>
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
             {settled
               ? usesWheel
                 ? revealing
                   ? auction.mode === "wheelInstant"
-                    ? "The result is already on-chain. The wheel is replaying where it landed."
-                    : "The result is already on-chain. The wheel is replaying it round by round."
-                  : "The wheel has stopped. The result below was derived on-chain from verifiable randomness."
-                : "The auction is closed. The option with the most money won."
+                    ? a.replayingInstant
+                    : a.replayingRounds
+                  : a.stopped
+                : a.closedTop
               : waiting
-                ? "The auction is frozen. The VRF oracle is delivering randomness straight to the program."
-                : MODE_COPY[auction.mode].open}
+                ? a.frozen
+                : a.modes[auction.mode].open}
           </p>
 
           <ul className="mt-5 flex flex-col">
@@ -209,7 +197,10 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                 <li
                   key={option.label}
                   className={clsx(
-                    "flex items-center gap-3 border-t border-line py-3 first:border-t-0",
+                    // The name keeps a readable width; when the amount and the button do not
+                    // fit next to it (narrow phones, longer languages) they move to a second
+                    // line instead of squeezing the name to nothing.
+                    "flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3 first:border-t-0",
                     isOut && "opacity-55",
                   )}
                 >
@@ -223,7 +214,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                     }
                     aria-hidden
                   />
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-[8.5rem] flex-1">
                     {/* A label is at most 32 bytes: two lines always hold it in full. */}
                     <span
                       className={clsx(
@@ -235,37 +226,40 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                     </span>
                     <span className="block text-[12px] text-muted">
                       {isWinner
-                        ? "Winner"
+                        ? a.winner
                         : settled && revealing && !isOut
                           ? amount === 0n
-                            ? "Not backed"
-                            : "Still on the wheel"
+                            ? a.notBacked
+                            : a.stillOn
                           : settled
-                          ? amount === 0n
-                            ? "Not backed"
-                            : outRound >= 0
-                              ? `Out in round ${outRound + 1}`
-                              : "Did not win"
-                          : amount === 0n
-                            ? "Not on the wheel yet"
-                            : auction.mode === "wheelElimination"
-                              ? `${chances[index]} risk in round 1`
-                              : auction.mode === "wheelInstant"
-                                ? `${chances[index]} chance to win`
-                                : `${option.backers} ${option.backers === 1 ? "contribution" : "contributions"}`}
+                            ? amount === 0n
+                              ? a.notBacked
+                              : outRound >= 0
+                                ? a.outInRound(outRound + 1)
+                                : a.didNotWin
+                            : amount === 0n
+                              ? a.notOnWheel
+                              : auction.mode === "wheelElimination"
+                                ? a.riskRoundOne(chances[index]!)
+                                : auction.mode === "wheelInstant"
+                                  ? a.chanceToWin(chances[index]!)
+                                  : a.contributions(option.backers)}
                     </span>
                   </span>
-                  <span className="stat shrink-0 text-lg">{formatUsd(amount, { compact: true })}</span>
-                  {open && !isCreator ? (
-                    <Button size="sm" variant="secondary" onClick={() => onBack(index)}>
-                      Back
-                    </Button>
-                  ) : null}
+                  {/* One group, so the amount and its button stay together when they wrap. */}
+                  <span className="ml-auto flex shrink-0 items-center gap-3">
+                    <span className="stat text-lg">{formatUsd(amount, { compact: true })}</span>
+                    {open && !isCreator ? (
+                      <Button size="sm" variant="secondary" onClick={() => onBack(index)}>
+                        {a.back}
+                      </Button>
+                    ) : null}
+                  </span>
                 </li>
               );
             })}
             {auction.options.length === 0 ? (
-              <li className="py-3 text-[14px] text-muted">No options yet. Be the first to add one.</li>
+              <li className="py-3 text-[14px] text-muted">{a.noOptions}</li>
             ) : null}
           </ul>
 
@@ -277,7 +271,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
               icon={<Plus className="size-4" aria-hidden />}
               onClick={() => onBack(-1)}
             >
-              Add your own option from {formatUsd(auction.newOptionMin)}
+              {a.addOwnFrom(formatUsd(auction.newOptionMin))}
             </Button>
           ) : null}
 
@@ -295,12 +289,12 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                     value={newOption}
                     onChange={(event) => setNewOption(event.target.value)}
                     maxLength={32}
-                    placeholder="Another option"
-                    aria-label="New option"
+                    placeholder={a.anotherOption}
+                    aria-label={a.newOptionAria}
                     className={inputClass}
                   />
                   <Button type="submit" variant="secondary" disabled={!newOption.trim() || tx.pending}>
-                    Add
+                    {a.add}
                   </Button>
                 </form>
               ) : null}
@@ -308,30 +302,22 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
               {usesWheel && backed >= 2 ? (
                 <>
                   <Button size="lg" loading={tx.pending} onClick={spin}>
-                    Spin the wheel
+                    {a.spin}
                   </Button>
-                  <p className="mt-3 text-[13px] leading-snug text-muted">
-                    One transaction. It freezes the auction and asks the VRF oracle for randomness
-                    (fee 0.0005 SOL). The oracle then settles the result on-chain; nobody, including
-                    you, can change or redo it.
-                  </p>
+                  <p className="mt-3 text-[13px] leading-snug text-muted">{a.spinNote}</p>
                 </>
               ) : backed >= 1 && (!usesWheel || backed === 1) ? (
                 <>
                   <Button size="lg" loading={tx.pending} onClick={settle}>
-                    Close and settle
+                    {a.settle}
                   </Button>
                   <p className="mt-3 text-[13px] leading-snug text-muted">
-                    {usesWheel
-                      ? "Only one option has backing, so it wins without a spin."
-                      : "The option with the most money wins. Ties go to the earlier option."}
+                    {usesWheel ? a.settleOne : a.settleTop}
                   </p>
                 </>
               ) : (
                 <p className="text-[14px] text-muted">
-                  {pastDeadline
-                    ? "Backing is closed and nothing was backed. Cancel the auction to finish it."
-                    : "The wheel needs at least two backed options before it can spin."}
+                  {pastDeadline ? a.nothingBacked : a.needTwo}
                 </p>
               )}
             </div>
@@ -339,22 +325,18 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
 
           {waiting ? (
             <div className="mt-5 border-t border-line pt-5">
-              <p className="text-[14px] font-semibold">Waiting for the oracle…</p>
+              <p className="text-[14px] font-semibold">{a.waiting}</p>
               {canRetry && isCreator ? (
                 <div className="mt-3">
                   <Button variant="secondary" loading={tx.pending} onClick={spin}>
-                    Ask again
+                    {a.askAgain}
                   </Button>
-                  <p className="mt-2 text-[13px] text-muted">
-                    The last request expired without an answer. A new one costs another 0.0005 SOL.
-                  </p>
+                  <p className="mt-2 text-[13px] text-muted">{a.askAgainNote}</p>
                 </div>
               ) : null}
               {canRetry ? (
                 <p className="mt-3 text-[13px] leading-snug text-muted">
-                  If no answer ever arrives, backers can take their money back from{" "}
-                  {formatDateTime(post.spinRequestedTs + AUCTION_GRACE_SECS)}. Asking again does not
-                  move that date.
+                  {a.refundFrom(formatDateTime(post.spinRequestedTs + AUCTION_GRACE_SECS))}
                 </p>
               ) : null}
             </div>
@@ -374,16 +356,12 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
               <h3 className="font-bold">
                 {verification.matches
                   ? hasRandomness
-                    ? "Provably fair: verified in your browser"
-                    : "Verified in your browser"
-                  : "The stored result does not match a local recomputation"}
+                    ? a.fairTitle
+                    : a.verifiedTitle
+                  : a.mismatchTitle}
               </h3>
               <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-muted">
-                {hasRandomness
-                  ? `This page took the amounts and the randomness stored in the auction account and ran the same math as the program. It got the same ${
-                      auction.mode === "wheelInstant" ? "landing point" : "knock-out order"
-                    } and the same winner. The animation above is a replay of that result, not a simulation.`
-                  : "The winner is simply the option with the largest amount in the auction account."}
+                {hasRandomness ? a.fairBody(auction.mode === "wheelInstant") : a.topBody}
               </p>
             </div>
           </div>
@@ -391,17 +369,17 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
           {hasRandomness ? (
             <dl className="mt-5 grid grid-cols-1 gap-4 text-[13px] sm:grid-cols-2">
               <div className="min-w-0">
-                <dt className="text-muted">Randomness (VRF output)</dt>
+                <dt className="text-muted">{a.randomness}</dt>
                 <dd className="mt-1 font-mono break-all text-ink">{auction.randomness}</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-muted">Delivered by the oracle in</dt>
+                <dt className="text-muted">{a.deliveredIn}</dt>
                 <dd className="mt-1">
                   {callbackTx ? (
                     <AddressPill value={callbackTx} kind="tx" />
                   ) : (
                     <ExplorerLink value={history.data?.account ?? post.address}>
-                      Auction account history
+                      {a.history}
                     </ExplorerLink>
                   )}
                 </dd>
@@ -412,18 +390,19 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
           {hasRandomness && verification.local.rounds.length > 0 ? (
             <details className="mt-5">
               <summary className="cursor-pointer text-[13px] font-semibold underline decoration-white/30 underline-offset-4">
-                Show every draw
+                {a.showDraws}
               </summary>
               <p className="mt-3 text-[13px] leading-relaxed text-muted">
-                Round <span className="font-mono">n</span> takes the first 16 bytes of{" "}
-                <span className="font-mono">sha256(randomness ‖ n)</span> as a little-endian number,
-                modulo the total weight of the options still on the wheel.
+                {a.drawsBody(
+                  <span className="font-mono">n</span>,
+                  <span className="font-mono">sha256(randomness ‖ n)</span>,
+                )}
               </p>
               <ol className="mt-3 flex flex-col gap-1 font-mono text-[12px] text-muted">
                 {verification.local.rounds.map((round) => (
                   <li key={round.round} className="break-all">
-                    <span className="text-ink">#{round.round + 1}</span> draw {round.target.toString()} of{" "}
-                    {round.totalWeight.toString()} →{" "}
+                    <span className="text-ink">#{round.round + 1}</span>{" "}
+                    {a.draw(round.target.toString(), round.totalWeight.toString())}{" "}
                     <span className="text-ink">{auction.options[round.picked]?.label}</span>
                   </li>
                 ))}

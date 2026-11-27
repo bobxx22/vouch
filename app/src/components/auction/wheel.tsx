@@ -6,6 +6,7 @@ import { FastForward, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/client/i18n";
 import { setPref, usePrefs, useReduceMotion } from "@/lib/client/prefs";
 import { wheelSound } from "@/lib/client/sound";
 import type { AuctionModeName } from "@/lib/shared/types";
@@ -131,6 +132,7 @@ function openingCandidates(options: WheelOption[], mode: AuctionModeName): Wheel
 
 export function Wheel({ options, mode, phase, randomness, onStageChange, className }: WheelProps) {
   const reduceMotion = useReduceMotion();
+  const w = useT().wheel;
   const rotation = useMotionValue(0);
   const runId = useRef(0);
   const playing = useRef<ReturnType<typeof animate> | null>(null);
@@ -349,34 +351,34 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
 
   const hubTop =
     stage.name === "waiting"
-      ? "Asking the"
+      ? w.asking
       : stage.name === "spinning" || stage.name === "landed"
         ? mode === "wheelInstant"
-          ? "Spinning"
-          : `Round ${stage.round + 1}`
+          ? w.spinning
+          : w.round(stage.round + 1)
         : stage.name === "done"
-          ? "Winner"
+          ? w.winner
           : `${backedOptions(amounts)}`;
   const hubBottom =
     stage.name === "waiting"
-      ? "oracle"
+      ? w.oracle
       : stage.name === "spinning" || stage.name === "landed"
         ? mode === "wheelInstant"
           ? ""
-          : `of ${roundCount}`
+          : w.ofRounds(roundCount)
         : stage.name === "done"
           ? ""
-          : "on the wheel";
+          : w.onTheWheel;
 
   const announcement =
     stage.name === "landed" && landedOn !== undefined
       ? mode === "wheelInstant"
-        ? `The wheel stopped on ${options[landedOn]?.label}.`
-        : `Round ${stage.round + 1}: ${options[landedOn]?.label} is out.`
+        ? w.stoppedOn(options[landedOn]?.label ?? "")
+        : w.roundOut(stage.round + 1, options[landedOn]?.label ?? "")
       : stage.name === "done" && winner
-        ? `${winner.label} wins.`
+        ? w.wins(winner.label)
         : stage.name === "waiting"
-          ? "Waiting for verifiable randomness."
+          ? w.waiting
           : "";
 
   return (
@@ -456,7 +458,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.35, ease: SPIN_EASE }}
               >
-                <div className="text-[11px] font-bold text-muted">Winner</div>
+                <div className="text-[11px] font-bold text-muted">{w.winner}</div>
                 <div
                   className="display line-clamp-2 leading-tight wrap-anywhere"
                   style={{ fontSize: hubLabelSize(truncate(winner.label, 24)) }}
@@ -486,7 +488,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
             icon={<FastForward className="size-4" aria-hidden />}
             onClick={showFinal}
           >
-            Skip to result
+            {w.skip}
           </Button>
         ) : stage.name === "done" && outcome && outcome.rounds.length > 0 && !reduceMotion ? (
           <Button
@@ -495,7 +497,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
             icon={<RotateCcw className="size-4" aria-hidden />}
             onClick={() => void play()}
           >
-            Replay the spin
+            {w.replay}
           </Button>
         ) : null}
         {/* Nothing moves with reduced motion, so there is nothing to hear either. */}
@@ -508,12 +510,13 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
 /** Mutes and unmutes the wheel. The same preference as "Wheel sound" in Settings. */
 function SoundToggle() {
   const on = usePrefs().sound === "on";
+  const w = useT().wheel;
   return (
     <button
       type="button"
       aria-pressed={on}
-      aria-label="Wheel sound"
-      title={on ? "Mute the wheel" : "Unmute the wheel"}
+      aria-label={w.sound}
+      title={on ? w.mute : w.unmute}
       onClick={() => {
         setPref("sound", on ? "off" : "on");
         // Switching it on is a click, which is what lets the browser start audio.

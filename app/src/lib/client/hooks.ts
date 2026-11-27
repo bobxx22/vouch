@@ -26,6 +26,7 @@ import { sendAndConfirm } from "@/lib/solana/send";
 
 import { api } from "./api";
 import { describeError } from "./errors";
+import { getT } from "./i18n";
 import type { AppClient } from "./solana";
 
 export function useApp(): AppClient {
@@ -102,7 +103,7 @@ export function useEnsureSession() {
       await queryClient.invalidateQueries({ queryKey: ["me"] });
       return true;
     } catch (error) {
-      toast.error("Sign-in was not completed", { description: describeError(error) });
+      toast.error(getT().tx.signInFailed, { description: describeError(error) });
       return false;
     }
   }, [client, wallet, openWallet, queryClient]);
@@ -259,7 +260,7 @@ export function useTx() {
       }
       setPending(true);
       const id = toast.loading(options.pending, {
-        description: "Confirm in your wallet",
+        description: getT().tx.confirmInWallet,
       });
       try {
         const instructions = await build(signer);
@@ -268,9 +269,9 @@ export function useTx() {
         const signature = result.context.signature;
         toast.success(options.success, {
           id,
-          description: options.successDescription ?? "Confirmed on Solana devnet",
+          description: options.successDescription ?? getT().common.confirmedOnDevnet,
           action: {
-            label: "Explorer",
+            label: getT().common.explorer,
             onClick: () => window.open(explorerTxUrl(signature), "_blank", "noopener"),
           },
           duration: 6_000,
@@ -286,7 +287,7 @@ export function useTx() {
       } catch (error) {
         // The toast carries the plain-language version; the console keeps the raw error.
         console.error("[tx] failed", error);
-        toast.error("Transaction not sent", { id, description: describeError(error) });
+        toast.error(getT().tx.notSent, { id, description: describeError(error) });
         return null;
       } finally {
         setPending(false);

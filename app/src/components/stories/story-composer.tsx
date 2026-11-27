@@ -14,24 +14,16 @@ import { inputClass } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
 import { api, uploadFile } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
-import { formatUsd, parseUsd } from "@/lib/client/format";
+import { cleanAmountInput, formatUsd, parseUsd } from "@/lib/client/format";
 import { useEnsureSession, useMyProfile, useResetOnOpen, useWallet } from "@/lib/client/hooks";
+import { useT } from "@/lib/client/i18n";
 import { blurPreview, prepareMedia, type PreparedMedia } from "@/lib/client/media";
 import { useFeed } from "@/lib/client/posts";
 import type { StoryAccess } from "@/lib/shared/types";
 
 import { STORY_BACKGROUNDS, type StoryBackgroundKey } from "./story-style";
 
-const ACCESS: { value: StoryAccess; label: string; hint: string }[] = [
-  { value: "public", label: "Everyone", hint: "Anyone who opens your profile or the feed." },
-  { value: "followers", label: "Followers", hint: "People who follow you." },
-  {
-    value: "supporters",
-    label: "Supporters",
-    hint: "People whose lifetime support of you, counted on-chain, reaches the amount you set.",
-  },
-  { value: "post_donors", label: "Backers of a post", hint: "People who backed one of your posts." },
-];
+const ACCESS: StoryAccess[] = ["public", "followers", "supporters", "post_donors"];
 
 const THRESHOLDS = ["1", "5", "20", "50"];
 
@@ -50,6 +42,8 @@ export function StoryComposer({ open, onOpenChange }: Props) {
   const posts = useFeed({ creator: wallet }, open && Boolean(wallet));
   const ensureSession = useEnsureSession();
   const queryClient = useQueryClient();
+  const t = useT();
+  const c = t.composer;
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [mode, setMode] = useState<"media" | "text">("media");
@@ -85,18 +79,18 @@ export function StoryComposer({ open, onOpenChange }: Props) {
       const prepared = await prepareMedia(file);
       setMedia({ ...prepared, objectUrl: URL.createObjectURL(prepared.blob) });
     } catch (error) {
-      toast.error("This file can't be used", { description: describeError(error) });
+      toast.error(c.badFile, { description: describeError(error) });
     }
   };
 
   const problem = ((): string | null => {
-    if (mode === "media" && !media) return "Pick a picture or a video.";
-    if (mode === "text" && !body.trim()) return "Write something.";
+    if (mode === "media" && !media) return c.pickMedia;
+    if (mode === "text" && !body.trim()) return c.writeSomething;
     if (access === "supporters") {
-      if (!onChain) return "Claim a username first: support is counted against your on-chain profile.";
-      if (!minSupport || minSupport <= 0n) return "Set the amount that unlocks this story.";
+      if (!onChain) return c.claimFirst;
+      if (!minSupport || minSupport <= 0n) return c.setAmount;
     }
-    if (access === "post_donors" && !post) return "Pick the post whose backers may see this.";
+    if (access === "post_donors" && !post) return c.pickPost;
     return null;
   })();
 
@@ -131,10 +125,10 @@ export function StoryComposer({ open, onOpenChange }: Props) {
         queryClient.invalidateQueries({ queryKey: ["story-tray"] }),
         queryClient.invalidateQueries({ queryKey: ["stories"] }),
       ]);
-      toast.success("Story is live", { description: "It disappears in 24 hours." });
+      toast.success(c.live, { description: c.disappears });
       onOpenChange(false);
     } catch (error) {
-      toast.error("The story was not posted", { description: describeError(error) });
+      toast.error(c.failed, { description: describeError(error) });
     } finally {
       setBusy(false);
     }
@@ -146,8 +140,8 @@ export function StoryComposer({ open, onOpenChange }: Props) {
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="New story"
-      description="Visible for 24 hours."
+      title={c.title}
+      description={c.description}
       footer={
         <div>
           {problem ? (
@@ -155,31 +149,31 @@ export function StoryComposer({ open, onOpenChange }: Props) {
               {problem}{" "}
               {access === "supporters" && !onChain ? (
                 <Link href="/u/me" className="underline underline-offset-2" onClick={() => onOpenChange(false)}>
-                  Open your profile
+                  {c.openProfile}
                 </Link>
               ) : null}
             </p>
           ) : null}
           <Button full size="lg" loading={busy} disabled={Boolean(problem)} onClick={share}>
-            Share story
+            {c.share}
           </Button>
         </div>
       }
     >
-      <div className="flex gap-2" role="group" aria-label="Kind of story">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={c.kindAria}>
         <Chip
           selected={mode === "media"}
           icon={<ImagePlus className="size-4" aria-hidden />}
           onClick={() => setMode("media")}
         >
-          Photo or video
+          {c.media}
         </Chip>
         <Chip
           selected={mode === "text"}
           icon={<Type className="size-4" aria-hidden />}
           onClick={() => setMode("text")}
         >
-          Text
+          {c.text}
         </Chip>
       </div>
 
@@ -201,13 +195,13 @@ export function StoryComposer({ open, onOpenChange }: Props) {
             {media ? (
               <div className="relative mx-auto aspect-[9/16] w-44 overflow-hidden border border-line-strong bg-bg">
                 {media.kind === "image" ? (
-                  <img src={media.objectUrl} alt="Story preview" className="size-full object-cover" />
+                  <img src={media.objectUrl} alt={c.previewAlt} className="size-full object-cover" />
                 ) : (
                   <video src={media.objectUrl} muted loop autoPlay playsInline className="size-full object-cover" />
                 )}
                 <button
                   type="button"
-                  aria-label="Remove this file"
+                  aria-label={c.removeFile}
                   onClick={() => setMedia(null)}
                   className="pressable absolute top-1.5 right-1.5 flex size-9 items-center justify-center bg-black/70 text-ink outline-none focus-visible:bg-black"
                 >
@@ -221,8 +215,8 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                 className="pressable flex h-36 w-full flex-col items-center justify-center gap-2 border border-dashed border-line-strong text-muted outline-none hover:text-ink focus-visible:border-white"
               >
                 <ImagePlus className="size-6" aria-hidden />
-                <span className="text-[15px] font-semibold">Choose a photo or a video</span>
-                <span className="text-[12px] text-faint">JPEG, PNG, WebP, GIF, MP4 or WebM</span>
+                <span className="text-[15px] font-semibold">{c.choose}</span>
+                <span className="text-[12px] text-faint">{c.formats}</span>
               </button>
             )}
           </>
@@ -237,20 +231,20 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                 onChange={(event) => setBody(event.target.value)}
                 maxLength={280}
                 rows={3}
-                placeholder="Say it in a few words"
-                aria-label="Story text"
+                placeholder={c.textPlaceholder}
+                aria-label={c.textAria}
                 className="display w-full resize-none bg-transparent text-2xl outline-none placeholder:text-current placeholder:opacity-50"
                 style={{ fontSize: 24 }}
               />
             </div>
-            <div className="mt-3 flex gap-2" role="radiogroup" aria-label="Background">
+            <div className="mt-3 flex gap-2" role="radiogroup" aria-label={c.background}>
               {(Object.keys(STORY_BACKGROUNDS) as StoryBackgroundKey[]).map((key) => (
                 <button
                   key={key}
                   type="button"
                   role="radio"
                   aria-checked={background === key}
-                  aria-label={STORY_BACKGROUNDS[key].label}
+                  aria-label={c.backgrounds[key]}
                   onClick={() => setBackground(key)}
                   className={clsx(
                     // The outer shape is the selection frame; the colour sits inside it.
@@ -271,9 +265,10 @@ export function StoryComposer({ open, onOpenChange }: Props) {
       </div>
 
       <fieldset className="mt-6">
-        <legend className="mb-2 text-[13px] font-semibold">Who can open it</legend>
+        <legend className="mb-2 text-[13px] font-semibold">{c.who}</legend>
         <div className="flex flex-col gap-1.5" role="radiogroup">
-          {ACCESS.map((option) => {
+          {ACCESS.map((value) => {
+            const option = { value, ...c.access[value] };
             const selected = access === option.value;
             return (
               <div key={option.value}>
@@ -301,7 +296,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                 {selected && option.value === "supporters" ? (
                   <div className="border-x border-b border-line-strong px-4 py-4">
                     <label htmlFor="story-threshold" className="mb-2 block text-[13px] font-semibold">
-                      Unlocks at
+                      {c.unlocksAt}
                     </label>
                     <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
                       <span className="stat pl-4 text-2xl text-muted" aria-hidden>
@@ -310,14 +305,14 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                       <input
                         id="story-threshold"
                         value={threshold}
-                        onChange={(event) => setThreshold(event.target.value.replace(/[^\d.]/g, ""))}
+                        onChange={(event) => setThreshold(cleanAmountInput(event.target.value))}
                         inputMode="decimal"
                         autoComplete="off"
                         enterKeyHint="done"
                         className="stat w-full min-w-0 bg-transparent px-2 py-2.5 outline-none"
                         style={{ fontSize: 24 }}
                       />
-                      <span className="pr-4 text-[13px] whitespace-nowrap text-muted">of support</span>
+                      <span className="pr-4 text-[13px] whitespace-nowrap text-muted">{c.ofSupport}</span>
                     </div>
                     <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
                       {THRESHOLDS.map((value) => (
@@ -327,11 +322,11 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                       ))}
                     </div>
                     <p className="mt-3 text-[13px] leading-snug text-muted">
-                      Everyone else sees a blurred preview and{" "}
-                      <span className="text-ink">
-                        “Tip {minSupport ? formatUsd(minSupport) : "$…"} to unlock”
-                      </span>
-                      .
+                      {c.blurredNote(
+                        <span className="text-ink">
+                          {c.tipQuote(minSupport ? formatUsd(minSupport) : "$…")}
+                        </span>,
+                      )}
                     </p>
                   </div>
                 ) : null}
@@ -339,11 +334,11 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                 {selected && option.value === "post_donors" ? (
                   <div className="border-x border-b border-line-strong px-4 py-4">
                     {ownPosts.length === 0 ? (
-                      <p className="text-[13px] text-muted">You have no posts yet.</p>
+                      <p className="text-[13px] text-muted">{c.noPosts}</p>
                     ) : (
                       <>
                         <label htmlFor="story-post" className="mb-2 block text-[13px] font-semibold">
-                          Post
+                          {c.post}
                         </label>
                         <select
                           id="story-post"
@@ -351,7 +346,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                           onChange={(event) => setPost(event.target.value)}
                           className={inputClass}
                         >
-                          <option value="">Choose a post</option>
+                          <option value="">{c.choosePost}</option>
                           {ownPosts.map((entry) => (
                             <option key={entry.address} value={entry.address}>
                               {entry.title}
