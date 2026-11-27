@@ -12,6 +12,7 @@ moment, how the wheel is fair, and how supporter-only stories are gated.
 - [Sign-in, content and proofs](#sign-in-content-and-proofs)
 - [Your data: download and delete](#your-data-download-and-delete)
 - [Preferences](#preferences)
+- [Languages](#languages)
 - [Blinks](#blinks)
 - [Security notes](#security-notes)
 - [Known limits](#known-limits)
@@ -301,12 +302,41 @@ fails, nothing has been forgotten and the request can be repeated. The rows then
 
 ## Preferences
 
-Layout and comfort settings (collapsed rail, reduced motion, feed layout, wheel sound) belong to a browser,
-not to a wallet. They are one JSON value in `localStorage`, validated against an allow-list, and never reach
+Layout and comfort settings (collapsed rail, reduced motion, feed layout, wheel sound, language) belong to
+a browser, not to a wallet. They are one JSON value in `localStorage`, validated against an allow-list, and never reach
 the server. Because the page shell is prerendered without knowing the visitor, a few lines of script in the
 document head copy the settings CSS depends on onto `<html>` before the first paint, so a collapsed rail is
 collapsed from the first frame. "Reduce motion" follows the system unless it is switched on or off in
 Settings; CSS and components read the same answer.
+
+## Languages
+
+The interface speaks English and Russian. Each language is one file in `app/src/lib/i18n`:
+
+- **English is the source and the type.** `en.tsx` is a plain object; its shape is the type every other
+  dictionary must match, so a missing or misspelled entry is a compile error, not a blank label.
+- **Sentences with values are functions.** `(count) => ...` keeps word order and plural forms inside
+  the language file. Russian needs three plural forms (1 взнос, 2 взноса, 5 взносов), chosen with
+  `Intl.PluralRules`.
+- **Numbers and dates follow the language** (`$1,250` and `$1 250`, `3d 4h` and `3 д 4 ч`). The dollar
+  sign stays in front in both. Amount fields accept a decimal comma, because that is the only
+  separator a Russian numeric keypad has.
+- **The server stays language-free.** It answers errors in English sentences; the Russian dictionary
+  maps them by their text, and a test reads the server's source and fails if a sentence has no
+  translation. Blinks and link previews are for other apps and stay in English.
+
+English is in the main bundle; Russian is a separate chunk that is downloaded when chosen. The choice is
+a browser preference. Since the page shell is prerendered in English, the start-up script marks the page
+as pending for someone who chose Russian, CSS keeps it out of sight, and the app lifts the mark as soon as
+the dictionary is in place (a timer lifts it regardless after four seconds). The result is a moment of
+dark background instead of English text flashing by.
+
+Archivo, the typeface, has no Cyrillic. A second variable family (Roboto Flex) stands behind it for those
+letters, with the same weight and width axes, so headings keep their wide, heavy style in Russian and in
+Ukrainian content. Browsers pick a family per character, so the second font is only downloaded by pages
+that actually show Cyrillic.
+
+Adding a language is one new dictionary file, one entry in the list of languages, and its name.
 
 ## Blinks
 

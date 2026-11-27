@@ -125,6 +125,7 @@ idl/vouch.json       committed IDL
 app/                 Next.js 16 app (App Router, React 19, Tailwind 4)
   src/app/             pages and API route handlers (including /api/actions/* Blinks)
   src/components/      feed, post, auction wheel, promise panel, stories, profile, wallet, settings
+  src/lib/i18n/        dictionaries: English (the source and the type) and Russian
   src/lib/solana/      instruction builders, PDAs, wheel port, status mirror
   src/lib/server/      chain reads, database, storage, sessions, story gating
   src/generated/vouch/ generated program client (do not edit)
@@ -163,7 +164,7 @@ Useful scripts (run from `app/`):
 
 | Command | What it does |
 |---|---|
-| `pnpm test` | wheel math against the Rust vectors; transaction size of the largest auction; saved preferences; the data download and deletion endpoints against real sign-ins |
+| `pnpm test` | wheel math against the Rust vectors; transaction size of the largest auction; saved preferences; the data download and deletion endpoints against real sign-ins; the dictionaries (nothing untranslated, every server sentence covered, the money rule worded like the Blink) |
 | `pnpm typecheck` / `pnpm lint` / `pnpm build` | the same checks CI runs |
 | `pnpm script devnet-setup` | one-time: create the test mint and the program config |
 | `pnpm script devnet-smoke` | full auction flow on devnet against the live VRF oracle |
@@ -175,8 +176,9 @@ Useful scripts (run from `app/`):
 
 In development the page shows a small **Live / Worst case / Empty / One** switch. It swaps the API for stress
 fixtures (the longest title the program stores, sixteen options with 32-byte labels, nine-figure amounts,
-right-to-left and CJK names, empty lists), so layouts are checked against the worst data the system can hold,
-not only against tidy demo content. It is not part of production builds.
+right-to-left, CJK and Ukrainian text at the byte limits, empty lists), so layouts are checked against the
+worst data the system can hold, not only against tidy demo content. Switch the language to Russian in
+Settings to add the longer labels of a translation to the same test. It is not part of production builds.
 
 ## Deploying
 
@@ -219,6 +221,11 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     cannot be deleted by anyone.
   - **Feed as a grid**, next to the swipe deck, and **sound for the wheel** (ticks, a landing, a chord for
     the winner), synthesised in the browser.
+  - **Two languages: English and Russian.** All interface text lives in typed dictionaries
+    (`app/src/lib/i18n`), with a switch in Settings; numbers, dates, plurals and the server's error
+    sentences follow the language, and Cyrillic gets a typeface with the same weight and width axes as
+    the Latin one. The layouts were then stress-tested in Russian with Ukrainian worst-case content at
+    375 px and 320 px, and what broke was fixed.
   - Cloud deployment, testing on real phones and wallets, the demo video. _Updated at submission._
 
 Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and

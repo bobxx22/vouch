@@ -8,8 +8,9 @@ can resume after an interruption: read this file first, then `git status` and `g
 - **Current phase:** 5 — everything is built and verified locally on devnet; what is left needs accounts
   (GitHub push, Vercel, Supabase) and a phone.
 - **Built during the hackathon so far (27 Nov):** collapsible rail, settings sheet (motion, feed layout,
-  wheel sound, wallet and session, download / delete my data), feed grid, wheel sound. Verified in the
-  browser at 1280 px and 375 px; `pnpm typecheck`, `lint`, `test` (59) and `build` pass. Not pushed yet.
+  wheel sound, wallet and session, download / delete my data), feed grid, wheel sound, English + Russian
+  with a language switch. Verified in the browser at 1280 px, 375 px and 320 px in both languages;
+  `pnpm typecheck`, `lint`, `test` (75) and `build` pass. Not pushed yet.
 - **Verified in the browser on devnet (26 Nov):** faucet, username, all three kinds of posts, contributions,
   claim, refund (failed, cancelled, broken promise with bond share), cancel, the whole promise flow (proof with
   hash check, approval, dispute, arbiter ruling), all three auction modes (elimination and single spin against
@@ -177,6 +178,29 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
 38. **The feed has two layouts.** The swipe deck stays the default; the grid shows every open post at once.
     The switch is in the feed header and in Settings (same preference).
 
+39. **Languages: English (default) and Russian.** No detection of the browser language: English until the
+    person picks Russian in Settings, so the demo looks the same on every machine. Ukrainian is not shipped
+    (it was not asked for); it is used as worst-case *content* in the stress fixtures, and the dictionary
+    type makes it a one-file addition (`lib/i18n/uk.tsx` + one entry in `PREF_CHOICES.locale`).
+40. **Dictionaries are typed objects, not key strings.** `en.tsx` is the source; `typeof en` is the type of
+    every translation. Parametrised sentences are functions. Helpers that produce text take the dictionary
+    as an argument, which forces their callers to subscribe to language changes.
+41. **Dollar amounts keep the `$` in front in Russian** (`$1 250`, `$12,50`, `$1,2 млрд`): that is how they
+    are written in the products people know, and it keeps the figures close to the width the layouts were
+    drawn for. Grouping and decimals follow the language.
+42. **Server errors are translated by their text**, in the dictionary, instead of adding error codes to
+    35 call sites. A test scans the server source for `fail(...)` sentences and fails on a missing
+    translation. Blinks, preview cards and page titles stay in English.
+43. **No flash of the wrong language.** The prerendered shell is English; the start-up script hides the
+    page for a visitor who saved another language until the dictionary is active (4 s safety timer). A
+    cookie read on the server would have made every page dynamic.
+44. **Cyrillic typeface: Roboto Flex behind Archivo.** Same axes (weight, width), loaded per character
+    range and not preloaded. The loader's automatic stand-in for Archivo claims every character and would
+    have caught Cyrillic first, so only Archivo's own name goes into the stack and a Latin-only stand-in is
+    declared by hand.
+45. **Amounts size themselves to their box** (`figureSize`, container units): the fix for long figures
+    in any language, used by the funding figure, the story threshold and the balances.
+
 ## Plan
 
 | Phase | Scope | State |
@@ -281,3 +305,20 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   - Found on the way: a stylesheet edit made while `next dev` was still starting was not picked up until the
     file changed again; and `describeError` showed the transaction message for failures of the app's own API
     (now the server's sentence is shown).
+- **27 Nov, 08:25** — English + Russian. About 600 entries moved out of 30 components and helpers into
+  `lib/i18n`; language switch in Settings; locale-aware numbers, dates, durations and plurals; server
+  sentences translated on the client; Cyrillic through a second variable font. 16 new tests (75 in total).
+  Stress pass in Russian with Ukrainian worst-case content at 375 px and 320 px, checked with a scanner
+  script in the browser (content off-screen, labels wider than their control, clipped or overflowing text)
+  and by eye. Found and fixed:
+  - an auction option row squeezed the option's name to 15 px next to the longer "Поддержать" button:
+    the amount and the button now wrap together under the name;
+  - "Колесо остановилось" was wider than a grid tile: tags can no longer outgrow their container, and
+    the Russian statuses were shortened;
+  - `$1,2 млрд из $10 млрд` pushed the percentage out of the card, the `$1 000 000` threshold of a
+    locked story was cut off, the SOL balance overflowed its cell at 320 px (in English too): headline
+    figures now size themselves to their box;
+  - the story's access tag crowded the author's name out of the header: the tag is the part that shrinks;
+  - the new layout switch did not fit next to the English tabs at 320 px: tighter below 360 px;
+  - a post whose picture fails to load showed a broken-image icon: falls back to the generated backdrop;
+  - Cyrillic was drawn in Arial at first, because the font loader's stand-in claimed it (decision 44).
