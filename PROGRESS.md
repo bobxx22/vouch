@@ -5,12 +5,12 @@ can resume after an interruption: read this file first, then `git status` and `g
 
 ## Status
 
-- **Current phase:** 5 — everything is built and verified locally on devnet; what is left needs accounts
-  (GitHub push, Vercel, Supabase) and a phone.
+- **Current phase:** 5 — everything is built, verified locally on devnet and pushed; what is left needs
+  accounts (Vercel, Supabase) and a phone.
 - **Built during the hackathon so far (27 Nov):** collapsible rail, settings sheet (motion, feed layout,
   wheel sound, wallet and session, download / delete my data), feed grid, wheel sound, English + Russian
   with a language switch, a "Dimmed" theme. Verified in the browser at 1280 px, 375 px and 320 px in both
-  languages; `pnpm typecheck`, `lint`, `test` (76) and `build` pass. Not pushed yet.
+  languages; `pnpm typecheck`, `lint`, `test` (76) and `build` pass. Pushed on 27 Nov.
 - **Verified in the browser on devnet (26 Nov):** faucet, username, all three kinds of posts, contributions,
   claim, refund (failed, cancelled, broken promise with bond share), cancel, the whole promise flow (proof with
   hash check, approval, dispute, arbiter ruling), all three auction modes (elimination and single spin against
@@ -18,9 +18,9 @@ can resume after an interruption: read this file first, then `git status` and `g
   the unlock-by-tip flow, profile editing, phone-width layout, worst-case data.
 - **Checked from the command line:** Blink endpoints (descriptions, unsigned transactions simulate fine on devnet,
   readable errors), link-preview metadata, production build (`pnpm build`) and a smoke test of `next start`.
-- **CI:** green on the last pushed commit (program build + tests + IDL check, app typecheck + lint + tests +
-  build). The fixes from the review pass of 26 Nov (evening) are committed locally and pass the same checks
-  here: 60 program tests, 30 app tests; they still have to be pushed.
+- **CI:** green on the push of 27 Nov (program build + tests + IDL check, app typecheck + lint + tests +
+  build): 60 program tests, 76 app tests. That run covers the fixes from the review pass of 26 Nov (evening)
+  and the hackathon work of 27 Nov.
 - **Not verified yet (needs things this machine does not have):** real wallets (Phantom, Solflare, Backpack),
   Mobile Wallet Adapter on Android / Seeker, Blinks through dial.to (needs a public URL), Supabase database and
   storage drivers.
@@ -226,8 +226,8 @@ Cut so far: packaging for the dApp Store (TWA). Everything else in the original 
 Things that cannot be scripted (accounts, logins, approvals), in the order they unblock work:
 
 - [x] **First push**: done 26 Nov, https://github.com/bobxx22/vouch. The local-tooling names stay in `.gitignore` as asked.
-- [ ] **Push** the review fixes of 26 Nov (evening) and the hackathon work of 27 Nov (28 local commits):
-      `git push`, then check that CI stays green.
+- [x] **Push** of the review fixes of 26 Nov (evening) and the hackathon work of 27 Nov: done 27 Nov
+      (29 commits), CI green.
 - [x] **Top up devnet SOL**: done by the user on 26 Nov, deployer now holds 12.18 SOL (a program upgrade is possible again).
 - [ ] **Supabase project** (free tier). Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
       connection string `DATABASE_URL` (Connect → Transaction pooler) into `.env.local` to test the cloud drivers
@@ -341,3 +341,7 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   amount field and the wheel sound after a tap.
   Deployer balance: 11.90 SOL (one sponsored faucet top-up of 0.02 SOL at 06:56, before today's work; the
   work itself spent nothing from it).
+- **27 Nov, 08:55** — Pushed the 29 local commits (`8b29685..2ee8eaf`): the review fixes of 26 Nov (evening)
+  and today's work. Checked before the push: no key, `.env` file or local note is tracked, and nothing in the
+  diff looks like a secret. CI on the pushed head is green (run 45954985719): 60 program tests, 76 app tests,
+  the committed IDL matches the build.
