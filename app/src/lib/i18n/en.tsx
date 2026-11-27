@@ -91,6 +91,7 @@ export const en = {
     newest: "Newest",
     endingSoon: "Ending soon",
     almostFunded: "Almost funded",
+    sort: "Sort by",
     layout: "Feed layout",
     layoutSwipe: "Swipe: one post at a time",
     layoutGrid: "Grid: many posts at a glance",

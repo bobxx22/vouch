@@ -215,7 +215,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                 className="pressable flex h-36 w-full flex-col items-center justify-center gap-2 border border-dashed border-line-strong text-muted outline-none hover:text-ink focus-visible:border-white"
               >
                 <ImagePlus className="size-6" aria-hidden />
-                <span className="text-[15px] font-semibold">{c.choose}</span>
+                <span className="text-[15px] font-medium">{c.choose}</span>
                 <span className="text-[12px] text-faint">{c.formats}</span>
               </button>
             )}
@@ -265,7 +265,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
       </div>
 
       <fieldset className="mt-6">
-        <legend className="mb-2 text-[13px] font-semibold">{c.who}</legend>
+        <legend className="mb-2 text-[13px] font-medium">{c.who}</legend>
         <div className="flex flex-col gap-1.5" role="radiogroup">
           {ACCESS.map((value) => {
             const option = { value, ...c.access[value] };
@@ -286,7 +286,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                     <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
                   )}
                   <span className="min-w-0">
-                    <span className="block font-semibold">{option.label}</span>
+                    <span className="block font-medium">{option.label}</span>
                     <span className={clsx("block text-[13px] leading-snug", selected ? "text-black/70" : "text-muted")}>
                       {option.hint}
                     </span>
@@ -295,7 +295,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
 
                 {selected && option.value === "supporters" ? (
                   <div className="border-x border-b border-line-strong px-4 py-4">
-                    <label htmlFor="story-threshold" className="mb-2 block text-[13px] font-semibold">
+                    <label htmlFor="story-threshold" className="mb-2 block text-[13px] font-medium">
                       {c.unlocksAt}
                     </label>
                     <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
@@ -337,7 +337,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                       <p className="text-[13px] text-muted">{c.noPosts}</p>
                     ) : (
                       <>
-                        <label htmlFor="story-post" className="mb-2 block text-[13px] font-semibold">
+                        <label htmlFor="story-post" className="mb-2 block text-[13px] font-medium">
                           {c.post}
                         </label>
                         <select

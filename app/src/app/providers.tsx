@@ -112,11 +112,11 @@ export function Providers({ children }: { children: ReactNode }) {
             toastOptions={{
               classNames: {
                 toast:
-                  "!bg-elev !border !border-line-strong !text-ink !rounded-none !shadow-[0_24px_60px_rgb(0_0_0/0.6)] !font-sans",
-                title: "!font-semibold !text-[15px]",
+                  "!bg-elev !border !border-line-strong !text-ink !rounded-xl !shadow-[0_24px_60px_rgb(0_0_0/0.6)] !font-sans",
+                title: "!font-medium !text-[15px]",
                 description: "!text-muted !text-[13px]",
-                actionButton: "!bg-green !text-black !font-semibold !rounded-none",
-                cancelButton: "!bg-elev-2 !text-ink !rounded-none",
+                actionButton: "!bg-white !text-black !font-medium !rounded-full",
+                cancelButton: "!bg-elev-3 !text-ink !rounded-full",
               },
             }}
           />

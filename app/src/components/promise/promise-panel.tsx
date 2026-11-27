@@ -131,7 +131,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
         ) : (
           <>
             {s.reviewAhead(
-              <span className="font-semibold text-ink">{formatSpan(post.reviewSecs)}</span>,
+              <span className="font-medium text-ink">{formatSpan(post.reviewSecs)}</span>,
             )}
             {post.reviewSecs < SHORT_REVIEW_SECS && status !== "failed" && status !== "cancelled" ? (
               <span className="mt-1 block text-warn">{s.shortWindow}</span>
@@ -182,7 +182,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
           <h2 className="display text-2xl">{t.promise.title}</h2>
           <p className="text-[13px] text-muted">
             {t.promise.bond}{" "}
-            <span className="nums font-semibold text-ink">{formatUsd(post.bondAmount)}</span>{" "}
+            <span className="nums font-medium text-ink">{formatUsd(post.bondAmount)}</span>{" "}
             {post.bondSlashed
               ? t.promise.bondToSupporters
               : post.bondReturned
@@ -197,7 +197,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
               <div className="flex flex-col items-center">
                 <span
                   className={clsx(
-                    "slant flex size-8 shrink-0 items-center justify-center text-[13px] font-bold [--slant-h:2rem]",
+                    "slant flex size-8 shrink-0 items-center justify-center text-[13px] font-semibold [--slant-h:2rem]",
                     step.state === "done" && "bg-green text-black",
                     step.state === "current" && "bg-white text-black",
                     step.state === "todo" && "bg-white/12 text-muted",
@@ -209,7 +209,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
                 {index < steps.length - 1 ? <span className="w-px flex-1 bg-line" aria-hidden /> : null}
               </div>
               <div className="min-w-0 pb-6">
-                <h3 className={clsx("font-bold", step.state === "todo" && "text-muted")}>
+                <h3 className={clsx("font-semibold", step.state === "todo" && "text-muted")}>
                   {step.title}
                   {step.state === "current" ? <span className="sr-only">{t.promise.currentStep}</span> : null}
                 </h3>
@@ -231,7 +231,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
 
       {hasProof ? (
         <div className="border-t border-line p-5 md:p-6">
-          <h3 className="font-bold">{t.promise.proof}</h3>
+          <h3 className="font-semibold">{t.promise.proof}</h3>
           {proof.data?.note ? (
             <p className="mt-2 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">{proof.data.note}</p>
           ) : null}
@@ -247,7 +247,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
                 href={proof.data.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-block font-semibold underline underline-offset-4"
+                className="mt-3 inline-block font-medium underline underline-offset-4"
               >
                 {t.promise.openProofFile}
               </a>
@@ -273,7 +273,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
           {canVote ? (
             <div className="mt-5 flex flex-wrap items-center gap-3">
               {contribution?.approved ? (
-                <p className="flex items-center gap-2 text-[14px] font-semibold text-green">
+                <p className="flex items-center gap-2 text-[14px] font-medium text-green">
                   <Check className="size-4" aria-hidden /> {t.promise.youApproved}
                 </p>
               ) : (
@@ -295,13 +295,13 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
 
       {notes.data && notes.data.length > 0 ? (
         <div className="border-t border-line p-5 md:p-6">
-          <h3 className="font-bold">{t.promise.disputeHeading}</h3>
+          <h3 className="font-semibold">{t.promise.disputeHeading}</h3>
           <ul className="mt-3 flex flex-col gap-4">
             {notes.data.map((note) => (
               <li key={note.reasonHash} className="flex gap-3">
                 <Avatar author={note.author} size={32} />
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold">{handleOf(note.author)}</p>
+                  <p className="text-[13px] font-medium">{handleOf(note.author)}</p>
                   <p className="mt-1 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">{note.reason}</p>
                 </div>
               </li>
@@ -312,7 +312,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
 
       {isArbiter && status === "disputed" ? (
         <div className="border-t border-line p-5 md:p-6">
-          <h3 className="font-bold">{t.promise.rulingTitle}</h3>
+          <h3 className="font-semibold">{t.promise.rulingTitle}</h3>
           <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-muted">
             {t.promise.rulingBody(formatUsd(post.bondAmount))}
           </p>
@@ -320,7 +320,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
             <Button loading={tx.pending} onClick={() => resolve(true)}>
               {t.promise.ruleKept}
             </Button>
-            <Button variant="danger" loading={tx.pending} onClick={() => resolve(false)}>
+            <Button variant="danger-quiet" loading={tx.pending} onClick={() => resolve(false)}>
               {t.promise.ruleBroken}
             </Button>
           </div>
@@ -376,12 +376,12 @@ function VerifyProof({
         {proof.url ? t.promise.checkFile : t.promise.checkNote}
       </Button>
       {result === "match" ? (
-        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-green" role="status">
+        <span className="flex items-center gap-1.5 text-[13px] font-medium text-green" role="status">
           <BadgeCheck className="size-4" aria-hidden />{" "}
           {proof.url ? t.promise.matchesFile : t.promise.matchesNote}
         </span>
       ) : result === "mismatch" ? (
-        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-danger" role="status">
+        <span className="flex items-center gap-1.5 text-[13px] font-medium text-danger" role="status">
           <TriangleAlert className="size-4" aria-hidden /> {t.promise.mismatch}
         </span>
       ) : result === "error" ? (
@@ -476,7 +476,7 @@ function ProofSheet({
         tabIndex={-1}
         onChange={(event) => setFile(event.target.files?.[0] ?? null)}
       />
-      <label htmlFor="proof-note" className="mt-5 mb-2 block text-[13px] font-semibold">
+      <label htmlFor="proof-note" className="mt-5 mb-2 block text-[13px] font-medium">
         {t.promise.note}
       </label>
       <textarea
@@ -545,7 +545,7 @@ function DisputeSheet({
         </Button>
       }
     >
-      <label htmlFor="dispute-reason" className="mb-2 block text-[13px] font-semibold">
+      <label htmlFor="dispute-reason" className="mb-2 block text-[13px] font-medium">
         {t.promise.disputeLabel}
       </label>
       <textarea

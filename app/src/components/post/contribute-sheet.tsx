@@ -161,7 +161,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
     >
       {auction ? (
         <fieldset className="mb-6">
-          <legend className="mb-2 text-[13px] font-semibold">{t.contribute.option}</legend>
+          <legend className="mb-2 text-[13px] font-medium">{t.contribute.option}</legend>
           <div className="flex flex-col gap-1.5" role="radiogroup">
             {auction.options.map((entry, index) => {
               const selected = !addingOption && option === index;
@@ -180,7 +180,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
                     selected ? "border-white bg-white text-black" : "border-line-strong bg-bg",
                   )}
                 >
-                  <span className="truncate font-semibold">{entry.label}</span>
+                  <span className="truncate font-medium">{entry.label}</span>
                   <span className={clsx("nums shrink-0 text-[13px]", selected ? "text-black/70" : "text-muted")}>
                     {formatUsd(entry.amount, { compact: true })}
                   </span>
@@ -216,7 +216,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
                       setAmountText(usdInputValue(minimum));
                     }
                   }}
-                  className="pressable flex h-12 items-center gap-2 border border-dashed border-line-strong px-4 text-left font-semibold text-muted outline-none hover:text-ink focus-visible:border-white"
+                  className="pressable flex h-12 items-center gap-2 border border-dashed border-line-strong px-4 text-left font-medium text-muted outline-none hover:text-ink focus-visible:border-white"
                 >
                   <Plus className="size-4" aria-hidden />
                   {t.contribute.addOwn}
@@ -227,7 +227,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
         </fieldset>
       ) : null}
 
-      <label htmlFor="contribute-amount" className="mb-2 block text-[13px] font-semibold">
+      <label htmlFor="contribute-amount" className="mb-2 block text-[13px] font-medium">
         {t.common.amount}
       </label>
       <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
@@ -260,7 +260,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
       </div>
 
       <div className="mt-6 border-l-2 border-green pl-4">
-        <p className="text-[13px] font-semibold">{t.common.yourMoney}</p>
+        <p className="text-[13px] font-medium">{t.common.yourMoney}</p>
         <p className="mt-1 text-[14px] leading-relaxed text-muted">{moneyRule(t, post)}</p>
       </div>
     </Sheet>

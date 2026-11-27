@@ -83,7 +83,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 
   return (
     <div>
-      <p className="mb-2 text-[13px] font-semibold">{label}</p>
+      <p className="mb-2 text-[13px] font-medium">{label}</p>
       <div className="flex items-stretch gap-2">
         <input
           readOnly
@@ -94,7 +94,6 @@ function CopyRow({ label, value }: { label: string; value: string }) {
           style={{ fontSize: 13 }}
         />
         <Button
-          variant="light"
           onClick={() => void copy()}
           icon={copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
         >

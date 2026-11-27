@@ -141,7 +141,7 @@ function Row({ label, hint, children }: { label: string; hint: ReactNode; childr
   return (
     <div className="flex flex-col gap-3 border-b border-line py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div className="min-w-0">
-        <p className="text-[15px] font-semibold">{label}</p>
+        <p className="text-[15px] font-medium">{label}</p>
         <p className="mt-0.5 text-[13px] leading-snug text-muted">{hint}</p>
       </div>
       <div className="shrink-0 sm:w-60">{children}</div>
@@ -307,11 +307,11 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
 
       <dl className="mt-4 grid gap-px bg-line sm:grid-cols-2">
         <div className="bg-elev py-3 sm:pr-4">
-          <dt className="text-[15px] font-semibold">{s.onChainTitle}</dt>
+          <dt className="text-[15px] font-medium">{s.onChainTitle}</dt>
           <dd className="mt-1 text-[13px] leading-relaxed text-muted">{s.onChainBody}</dd>
         </div>
         <div className="bg-elev py-3 sm:pl-4">
-          <dt className="text-[15px] font-semibold">{s.offChainTitle}</dt>
+          <dt className="text-[15px] font-medium">{s.offChainTitle}</dt>
           <dd className="mt-1 text-[13px] leading-relaxed text-muted">{s.offChainBody}</dd>
         </div>
       </dl>
@@ -366,14 +366,14 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
                 if (phraseKnown && confirmsDeletion(typed, username) && busy === null) void remove();
               }}
             >
-              <h4 className="text-[15px] font-semibold">{s.confirmTitle}</h4>
+              <h4 className="text-[15px] font-medium">{s.confirmTitle}</h4>
               <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                <span className="font-semibold text-ink">{s.deletedForGood}</span> {s.deletedList}
+                <span className="font-medium text-ink">{s.deletedForGood}</span> {s.deletedList}
               </p>
               <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                <span className="font-semibold text-ink">{s.stays}</span> {s.staysList}
+                <span className="font-medium text-ink">{s.stays}</span> {s.staysList}
               </p>
-              <label htmlFor={inputId} className="mt-4 mb-2 block text-[13px] font-semibold">
+              <label htmlFor={inputId} className="mt-4 mb-2 block text-[13px] font-medium">
                 {s.typeToConfirm(<span className="font-mono">{phrase}</span>)}
               </label>
               <input

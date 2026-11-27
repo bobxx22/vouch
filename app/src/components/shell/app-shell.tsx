@@ -81,7 +81,7 @@ const RAIL_ID = "app-rail";
  * at all while the rail opens and closes: only its edge travels.
  */
 const RAIL_ITEM =
-  "group/rail pressable relative flex h-12 w-full items-center gap-3 px-[13px] text-left text-[15px] font-semibold outline-none focus-visible:bg-white/8";
+  "group/rail pressable relative flex h-11 w-full items-center gap-3 rounded-lg px-[13px] text-left text-[15px] font-medium focus-visible:-outline-offset-2";
 
 /** Visible label of a rail row. It is clipped by the narrowing rail, never removed. */
 function RailLabel({ children, className }: { children: ReactNode; className?: string }) {
@@ -102,7 +102,7 @@ function RailTip({ children, exposed = false }: { children: ReactNode; exposed?:
       aria-hidden={exposed ? undefined : true}
       className={clsx(
         "pointer-events-none absolute top-1/2 left-[calc(100%+1.25rem)] z-10 hidden w-max max-w-64 items-center gap-2",
-        "border border-line-strong bg-elev-2 px-2.5 py-1.5 text-[13px] leading-snug font-semibold whitespace-normal text-ink",
+        "rounded-lg border border-line-strong bg-elev-2 px-2.5 py-1.5 text-[13px] leading-snug font-medium whitespace-normal text-ink",
         "shadow-[0_12px_32px_rgb(0_0_0/0.5)]",
         // Shown after the rail has finished moving, hidden at once.
         "-translate-x-1 -translate-y-1/2 opacity-0 transition-[opacity,translate] duration-150 ease-out motion-reduce:transition-none",
@@ -118,7 +118,7 @@ function RailTip({ children, exposed = false }: { children: ReactNode; exposed?:
 
 function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center border border-line-strong px-1 font-mono text-[11px] font-medium text-muted">
+    <kbd className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[5px] border border-line-strong px-1 font-mono text-[11px] font-medium text-muted">
       {children}
     </kbd>
   );
@@ -167,7 +167,7 @@ function RailToggle() {
       aria-label={collapsed ? t.shell.expandSidebar : t.shell.collapseSidebar}
       aria-controls={RAIL_ID}
       aria-keyshortcuts="["
-      className={clsx(RAIL_ITEM, "text-muted hover:text-ink")}
+      className={clsx(RAIL_ITEM, "text-muted hover:bg-white/5 hover:text-ink")}
     >
       {/* Both icons are rendered and CSS picks one, so the right one is there in the first frame. */}
       <PanelLeftClose className="size-[22px] shrink-0 rail-collapsed:hidden" aria-hidden />
@@ -192,7 +192,7 @@ function RailSettings() {
       type="button"
       onClick={openSettings}
       aria-haspopup="dialog"
-      className={clsx(RAIL_ITEM, "text-muted hover:text-ink")}
+      className={clsx(RAIL_ITEM, "text-muted hover:bg-white/5 hover:text-ink")}
     >
       <Settings className="size-[22px] shrink-0" aria-hidden />
       <RailLabel>{t.common.settings}</RailLabel>
@@ -201,7 +201,7 @@ function RailSettings() {
   );
 }
 
-/** The reminder that this is devnet: a sentence when there is room, a badge when there is not. */
+/** The reminder that this is devnet: a sentence when there is room, a small label when there is not. */
 function RailNote() {
   const note = useT().shell.devnetNote;
   return (
@@ -213,9 +213,7 @@ function RailNote() {
         </p>
       </div>
       <span className="absolute inset-0 hidden items-center justify-center rail-collapsed:flex">
-        <span className="slant inline-flex h-5 items-center bg-white/10 px-1.5 text-[10px] font-bold text-muted [--slant-h:1.25rem]">
-          devnet
-        </span>
+        <span className="eyebrow text-[9px] text-faint">devnet</span>
       </span>
       <RailTip exposed>{note}</RailTip>
     </div>
@@ -242,7 +240,7 @@ function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: st
               aria-current={active ? "page" : undefined}
               className={clsx(
                 RAIL_ITEM,
-                active ? "bg-white/8 text-ink" : "text-muted hover:text-ink",
+                active ? "bg-white/8 text-ink" : "text-muted hover:bg-white/5 hover:text-ink",
               )}
             >
               {item.icon}
@@ -264,7 +262,7 @@ function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: st
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={clsx(
-                "pressable flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold outline-none focus-visible:bg-white/8",
+                "pressable flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium focus-visible:-outline-offset-4",
                 active ? "text-ink" : "text-faint",
               )}
             >
@@ -311,10 +309,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Left rail (desktop) */}
       <aside
         id={RAIL_ID}
-        className="fixed inset-y-0 left-0 z-30 hidden w-[var(--rail-w)] flex-col border-r border-line bg-bg px-3 pt-6 pb-4 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex"
+        className="fixed inset-y-0 left-0 z-30 hidden w-[var(--rail-w)] flex-col border-r border-line bg-bg px-3 pt-5 pb-4 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex"
       >
         {/* Clipped at the rail's edge: collapsed, only the mark is left of the wordmark. */}
-        <Link href="/" className="flex items-center overflow-hidden px-[9px]" aria-label={t.shell.home}>
+        <Link
+          href="/"
+          className="flex h-8 items-center overflow-hidden rounded-md px-[11px]"
+          aria-label={t.shell.home}
+        >
           <Wordmark />
         </Link>
         <Nav variant="rail" />
@@ -328,12 +330,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Top bar */}
-      <header className="pt-safe sticky top-0 z-20 border-b border-line bg-bg/92 backdrop-blur-md">
+      <header className="pt-safe chrome sticky top-0 z-20 border-b border-line">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 lg:px-8">
-          <Link href="/" className="lg:hidden" aria-label={t.shell.home}>
+          <Link href="/" className="rounded-md lg:hidden" aria-label={t.shell.home}>
             <Wordmark compact />
           </Link>
-          <span className="slant hidden h-6 items-center bg-white/10 px-2.5 text-[11px] font-bold text-muted [--slant-h:1.5rem] lg:inline-flex">
+          {/* The network, said once and quietly: a live dot and a label. */}
+          <span className="eyebrow hidden items-center gap-2 text-faint lg:inline-flex">
+            <span className="size-1.5 rounded-full bg-green" aria-hidden />
             devnet
           </span>
           <WalletButton />
@@ -347,7 +351,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Bottom tab bar (phones) */}
       <nav
         aria-label={t.shell.mainNav}
-        className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 backdrop-blur-md lg:hidden"
+        className="pb-safe chrome fixed inset-x-0 bottom-0 z-30 border-t border-line lg:hidden"
       >
         <Nav variant="tabs" />
       </nav>

@@ -80,7 +80,7 @@ export function WalletSheet({
 
         {connected && connected.wallet.accounts.length > 1 ? (
           <div className="mt-4">
-            <p className="mb-2 text-[13px] font-semibold">{t.wallet.account}</p>
+            <p className="mb-2 text-[13px] font-medium">{t.wallet.account}</p>
             <div className="flex gap-2" role="radiogroup" aria-label={t.wallet.account}>
               {connected.wallet.accounts.map((account, index) => {
                 const selected = account.address === address;
@@ -97,7 +97,7 @@ export function WalletSheet({
                         : "pressable flex-1 border border-line-strong px-3 py-2 text-left outline-none hover:border-white/60 focus-visible:border-white"
                     }
                   >
-                    <span className="block text-[13px] font-bold">{account.label ?? t.wallet.accountNumber(index + 1)}</span>
+                    <span className="block text-[13px] font-semibold">{account.label ?? t.wallet.accountNumber(index + 1)}</span>
                     <span className="block font-mono text-[12px] opacity-70">
                       {shortAddress(account.address, 3)}
                     </span>
@@ -148,7 +148,7 @@ export function WalletSheet({
               <Settings className="size-5" aria-hidden />
             </span>
             <span className="flex-1">
-              <span className="block font-semibold">{t.common.settings}</span>
+              <span className="block font-medium">{t.common.settings}</span>
               <span className="block text-[13px] text-muted">{t.wallet.settingsHint}</span>
             </span>
             <ChevronRight className="size-5 text-muted" aria-hidden />
@@ -189,7 +189,7 @@ export function WalletSheet({
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="pressable flex items-center justify-between border-b border-line py-4 font-semibold"
+                  className="pressable flex items-center justify-between border-b border-line py-4 font-medium"
                 >
                   {t.wallet.get(link.name)}
                   <ChevronRight className="size-5 text-muted" aria-hidden />
@@ -210,7 +210,7 @@ export function WalletSheet({
               >
                 <img src={wallet.icon} alt="" width={36} height={36} className="size-9" />
                 <span className="flex-1">
-                  <span className="block text-[17px] font-semibold">{wallet.name}</span>
+                  <span className="block text-[17px] font-medium">{wallet.name}</span>
                   {wallet.name === DEMO_WALLET_NAME ? (
                     <span className="block text-[13px] text-muted">
                       {t.wallet.demoHint}
@@ -247,7 +247,7 @@ function SheetLink({
     <Link href={href} onClick={onNavigate} className={SHEET_ROW}>
       <span className="text-muted">{icon}</span>
       <span className="flex-1">
-        <span className="block font-semibold">{label}</span>
+        <span className="block font-medium">{label}</span>
         <span className="block text-[13px] text-muted">{hint}</span>
       </span>
       <ChevronRight className="size-5 text-muted" aria-hidden />

@@ -84,7 +84,7 @@ export function ClaimUsername({ onDone }: { onDone?: (username: string) => void 
         void submit();
       }}
     >
-      <label htmlFor="username" className="mb-2 block text-[13px] font-semibold">
+      <label htmlFor="username" className="mb-2 block text-[13px] font-medium">
         {t.claim.label}
       </label>
       <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">

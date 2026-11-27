@@ -23,14 +23,14 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/70" />
         <Drawer.Content
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-xl flex-col border-t border-line-strong bg-elev outline-none"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-b-0 border-line bg-elev outline-none"
           aria-describedby={description ? undefined : ""}
         >
-          <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 bg-white/25" aria-hidden />
+          <div className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-white/20" aria-hidden />
           <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5">
-            <Drawer.Title className="display text-[26px]">{title}</Drawer.Title>
+            <Drawer.Title className="display text-2xl">{title}</Drawer.Title>
             {description ? (
-              <Drawer.Description className="mt-1.5 text-[15px] leading-snug text-muted">
+              <Drawer.Description className="mt-2 text-[15px] leading-snug text-muted">
                 {description}
               </Drawer.Description>
             ) : null}

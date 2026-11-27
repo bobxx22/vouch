@@ -289,7 +289,7 @@ export function CreateFlow() {
       <button
         type="button"
         onClick={() => setKind(null)}
-        className="pressable -ml-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted outline-none hover:text-ink focus-visible:text-ink"
+        className="pressable -ml-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted outline-none hover:text-ink focus-visible:text-ink"
       >
         <X className="size-4" aria-hidden />
         {c.changeType}
@@ -369,7 +369,7 @@ export function CreateFlow() {
 
         {kind === "ask" ? (
           <fieldset>
-            <legend className="mb-2 text-[13px] font-semibold">{c.ifNotReached}</legend>
+            <legend className="mb-2 text-[13px] font-medium">{c.ifNotReached}</legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Choice
                 selected={fundingMode === FundingMode.AllOrNothing}
@@ -390,7 +390,7 @@ export function CreateFlow() {
         {kind === "promise" ? (
           <>
             <fieldset>
-              <legend className="mb-2 text-[13px] font-semibold">{c.bond}</legend>
+              <legend className="mb-2 text-[13px] font-medium">{c.bond}</legend>
               <div className="flex flex-wrap gap-2">
                 {BOND_PERCENTS.map((percent) => (
                   <Chip key={percent} selected={bondPercent === percent} onClick={() => setBondPercent(percent)}>
@@ -400,7 +400,7 @@ export function CreateFlow() {
               </div>
               <p className="mt-2 text-[13px] leading-snug text-muted">
                 {c.bondNote(
-                  <span className="nums font-semibold text-ink">{formatUsd(bondAmount)}</span>,
+                  <span className="nums font-medium text-ink">{formatUsd(bondAmount)}</span>,
                 )}
               </p>
             </fieldset>
@@ -423,7 +423,7 @@ export function CreateFlow() {
         {kind === "auction" ? (
           <>
             <fieldset>
-              <legend className="mb-2 text-[13px] font-semibold">{c.howItEnds}</legend>
+              <legend className="mb-2 text-[13px] font-medium">{c.howItEnds}</legend>
               <div className="grid grid-cols-1 gap-2">
                 {AUCTION_MODES.map((entry) => (
                   <Choice
@@ -438,7 +438,7 @@ export function CreateFlow() {
             </fieldset>
 
             <fieldset>
-              <legend className="mb-2 text-[13px] font-semibold">{c.options}</legend>
+              <legend className="mb-2 text-[13px] font-medium">{c.options}</legend>
               <div className="flex flex-col gap-2">
                 {options.map((option, index) => (
                   <div key={index} className="flex gap-2">
@@ -485,7 +485,7 @@ export function CreateFlow() {
                 className="mt-1 size-5 accent-[#14f195]"
               />
               <span>
-                <span className="block font-semibold">{c.viewerOptions}</span>
+                <span className="block font-medium">{c.viewerOptions}</span>
                 <span className="block text-[13px] text-muted">{c.viewerOptionsHint}</span>
               </span>
             </label>
@@ -589,7 +589,7 @@ function Choice({
         selected ? "border-white bg-white text-black" : "border-line-strong bg-bg hover:border-white/50",
       )}
     >
-      <span className="block font-bold">{title}</span>
+      <span className="block font-semibold">{title}</span>
       <span className={clsx("mt-1 block text-[13px] leading-snug", selected ? "text-black/70" : "text-muted")}>
         {line}
       </span>
@@ -615,7 +615,7 @@ function PresetRow({
   useT();
   return (
     <fieldset>
-      <legend className="mb-2 text-[13px] font-semibold">{label}</legend>
+      <legend className="mb-2 text-[13px] font-medium">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {presets.map((secs) => (
           <Chip key={secs} selected={value === secs} onClick={() => onChange(secs)}>

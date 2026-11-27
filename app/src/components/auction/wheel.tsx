@@ -459,7 +459,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.35, ease: SPIN_EASE }}
               >
-                <div className="text-[11px] font-bold text-muted">{w.winner}</div>
+                <div className="text-[11px] font-semibold text-muted">{w.winner}</div>
                 <div
                   className="display line-clamp-2 leading-tight wrap-anywhere"
                   style={{ fontSize: hubLabelSize(truncate(winner.label, 24)) }}
@@ -470,7 +470,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
             ) : (
               <>
                 <div className="stat text-xl">{hubTop}</div>
-                <div className="text-[11px] font-semibold text-muted">{hubBottom}</div>
+                <div className="text-[11px] font-medium text-muted">{hubBottom}</div>
               </>
             )}
           </div>

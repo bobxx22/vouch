@@ -461,7 +461,7 @@ function Player({
             >
               <Avatar author={creator} size={34} />
               <span className="min-w-0">
-                <span className="block truncate text-[14px] font-semibold drop-shadow">
+                <span className="block truncate text-[14px] font-medium drop-shadow">
                   {handleOf(creator)}
                 </span>
                 {story ? (
@@ -475,9 +475,10 @@ function Player({
               // The label can be long ("Supporters $1,000,000+"); it is the part that gives
               // way, so the author stays readable and the buttons stay on screen.
               <Tag
-                tone={story.unlocked ? "green" : "light"}
+                tone={story.unlocked ? "green" : "neutral"}
                 icon={<Lock className="size-3 shrink-0" aria-hidden />}
                 yields
+                onMedia
               >
                 {accessLabel(t, story)}
               </Tag>
@@ -518,7 +519,7 @@ function Player({
 
               {story.access === "supporters" ? (
                 <>
-                  <p className="mt-4 text-[13px] font-semibold text-white/80">
+                  <p className="mt-4 text-[13px] font-medium text-white/80">
                     {t.stories.supportersOnly}
                   </p>
                   <p
@@ -539,7 +540,7 @@ function Player({
                       />
                       <p className="mt-2 text-[13px] text-white/80">
                         {t.stories.youAreAt(
-                          <span className="nums font-semibold text-ink">{formatUsd(supportTotal)}</span>,
+                          <span className="nums font-medium text-ink">{formatUsd(supportTotal)}</span>,
                         )}
                       </p>
                     </div>
@@ -550,7 +551,7 @@ function Player({
                         {t.stories.tipToUnlock(formatUsd(missing > 0n ? missing : threshold))}
                       </Button>
                     ) : (
-                      <Button full size="lg" variant="light" loading={busy} onClick={() => void signIn()}>
+                      <Button full size="lg" loading={busy} onClick={() => void signIn()}>
                         {wallet ? t.stories.signInToCheck : t.common.connectWallet}
                       </Button>
                     )}
@@ -582,7 +583,7 @@ function Player({
                         </Button>
                       </Link>
                     ) : (
-                      <Button full size="lg" variant="light" loading={busy} onClick={() => void signIn()}>
+                      <Button full size="lg" loading={busy} onClick={() => void signIn()}>
                         {wallet ? t.stories.signInToCheck : t.common.connectWallet}
                       </Button>
                     )}

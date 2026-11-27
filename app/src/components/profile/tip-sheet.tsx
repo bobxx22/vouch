@@ -118,7 +118,7 @@ export function TipSheet({
         </div>
       }
     >
-      <label htmlFor="tip-amount" className="mb-2 block text-[13px] font-semibold">
+      <label htmlFor="tip-amount" className="mb-2 block text-[13px] font-medium">
         {t.common.amount}
       </label>
       <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
@@ -151,7 +151,7 @@ export function TipSheet({
       </div>
 
       <div className="mt-6 border-l-2 border-green pl-4">
-        <p className="text-[13px] font-semibold">{t.common.yourMoney}</p>
+        <p className="text-[13px] font-medium">{t.common.yourMoney}</p>
         <p className="mt-1 text-[14px] leading-relaxed text-muted">{t.tip.rule(handleOf(creator))}</p>
       </div>
     </Sheet>

@@ -37,7 +37,7 @@ export function DataToggle() {
           }}
           className={clsx(
             "rounded-full px-2.5 py-1 whitespace-nowrap",
-            current === mode.value ? "bg-white font-semibold text-black shadow-sm" : "hover:text-black",
+            current === mode.value ? "bg-white font-medium text-black shadow-sm" : "hover:text-black",
           )}
         >
           {mode.label}

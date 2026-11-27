@@ -195,7 +195,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             {/* Without a display name the heading already is the @username. */}
             {profile.username && profile.displayName ? (
-              <span className="text-[15px] font-semibold text-muted">@{profile.username}</span>
+              <span className="text-[15px] font-medium text-muted">@{profile.username}</span>
             ) : null}
             <AddressPill value={profile.wallet} />
           </div>
@@ -234,7 +234,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
             {isOwn ? (
               <>
                 <Button
-                  variant="light"
+                  variant="secondary"
                   icon={<Plus className="size-4" aria-hidden />}
                   onClick={() => setComposing(true)}
                 >
@@ -254,7 +254,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
                   {t.profile.sendTip}
                 </Button>
                 <Button
-                  variant={following ? "secondary" : "light"}
+                  variant="secondary"
                   loading={followBusy}
                   icon={
                     following ? (
@@ -317,7 +317,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
         <p className="mt-4 border-l-2 border-green pl-4 text-[14px] leading-relaxed text-muted">
           {t.profile.supported(
             handleOf(profile),
-            <span className="nums font-semibold text-ink">{formatUsd(supportTotal)}</span>,
+            <span className="nums font-medium text-ink">{formatUsd(supportTotal)}</span>,
           )}
         </p>
       ) : null}
@@ -475,7 +475,7 @@ function Backing({ wallet }: { wallet: string }) {
               <KindTag kind={post.kind} />
               <StatusTag post={post} />
             </span>
-            <span className="mt-2 block truncate font-semibold">{post.title}</span>
+            <span className="mt-2 block truncate font-medium">{post.title}</span>
             <span className="block truncate text-[13px] text-muted">{handleOf(post.author)}</span>
           </Link>
           <span className="stat text-2xl">{formatUsd(amount)}</span>

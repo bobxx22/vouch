@@ -118,7 +118,7 @@ export function PostView() {
           >
             <Avatar author={post.author} size={40} />
             <span>
-              <span className="block font-semibold">{nameOf(post.author)}</span>
+              <span className="block font-medium">{nameOf(post.author)}</span>
               <span className="block text-[13px] text-muted">
                 {/* Without a display name the line above already is the handle. */}
                 {post.author.displayName ? `${handleOf(post.author)} · ` : null}
@@ -343,7 +343,7 @@ function MoneyPanel({
           {mine > 0n && !isRefundable(post) ? (
             <p className="text-[13px] text-muted">
               {t.post.youPutIn(
-                <span className="nums font-semibold text-ink">{formatUsd(mine)}</span>,
+                <span className="nums font-medium text-ink">{formatUsd(mine)}</span>,
               )}
             </p>
           ) : null}
@@ -351,7 +351,7 @@ function MoneyPanel({
           {post.status === "paid" ? (
             <p className="text-[14px] text-muted">
               {t.post.paidOut(
-                <span className="nums font-semibold text-ink">{formatUsd(post.claimedAmount)}</span>,
+                <span className="nums font-medium text-ink">{formatUsd(post.claimedAmount)}</span>,
                 handleOf(post.author),
               )}
             </p>
@@ -360,7 +360,7 @@ function MoneyPanel({
       </div>
 
       <div className="border-t border-line p-5">
-        <p className="text-[13px] font-semibold">{t.common.theMoney}</p>
+        <p className="text-[13px] font-medium">{t.common.theMoney}</p>
         <p className="mt-1 text-[14px] leading-relaxed text-muted">{moneyRule(t, post)}</p>
       </div>
 
@@ -368,7 +368,7 @@ function MoneyPanel({
         <button
           type="button"
           onClick={like}
-          className="pressable inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted outline-none hover:text-ink focus-visible:text-ink"
+          className="pressable inline-flex items-center gap-1.5 text-[13px] font-medium text-muted outline-none hover:text-ink focus-visible:text-ink"
         >
           <Heart className="size-4" aria-hidden />
           <span className="nums">{formatCount(post.likes)}</span>
@@ -377,7 +377,7 @@ function MoneyPanel({
         <button
           type="button"
           onClick={() => setShareOpen(true)}
-          className="pressable inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted outline-none hover:text-ink focus-visible:text-ink"
+          className="pressable inline-flex items-center gap-1.5 text-[13px] font-medium text-muted outline-none hover:text-ink focus-visible:text-ink"
         >
           <Share2 className="size-4" aria-hidden />
           {t.common.share}
@@ -455,7 +455,7 @@ function Supporters({ post }: { post: PostDto }) {
               <Avatar author={supporter.author} size={32} />
               <Link
                 href={`/u/${supporter.author.username ?? supporter.wallet}`}
-                className="min-w-0 flex-1 truncate font-semibold outline-none hover:underline focus-visible:underline"
+                className="min-w-0 flex-1 truncate font-medium outline-none hover:underline focus-visible:underline"
               >
                 {handleOf(supporter.author)}
               </Link>
@@ -534,7 +534,7 @@ function Comments({ post }: { post: PostDto }) {
               <Avatar author={comment.author} size={32} />
               <div className="min-w-0">
                 <p className="text-[13px]">
-                  <span className="font-semibold">{handleOf(comment.author)}</span>{" "}
+                  <span className="font-medium">{handleOf(comment.author)}</span>{" "}
                   <span className="text-faint">{timeAgo(comment.createdAt)}</span>
                 </p>
                 <p className="mt-0.5 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">

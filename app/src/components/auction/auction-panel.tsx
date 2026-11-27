@@ -218,7 +218,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                     {/* A label is at most 32 bytes: two lines always hold it in full. */}
                     <span
                       className={clsx(
-                        "line-clamp-2 leading-snug font-semibold wrap-anywhere",
+                        "line-clamp-2 leading-snug font-medium wrap-anywhere",
                         isOut && "line-through",
                       )}
                     >
@@ -325,7 +325,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
 
           {waiting ? (
             <div className="mt-5 border-t border-line pt-5">
-              <p className="text-[14px] font-semibold">{a.waiting}</p>
+              <p className="text-[14px] font-medium">{a.waiting}</p>
               {canRetry && isCreator ? (
                 <div className="mt-3">
                   <Button variant="secondary" loading={tx.pending} onClick={spin}>
@@ -353,7 +353,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
               <TriangleAlert className="mt-0.5 size-6 shrink-0 text-danger" aria-hidden />
             )}
             <div className="min-w-0">
-              <h3 className="font-bold">
+              <h3 className="font-semibold">
                 {verification.matches
                   ? hasRandomness
                     ? a.fairTitle
@@ -389,7 +389,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
 
           {hasRandomness && verification.local.rounds.length > 0 ? (
             <details className="mt-5">
-              <summary className="cursor-pointer text-[13px] font-semibold underline decoration-white/30 underline-offset-4">
+              <summary className="cursor-pointer text-[13px] font-medium underline decoration-white/30 underline-offset-4">
                 {a.showDraws}
               </summary>
               <p className="mt-3 text-[13px] leading-relaxed text-muted">

@@ -130,15 +130,15 @@ export function FaucetPanel() {
 
       <dl className="mt-8 grid grid-cols-1 gap-6 text-[15px] sm:grid-cols-3">
         <div>
-          <dt className="font-semibold">{fc.perClaim}</dt>
+          <dt className="font-medium">{fc.perClaim}</dt>
           <dd className="mt-1 text-muted">{fc.perClaimBody}</dd>
         </div>
         <div>
-          <dt className="font-semibold">{fc.solTitle}</dt>
+          <dt className="font-medium">{fc.solTitle}</dt>
           <dd className="mt-1 text-muted">{fc.solBody}</dd>
         </div>
         <div>
-          <dt className="font-semibold">{fc.token}</dt>
+          <dt className="font-medium">{fc.token}</dt>
           <dd className="mt-1 text-muted">
             {fc.tokenBody}
             <AddressPill value={USDC_MINT} className="mt-1 flex" />

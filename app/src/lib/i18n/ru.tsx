@@ -110,6 +110,7 @@ export const ru: Dictionary = {
     newest: "Новые",
     endingSoon: "Скоро закроются",
     almostFunded: "Почти собрано",
+    sort: "Сортировка",
     layout: "Вид ленты",
     layoutSwipe: "Свайпы: по одному посту",
     layoutGrid: "Сетка: много постов сразу",
