@@ -7,12 +7,14 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Settings,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense, useEffect } from "react";
 
+import { useUi } from "@/app/providers";
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { useMyProfile, useWallet } from "@/lib/client/hooks";
 import { getPrefs, setPref, usePrefs } from "@/lib/client/prefs";
@@ -173,6 +175,22 @@ function RailToggle() {
   );
 }
 
+function RailSettings() {
+  const { openSettings } = useUi();
+  return (
+    <button
+      type="button"
+      onClick={openSettings}
+      aria-haspopup="dialog"
+      className={clsx(RAIL_ITEM, "text-muted hover:text-ink")}
+    >
+      <Settings className="size-[22px] shrink-0" aria-hidden />
+      <RailLabel>Settings</RailLabel>
+      <RailTip>Settings</RailTip>
+    </button>
+  );
+}
+
 /** The reminder that this is devnet: a sentence when there is room, a badge when there is not. */
 function RailNote() {
   const note = "Running on Solana devnet. All money here is test money.";
@@ -290,7 +308,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Nav variant="rail" />
         <div className="mt-auto flex flex-col gap-3">
           <RailNote />
-          <div className="border-t border-line pt-3">
+          <div className="flex flex-col gap-1 border-t border-line pt-3">
+            <RailSettings />
             <RailToggle />
           </div>
         </div>

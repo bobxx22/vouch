@@ -3,14 +3,24 @@
 import { address as toAddress } from "@solana/kit";
 import { useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import { HandCoins, Link2, Pencil, Plus, Share2, UserCheck, UserPlus } from "lucide-react";
+import {
+  HandCoins,
+  Link2,
+  Pencil,
+  Plus,
+  Settings,
+  Share2,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useUi } from "@/app/providers";
-import { FundingFigure, KindTag, PostBackdrop, StatusTag } from "@/components/post/post-bits";
+import { KindTag, StatusTag } from "@/components/post/post-bits";
+import { PostTile } from "@/components/post/post-tile";
 import { StoryComposer } from "@/components/stories/story-composer";
 import { StoryViewer } from "@/components/stories/story-viewer";
 import { Avatar } from "@/components/ui/avatar";
@@ -36,7 +46,7 @@ export function ProfileView() {
   const handle = decodeURIComponent(params.handle);
   const router = useRouter();
   const { address: wallet, ready } = useWallet();
-  const { openWallet } = useUi();
+  const { openWallet, openSettings } = useUi();
 
   // "/u/me" is a shortcut to the connected wallet's profile.
   const isMe = handle === "me";
@@ -50,7 +60,23 @@ export function ProfileView() {
   if (isMe && !wallet) {
     if (!ready) return <ProfileSkeleton />;
     return (
-      <EmptyState title="Connect a wallet to see your profile." action={<Button onClick={openWallet}>Connect wallet</Button>}>
+      <EmptyState
+        title="Connect a wallet to see your profile."
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={openWallet}>Connect wallet</Button>
+            {/* Phones have no rail, so this page is where Settings lives for them. */}
+            <Button
+              variant="secondary"
+              className="lg:hidden"
+              icon={<Settings className="size-4" aria-hidden />}
+              onClick={openSettings}
+            >
+              Settings
+            </Button>
+          </div>
+        }
+      >
         Your profile shows what you raised, the promises you kept and the stories you share with
         supporters.
       </EmptyState>
@@ -98,6 +124,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
   const router = useRouter();
   const queryClient = useQueryClient();
   const { address: wallet } = useWallet();
+  const { openSettings } = useUi();
   const session = useSession();
   const ensureSession = useEnsureSession();
 
@@ -251,6 +278,16 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
             >
               Share
             </Button>
+            {isOwn ? (
+              // On wide screens Settings is in the left rail; phones reach it from here.
+              <Button
+                variant="secondary"
+                className="lg:hidden"
+                aria-label="Settings"
+                icon={<Settings className="size-4" aria-hidden />}
+                onClick={openSettings}
+              />
+            ) : null}
           </div>
         </div>
       </header>
@@ -387,30 +424,6 @@ function Figure({ value, label, accent = false }: { value: string; label: string
       <dd className={clsx("stat truncate text-[34px]", accent && "text-gradient")}>{value}</dd>
       <dt className="mt-1.5 text-[12px] leading-snug text-muted">{label}</dt>
     </div>
-  );
-}
-
-/** One cell of the profile grid. */
-function PostTile({ post }: { post: PostDto }) {
-  return (
-    <Link
-      href={`/p/${post.address}`}
-      className="group relative block aspect-[4/5] overflow-hidden border border-line bg-section outline-none focus-visible:border-white"
-    >
-      <PostBackdrop post={post} />
-      <div className="relative flex h-full flex-col justify-between p-3">
-        <div className="flex flex-wrap items-start justify-between gap-1.5">
-          <KindTag kind={post.kind} />
-          {post.status === "active" ? null : <StatusTag post={post} />}
-        </div>
-        <div>
-          <h3 className="display line-clamp-3 text-[17px] text-balance wrap-anywhere sm:text-xl">{post.title}</h3>
-          <div className="mt-2.5">
-            <FundingFigure post={post} size="md" />
-          </div>
-        </div>
-      </div>
-    </Link>
   );
 }
 

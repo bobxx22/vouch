@@ -4,22 +4,20 @@
 import {
   useConnect,
   useConnectedWallet,
-  useDisconnect,
   useSelectAccount,
 } from "@solana/kit-plugin-wallet/react";
-import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Droplets, LogOut, UserRound } from "lucide-react";
+import { ChevronRight, Droplets, LogOut, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 
+import { useUi } from "@/app/providers";
 import { Button } from "@/components/ui/button";
 import { AddressPill } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
-import { api } from "@/lib/client/api";
 import { DEMO_WALLET_NAME } from "@/lib/client/demo-wallet";
 import { describeError } from "@/lib/client/errors";
 import { formatSol, formatUsd, shortAddress } from "@/lib/client/format";
-import { useBalances, useMyProfile, useWallet } from "@/lib/client/hooks";
+import { useBalances, useDisconnectWallet, useMyProfile, useWallet } from "@/lib/client/hooks";
 
 const INSTALL_LINKS = [
   { name: "Phantom", href: "https://phantom.com/download" },
@@ -36,12 +34,12 @@ export function WalletSheet({
 }) {
   const { client, address, walletName, wallets, status } = useWallet();
   const { dispatchAsync: connect, isRunning: connecting } = useConnect(client);
-  const { dispatchAsync: disconnect } = useDisconnect(client);
+  const disconnect = useDisconnectWallet();
+  const { openSettings } = useUi();
   const connected = useConnectedWallet(client);
   const selectAccount = useSelectAccount(client);
   const balances = useBalances(open ? address : undefined);
   const profile = useMyProfile();
-  const queryClient = useQueryClient();
 
   const onConnect = async (wallet: (typeof wallets)[number]) => {
     try {
@@ -56,12 +54,14 @@ export function WalletSheet({
   const onDisconnect = async () => {
     try {
       await disconnect();
-      await api.signOut().catch(() => undefined);
-      queryClient.setQueryData(["session"], { wallet: null });
-      queryClient.removeQueries({ queryKey: ["me"] });
     } finally {
       onOpenChange(false);
     }
+  };
+
+  const onSettings = () => {
+    onOpenChange(false);
+    openSettings();
   };
 
   if (address) {
@@ -133,6 +133,18 @@ export function WalletSheet({
             hint="Free devnet USDC and SOL"
             onNavigate={() => onOpenChange(false)}
           />
+          <button type="button" onClick={onSettings} className={SHEET_ROW}>
+            <span className="text-muted">
+              <Settings className="size-5" aria-hidden />
+            </span>
+            <span className="flex-1">
+              <span className="block font-semibold">Settings</span>
+              <span className="block text-[13px] text-muted">
+                Appearance, sound, session and your data
+              </span>
+            </span>
+            <ChevronRight className="size-5 text-muted" aria-hidden />
+          </button>
         </nav>
 
         <Button
@@ -207,6 +219,9 @@ export function WalletSheet({
   );
 }
 
+const SHEET_ROW =
+  "pressable flex w-full items-center gap-4 border-b border-line py-4 text-left outline-none focus-visible:bg-white/5";
+
 function SheetLink({
   href,
   icon,
@@ -221,11 +236,7 @@ function SheetLink({
   onNavigate: () => void;
 }) {
   return (
-    <Link
-      href={href}
-      onClick={onNavigate}
-      className="pressable flex items-center gap-4 border-b border-line py-4 outline-none focus-visible:bg-white/5"
-    >
+    <Link href={href} onClick={onNavigate} className={SHEET_ROW}>
       <span className="text-muted">{icon}</span>
       <span className="flex-1">
         <span className="block font-semibold">{label}</span>

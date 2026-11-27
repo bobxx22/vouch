@@ -9,6 +9,7 @@ import {
 } from "@solana/kit";
 import {
   useConnectedWallet,
+  useDisconnect,
   useWallets,
   useWalletStatus,
 } from "@solana/kit-plugin-wallet/react";
@@ -105,6 +106,36 @@ export function useEnsureSession() {
       return false;
     }
   }, [client, wallet, openWallet, queryClient]);
+}
+
+/**
+ * Ends the server session and forgets what the server only showed to that session. The wallet
+ * stays connected: payments still work, and signing in again takes one signature.
+ */
+export function useSignOut() {
+  const queryClient = useQueryClient();
+  return useCallback(async (): Promise<void> => {
+    await api.signOut().catch(() => undefined);
+    queryClient.setQueryData(["session"], { wallet: null });
+    queryClient.removeQueries({ queryKey: ["me"] });
+    for (const key of ["stories", "story-tray", "feed"]) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  }, [queryClient]);
+}
+
+/** Disconnects the wallet from this site and ends its session. */
+export function useDisconnectWallet() {
+  const { client } = useWallet();
+  const { dispatchAsync: disconnect } = useDisconnect(client);
+  const signOut = useSignOut();
+  return useCallback(async (): Promise<void> => {
+    try {
+      await disconnect();
+    } finally {
+      await signOut();
+    }
+  }, [disconnect, signOut]);
 }
 
 /**

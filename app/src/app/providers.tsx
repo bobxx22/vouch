@@ -6,6 +6,7 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 import { Toaster } from "sonner";
 
 import { DataToggle } from "@/components/dev/data-toggle";
+import { SettingsSheet } from "@/components/settings/settings-sheet";
 import { WalletSheet } from "@/components/wallet/wallet-sheet";
 import { registerDemoWallet } from "@/lib/client/demo-wallet";
 import { useSessionGuard } from "@/lib/client/hooks";
@@ -15,9 +16,11 @@ import { CHAIN } from "@/lib/solana/deployment";
 type Ui = {
   /** Opens the wallet picker (or the account panel when a wallet is connected). */
   openWallet: () => void;
+  /** Opens the settings panel. */
+  openSettings: () => void;
 };
 
-const UiContext = createContext<Ui>({ openWallet: () => {} });
+const UiContext = createContext<Ui>({ openWallet: () => {}, openSettings: () => {} });
 
 export function useUi(): Ui {
   return useContext(UiContext);
@@ -69,7 +72,14 @@ export function Providers({ children }: { children: ReactNode }) {
       }),
   );
   const [walletOpen, setWalletOpen] = useState(false);
-  const ui = useMemo<Ui>(() => ({ openWallet: () => setWalletOpen(true) }), []);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const ui = useMemo<Ui>(
+    () => ({
+      openWallet: () => setWalletOpen(true),
+      openSettings: () => setSettingsOpen(true),
+    }),
+    [],
+  );
 
   useEffect(() => {
     registerMobileWallets().catch(() => {
@@ -84,6 +94,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <SessionGuard />
           {children}
           <WalletSheet open={walletOpen} onOpenChange={setWalletOpen} />
+          <SettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} />
           {process.env.NODE_ENV === "production" ? null : <DataToggle />}
           <Toaster
             theme="dark"

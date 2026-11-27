@@ -6,6 +6,7 @@ import type {
   StoryTrayItem,
   SupporterDto,
 } from "@/lib/shared/types";
+import type { DeletionSummary } from "@/lib/shared/user-data";
 
 import type { FixtureMode } from "./fixtures";
 
@@ -195,6 +196,11 @@ export const api = {
   saveDisputeNote: (post: string, reason: string) =>
     send<{ reasonHash: string }>("POST", `/api/disputes/${post}`, { reason }),
 
+  // -- own data --------------------------------------------------------------
+
+  deleteMyData: (confirm: string) =>
+    send<{ deleted: DeletionSummary }>("DELETE", "/api/me/data", { confirm }),
+
   // -- faucet and uploads ----------------------------------------------------
 
   faucet: (address: string) =>
@@ -210,6 +216,35 @@ export const api = {
       upload: { url: string; headers: Record<string, string> };
     }>("POST", "/api/media/upload-url", file),
 };
+
+/**
+ * Fetches the signed-in wallet's off-chain data as the file the server prepared, and hands it
+ * to the browser's download manager.
+ */
+export async function downloadMyData(): Promise<void> {
+  const response = await fetch("/api/me/data", { credentials: "same-origin" });
+  if (!response.ok) {
+    let message = "The server did not answer. Try again.";
+    try {
+      message = ((await response.json()) as { error?: string }).error ?? message;
+    } catch {
+      // Not JSON: keep the generic message.
+    }
+    throw new ApiClientError(response.status, message);
+  }
+  const name =
+    /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1] ??
+    "vouch-data.json";
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // The download has its own reference by now; release ours once it had time to start.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
 
 /** Uploads a file and returns its storage key (and URL, for public files). */
 export async function uploadFile(

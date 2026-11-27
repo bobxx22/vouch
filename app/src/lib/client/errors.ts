@@ -1,3 +1,5 @@
+import { ApiClientError } from "./api";
+
 /**
  * Turns whatever a failed transaction throws into one sentence a person can act on:
  * what failed, why, and what to do next. No apologies, no raw logs.
@@ -80,6 +82,9 @@ function customCode(text: string): number | undefined {
 }
 
 export function describeError(error: unknown): string {
+  // The app's own API already answers in a sentence meant for the person.
+  if (error instanceof ApiClientError) return error.message;
+
   const text = collect(error);
   const lower = text.toLowerCase();
 
