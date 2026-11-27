@@ -62,6 +62,17 @@ export function SettingsSheet({
             onChange={changeLanguage}
           />
         </Row>
+        <Row label={s.theme} hint={s.themeHint}>
+          <Segmented
+            label={s.theme}
+            value={prefs.theme}
+            options={[
+              { value: "dark", label: s.dark },
+              { value: "dimmed", label: s.dimmed },
+            ]}
+            onChange={(value) => setPref("theme", value)}
+          />
+        </Row>
         <Row label={s.motion} hint={s.motionHint}>
           <Segmented
             label={s.motion}

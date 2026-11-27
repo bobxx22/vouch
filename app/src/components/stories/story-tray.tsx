@@ -41,7 +41,7 @@ export function StoryTray() {
               className="pressable group flex w-[76px] flex-col items-center gap-1.5 py-1 outline-none"
             >
               <span
-                className="slant flex size-[66px] items-center justify-center bg-elev-2 text-ink group-hover:bg-[#262633] group-focus-visible:bg-white group-focus-visible:text-black"
+                className="slant flex size-[66px] items-center justify-center bg-elev-2 text-ink group-hover:bg-elev-3 group-focus-visible:bg-white group-focus-visible:text-black"
                 style={{ "--slant-h": "66px" } as CSSProperties}
               >
                 <Plus className="size-6" aria-hidden />

@@ -38,6 +38,12 @@ function reflect(prefs: Prefs): void {
     if (prefs[key] === DEFAULT_PREFS[key]) root.removeAttribute(`data-${key}`);
     else root.setAttribute(`data-${key}`, String(prefs[key]));
   }
+  // The browser's own chrome (the status bar of an installed app, the address bar on phones)
+  // is painted in this colour; keep it the colour of the page behind it.
+  const background = getComputedStyle(root).getPropertyValue("--color-bg").trim();
+  if (background) {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background);
+  }
 }
 
 function notify(): void {

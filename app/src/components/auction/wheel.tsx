@@ -399,9 +399,10 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
           aria-hidden
         >
           <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full">
-            <circle cx={CENTER} cy={CENTER} r={RADIUS + 8} fill="#13131a" />
+            {/* Surfaces come from the theme, so the wheel sits right on either background. */}
+            <circle cx={CENTER} cy={CENTER} r={RADIUS + 8} fill="var(--color-elev)" />
             {slices.length === 0 ? (
-              <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="#1b1b24" />
+              <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="var(--color-elev-2)" />
             ) : slices.length === 1 ? (
               <circle cx={CENTER} cy={CENTER} r={RADIUS} fill={colorOf(slices[0]!.index).fill} />
             ) : (
@@ -419,7 +420,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
                     <path
                       d={slicePath(slice.from, slice.to)}
                       fill={hit ? "#ffffff" : color.fill}
-                      stroke="#040407"
+                      stroke="var(--color-bg)"
                       strokeWidth={2}
                     />
                     {slice.span >= 11 ? (
@@ -444,7 +445,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
                 );
               })
             )}
-            <circle cx={CENTER} cy={CENTER} r={HUB_RADIUS + 6} fill="#040407" />
+            <circle cx={CENTER} cy={CENTER} r={HUB_RADIUS + 6} fill="var(--color-bg)" />
           </svg>
         </motion.div>
 

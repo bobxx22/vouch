@@ -20,6 +20,8 @@ export const PREF_CHOICES = {
   sound: ["on", "off"],
   /** Language of the interface. Dictionaries live in `lib/i18n`. */
   locale: ["en", "ru"],
+  /** Surfaces: the near-black stage, or the same palette a step lighter. */
+  theme: ["dark", "dimmed"],
 } as const;
 
 export type Prefs = {
@@ -39,7 +41,7 @@ export const DEFAULT_PREFS: Prefs = Object.fromEntries(
  * only while it differs from the default, so the markup the server sends is always valid
  * for someone who never changed anything.
  */
-export const MIRRORED_PREFS = ["sidebar", "motion"] as const satisfies readonly PrefKey[];
+export const MIRRORED_PREFS = ["sidebar", "motion", "theme"] as const satisfies readonly PrefKey[];
 
 /** Reads a stored value. Anything unknown, outdated or corrupt falls back to the default. */
 export function parsePrefs(raw: string | null | undefined): Prefs {

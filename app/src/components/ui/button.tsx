@@ -8,7 +8,7 @@ type Size = "sm" | "md" | "lg";
 const VARIANTS: Record<Variant, string> = {
   // Green fill with a black label: about 14:1 contrast, the one primary action per screen.
   primary: "slant bg-green text-black hover:brightness-110",
-  secondary: "slant bg-elev-2 text-ink hover:bg-[#262633]",
+  secondary: "slant bg-elev-2 text-ink hover:bg-elev-3",
   light: "slant bg-white text-black hover:bg-white/90",
   danger: "slant bg-danger text-black hover:brightness-110",
   ghost: "text-muted hover:text-ink",

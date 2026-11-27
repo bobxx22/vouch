@@ -83,6 +83,12 @@ describe("prefsBootScript", () => {
     });
   });
 
+  it("applies the dimmed theme before anything is painted", () => {
+    expect(boot('{"theme":"dimmed"}')).toEqual({ "data-theme": "dimmed" });
+    expect(boot('{"theme":"dark"}')).toEqual({});
+    expect(boot('{"theme":"light"}')).toEqual({});
+  });
+
   it("keeps preferences that only React reads out of the markup", () => {
     expect(boot('{"feed":"grid","sound":"off"}')).toEqual({});
   });
