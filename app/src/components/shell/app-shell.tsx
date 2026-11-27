@@ -263,7 +263,7 @@ function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: st
               aria-current={active ? "page" : undefined}
               className={clsx(
                 "pressable flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium focus-visible:-outline-offset-4",
-                active ? "text-ink" : "text-faint",
+                active ? "text-ink" : "text-faint hover:text-muted",
               )}
             >
               {item.icon}
@@ -306,6 +306,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const t = useT();
   return (
     <div className="min-h-dvh lg:pl-[var(--rail-w)] lg:transition-[padding-left] lg:duration-200 lg:ease-out motion-reduce:transition-none">
+      {/* First stop for the keyboard: jumps over the rail and the top bar. Invisible until focused. */}
+      <a
+        href="#content"
+        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-50 focus-visible:rounded-full focus-visible:bg-white focus-visible:px-4 focus-visible:py-2 focus-visible:text-[13px] focus-visible:font-medium focus-visible:text-black"
+      >
+        {t.shell.skipToContent}
+      </a>
       {/* Left rail (desktop) */}
       <aside
         id={RAIL_ID}
@@ -344,7 +351,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(var(--tabbar-h)+var(--safe-bottom)+1.5rem)] lg:px-8 lg:pb-12">
+      <main
+        id="content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(var(--tabbar-h)+var(--safe-bottom)+1.5rem)] outline-none lg:px-8 lg:pb-12"
+      >
         {children}
       </main>
 

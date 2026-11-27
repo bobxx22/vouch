@@ -2,7 +2,6 @@
 
 import { address as toAddress } from "@solana/kit";
 import { useQueryClient } from "@tanstack/react-query";
-import { clsx } from "clsx";
 import {
   HandCoins,
   Link2,
@@ -26,6 +25,7 @@ import { StoryViewer } from "@/components/stories/story-viewer";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { AddressPill, EmptyState, Skeleton } from "@/components/ui/misc";
+import { TitleTab } from "@/components/ui/title-tabs";
 import { api, ApiClientError } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
 import { formatCount, formatUsd, handleOf, nameOf } from "@/lib/client/format";
@@ -107,7 +107,7 @@ function ProfileSkeleton() {
   return (
     <div>
       <div className="flex items-center gap-5">
-        <Skeleton className="size-24 rounded-full" />
+        <Skeleton className="size-24 shrink-0 rounded-full" />
         <div className="flex-1">
           <Skeleton className="h-9 w-56 max-w-full" />
           <Skeleton className="mt-3 h-4 w-40" />
@@ -339,21 +339,14 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
 
       <div className="mt-10 flex items-baseline gap-5" role="tablist" aria-label={t.profile.sections}>
         {(isOwn ? (["posts", "backing"] as const) : (["posts"] as const)).map((value) => (
-          <button
+          // The same two-weight tabs as the feed: the open section in the title weight.
+          <TitleTab
             key={value}
-            type="button"
-            role="tab"
-            aria-selected={tab === value}
-            onClick={() => setTab(value)}
-            className={clsx(
-              // The same two-weight tabs as the feed: the open section in the title weight.
-              "display relative rounded-sm text-[22px] transition-colors duration-200 lg:text-[26px]",
-              "after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']",
-              tab === value ? "text-ink" : "font-light text-faint hover:text-muted",
-            )}
-          >
-            {value === "posts" ? t.profile.posts : t.profile.backing}
-          </button>
+            label={value === "posts" ? t.profile.posts : t.profile.backing}
+            selected={tab === value}
+            onSelect={() => setTab(value)}
+            className="text-[22px] lg:text-[26px]"
+          />
         ))}
       </div>
 
@@ -361,8 +354,8 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
         {tab === "posts" ? (
           posts.isLoading ? (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-              <Skeleton className="aspect-[4/5]" />
-              <Skeleton className="aspect-[4/5]" />
+              <Skeleton className="aspect-[10/13] sm:aspect-[4/5]" />
+              <Skeleton className="aspect-[10/13] sm:aspect-[4/5]" />
               <Skeleton className="hidden aspect-[4/5] sm:block" />
             </div>
           ) : (posts.data?.length ?? 0) === 0 ? (

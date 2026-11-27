@@ -10,6 +10,8 @@ type SelectMenuProps<T extends string> = {
   value: T;
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
+  /** Name of the form control, for the browser and for tools that read the page. */
+  name?: string;
   icon?: ReactNode;
   /** On phones show the icon only; the choice is still named when the menu opens. */
   compactOnPhones?: boolean;
@@ -29,6 +31,7 @@ export function SelectMenu<T extends string>({
   value,
   options,
   onChange,
+  name,
   icon,
   compactOnPhones = false,
   className,
@@ -52,9 +55,12 @@ export function SelectMenu<T extends string>({
       />
       <select
         aria-label={label}
+        name={name}
         value={value}
         onChange={(event) => onChange(event.target.value as T)}
-        className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
+        // The colours are for the menu the platform draws: without them Windows shows a
+        // white list on a dark page.
+        className="absolute inset-0 size-full cursor-pointer appearance-none bg-elev text-ink opacity-0"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

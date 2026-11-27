@@ -70,6 +70,7 @@ export const ru: Dictionary = {
     faucet: "Кран",
     profile: "Профиль",
     mainNav: "Основное меню",
+    skipToContent: "Перейти к содержимому",
     home: "Vouch: на главную",
     collapse: "Свернуть",
     expand: "Развернуть",

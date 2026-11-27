@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Countdown, EmptyState, Skeleton } from "@/components/ui/misc";
 import { Segmented } from "@/components/ui/segmented";
 import { SelectMenu } from "@/components/ui/select-menu";
+import { TitleTab } from "@/components/ui/title-tabs";
 import { formatCount, handleOf, nameOf } from "@/lib/client/format";
 import { useEnsureSession, useSession } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
@@ -105,6 +106,7 @@ export function Feed() {
     <div className={clsx("shrink-0 items-center gap-2", className)}>
       <SelectMenu
         label={t.feed.sort}
+        name="sort"
         value={sort}
         options={SORTS.map((option) => ({ value: option.value, label: t.feed[option.label] }))}
         onChange={(value) => resetFilters(() => setSort(value))}
@@ -154,21 +156,14 @@ export function Feed() {
       <div className="mt-4 flex items-center justify-between gap-3 lg:mt-6">
         <div className="flex items-baseline gap-4 min-[360px]:gap-5" role="tablist" aria-label={t.feed.tabs}>
           {(["explore", "following"] as const).map((value) => (
-            <button
+            <TitleTab
               key={value}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              onClick={() => resetFilters(() => setTab(value))}
-              className={clsx(
-                // Sized so that the scope and the two controls share a 320px screen.
-                "display relative rounded-sm text-lg transition-colors duration-200 min-[360px]:text-xl min-[390px]:text-[22px] lg:text-[28px]",
-                "after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']",
-                tab === value ? "text-ink" : "font-light text-faint hover:text-muted",
-              )}
-            >
-              {value === "explore" ? t.feed.explore : t.feed.following}
-            </button>
+              label={value === "explore" ? t.feed.explore : t.feed.following}
+              selected={tab === value}
+              onSelect={() => resetFilters(() => setTab(value))}
+              // Sized so that the scope and the two controls share a 320px screen.
+              className="text-lg min-[360px]:text-xl min-[390px]:text-[22px] lg:text-[28px]"
+            />
           ))}
         </div>
         {controls("flex lg:hidden")}
@@ -204,7 +199,7 @@ export function Feed() {
           {feed.isLoading ? (
             <div className={GRID}>
               {Array.from({ length: 6 }, (_, index) => (
-                <Skeleton key={index} className="aspect-[4/5]" />
+                <Skeleton key={index} className="aspect-[10/13] sm:aspect-[4/5]" />
               ))}
             </div>
           ) : needsSignIn ? (

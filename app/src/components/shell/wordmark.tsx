@@ -28,7 +28,9 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
         <path d="M0 0h8l7.2 26h-8L0 0Z" fill={`url(#${gradientId})`} />
         <path d="M22 0h8l-7.2 26h-8L22 0Z" fill="#fff" />
       </svg>
-      <span className="text-[21px] leading-none font-semibold tracking-[-0.04em] text-ink">Vouch</span>
+      <span className="text-[21px] leading-none font-semibold tracking-[-0.04em] text-ink" translate="no">
+        Vouch
+      </span>
     </span>
   );
 }

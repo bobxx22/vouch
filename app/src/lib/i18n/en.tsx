@@ -52,6 +52,7 @@ export const en = {
     faucet: "Faucet",
     profile: "Profile",
     mainNav: "Main",
+    skipToContent: "Skip to content",
     home: "Vouch home",
     collapse: "Collapse",
     expand: "Expand",
