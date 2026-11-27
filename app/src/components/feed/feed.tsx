@@ -1,19 +1,22 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, GalleryHorizontalEnd, Grid2x2, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ContributeSheet } from "@/components/post/contribute-sheet";
+import { PostTile } from "@/components/post/post-tile";
 import { StoryTray } from "@/components/stories/story-tray";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Countdown, EmptyState, Skeleton } from "@/components/ui/misc";
+import { Segmented } from "@/components/ui/segmented";
 import { formatCount, handleOf, nameOf } from "@/lib/client/format";
 import { useEnsureSession, useSession } from "@/lib/client/hooks";
 import { escrowRule, KIND_LABEL, useFeed } from "@/lib/client/posts";
+import { setPref, usePrefs } from "@/lib/client/prefs";
 import type { PostDto } from "@/lib/shared/types";
 
 import { type DeckHandle, SwipeDeck } from "./swipe-deck";
@@ -31,11 +34,28 @@ const SORTS = [
   { value: "funded", label: "Almost funded" },
 ];
 
+/** The same choice as "Feed layout" in Settings, kept within reach where it applies. */
+const LAYOUTS = [
+  {
+    value: "swipe",
+    label: "Swipe: one post at a time",
+    icon: <GalleryHorizontalEnd className="size-4" aria-hidden />,
+  },
+  {
+    value: "grid",
+    label: "Grid: many posts at a glance",
+    icon: <Grid2x2 className="size-4" aria-hidden />,
+  },
+] as const;
+
+const GRID = "grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4";
+
 export function Feed() {
   const router = useRouter();
   const session = useSession();
   const ensureSession = useEnsureSession();
 
+  const layout = usePrefs().feed;
   const [tab, setTab] = useState<"explore" | "following">("explore");
   const [kind, setKind] = useState("");
   const [sort, setSort] = useState("new");
@@ -60,7 +80,7 @@ export function Feed() {
   // Arrow keys drive the deck on desktop.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!top || supporting) return;
+      if (layout !== "swipe" || !top || supporting) return;
       // A story player, a sheet or the wallet panel is open on top of the feed: the keys
       // belong to it, not to the deck underneath.
       if (document.querySelector('[role="dialog"]:not([data-state="closed"])')) return;
@@ -71,7 +91,30 @@ export function Feed() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [top, supporting]);
+  }, [layout, top, supporting]);
+
+  const signInPrompt = (
+    <EmptyState
+      title="Follow people to fill this tab."
+      action={<Button onClick={() => void ensureSession()}>Sign in</Button>}
+    >
+      Sign in with your wallet, follow a few creators, and their asks, promises and auctions
+      show up here.
+    </EmptyState>
+  );
+  const nothingYet = (
+    <EmptyState
+      title="Nothing here yet."
+      action={
+        <Link href="/create">
+          <Button>Create a post</Button>
+        </Link>
+      }
+    >
+      Be the first: ask for help, make a promise, or let people vote with a wheel.
+    </EmptyState>
+  );
+  const needsSignIn = tab === "following" && !session.wallet;
 
   return (
     // On phones the deck is sized so that stories, filters, the card and its two buttons fit
@@ -99,6 +142,13 @@ export function Feed() {
             </button>
           ))}
         </div>
+        <Segmented
+          compact
+          label="Feed layout"
+          value={layout}
+          options={LAYOUTS}
+          onChange={(value) => setPref("feed", value)}
+        />
       </div>
 
       <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-4 lg:px-0">
@@ -123,25 +173,43 @@ export function Feed() {
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-8 lg:mt-5 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
-        {/* Above the details column: a card dragged to the right must pass over it, not under. */}
-        <section aria-label="Posts" className="relative z-10">
-          <div className="relative h-[clamp(330px,calc(100dvh-var(--feed-chrome)),620px)] lg:h-[min(64dvh,620px)] lg:min-h-[440px]">
-            {feed.isLoading ? (
-              <Skeleton className="size-full" />
-            ) : tab === "following" && !session.wallet ? (
-              <EmptyState
-                title="Follow people to fill this tab."
-                action={<Button onClick={() => void ensureSession()}>Sign in</Button>}
-              >
-                Sign in with your wallet, follow a few creators, and their asks, promises and
-                auctions show up here.
-              </EmptyState>
-            ) : remaining.length === 0 ? (
-              <EmptyState
-                title={feed.data?.length ? "You're all caught up." : "Nothing here yet."}
-                action={
-                  feed.data?.length ? (
+      {layout === "grid" ? (
+        <section aria-label="Posts" className="mt-4 lg:mt-5">
+          {feed.isLoading ? (
+            <div className={GRID}>
+              {Array.from({ length: 6 }, (_, index) => (
+                <Skeleton key={index} className="aspect-[4/5]" />
+              ))}
+            </div>
+          ) : needsSignIn ? (
+            signInPrompt
+          ) : (feed.data?.length ?? 0) === 0 ? (
+            nothingYet
+          ) : (
+            <ul className={GRID}>
+              {feed.data!.map((post) => (
+                <li key={post.address}>
+                  <PostTile post={post} inFeed />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <div className="mt-4 grid grid-cols-1 gap-8 lg:mt-5 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
+          {/* Above the details column: a card dragged to the right must pass over it, not under. */}
+          <section aria-label="Posts" className="relative z-10">
+            <div className="relative h-[clamp(330px,calc(100dvh-var(--feed-chrome)),620px)] lg:h-[min(64dvh,620px)] lg:min-h-[440px]">
+              {feed.isLoading ? (
+                <Skeleton className="size-full" />
+              ) : needsSignIn ? (
+                signInPrompt
+              ) : (feed.data?.length ?? 0) === 0 ? (
+                nothingYet
+              ) : remaining.length === 0 ? (
+                <EmptyState
+                  title="You're all caught up."
+                  action={
                     <Button
                       variant="secondary"
                       icon={<RotateCcw className="size-4" aria-hidden />}
@@ -149,51 +217,45 @@ export function Feed() {
                     >
                       Start over
                     </Button>
-                  ) : (
-                    <Link href="/create">
-                      <Button>Create a post</Button>
-                    </Link>
-                  )
-                }
-              >
-                {feed.data?.length
-                  ? "That was every open post matching these filters."
-                  : "Be the first: ask for help, make a promise, or let people vote with a wheel."}
-              </EmptyState>
-            ) : (
-              <SwipeDeck
-                ref={deck}
-                posts={remaining}
-                onAdvance={() => top && setSeen((list) => [...list, top.address])}
-                onSupport={setSupporting}
-                onOpen={(post) => router.push(`/p/${post.address}`)}
-              />
-            )}
-          </div>
-
-          {top && !feed.isLoading ? (
-            <div className="mt-3 flex items-center gap-3 lg:mt-4">
-              <Button
-                variant="secondary"
-                aria-label="Skip this post"
-                icon={<ArrowLeft className="size-4" aria-hidden />}
-                onClick={() => deck.current?.dismiss(-1)}
-              >
-                Skip
-              </Button>
-              <Button className="flex-1" onClick={() => setSupporting(top)}>
-                Support
-                <ArrowRight className="size-4" aria-hidden />
-              </Button>
+                  }
+                >
+                  That was every open post matching these filters.
+                </EmptyState>
+              ) : (
+                <SwipeDeck
+                  ref={deck}
+                  posts={remaining}
+                  onAdvance={() => top && setSeen((list) => [...list, top.address])}
+                  onSupport={setSupporting}
+                  onOpen={(post) => router.push(`/p/${post.address}`)}
+                />
+              )}
             </div>
-          ) : null}
-          <p className="mt-3 hidden text-[12px] text-faint lg:block">
-            Swipe, or use the arrow keys: left to skip, right to support.
-          </p>
-        </section>
 
-        {top ? <FeedAside post={top} /> : null}
-      </div>
+            {top && !feed.isLoading ? (
+              <div className="mt-3 flex items-center gap-3 lg:mt-4">
+                <Button
+                  variant="secondary"
+                  aria-label="Skip this post"
+                  icon={<ArrowLeft className="size-4" aria-hidden />}
+                  onClick={() => deck.current?.dismiss(-1)}
+                >
+                  Skip
+                </Button>
+                <Button className="flex-1" onClick={() => setSupporting(top)}>
+                  Support
+                  <ArrowRight className="size-4" aria-hidden />
+                </Button>
+              </div>
+            ) : null}
+            <p className="mt-3 hidden text-[12px] text-faint lg:block">
+              Swipe, or use the arrow keys: left to skip, right to support.
+            </p>
+          </section>
+
+          {top ? <FeedAside post={top} /> : null}
+        </div>
+      )}
 
       <ContributeSheet
         post={supporting}

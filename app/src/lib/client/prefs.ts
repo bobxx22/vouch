@@ -92,3 +92,30 @@ export function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): void {
 export function usePrefs(): Prefs {
   return useSyncExternalStore(subscribe, read, () => DEFAULT_PREFS);
 }
+
+// ---------------------------------------------------------------------------
+// Reduced motion
+// ---------------------------------------------------------------------------
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeSystemMotion(listener: () => void): () => void {
+  const media = window.matchMedia(REDUCED_MOTION_QUERY);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
+/**
+ * Whether motion should be reduced: the system setting, unless Settings overrides it either
+ * way. Use this instead of the animation library's own hook, which only knows the system.
+ * CSS gets the same answer through the `motion-reduce:` variant (see `globals.css`).
+ */
+export function useReduceMotion(): boolean {
+  const { motion } = usePrefs();
+  const system = useSyncExternalStore(
+    subscribeSystemMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  return motion === "system" ? system : motion === "reduce";
+}

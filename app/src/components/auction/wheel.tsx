@@ -1,11 +1,13 @@
 "use client";
 
 import { clsx } from "clsx";
-import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import { FastForward, RotateCcw } from "lucide-react";
+import { animate, motion, useMotionValue } from "motion/react";
+import { FastForward, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { setPref, usePrefs, useReduceMotion } from "@/lib/client/prefs";
+import { wheelSound } from "@/lib/client/sound";
 import type { AuctionModeName } from "@/lib/shared/types";
 import {
   backedOptions,
@@ -28,7 +30,14 @@ import {
  * strong ease-out so most of the travel happens early and the last turn crawls; slices are
  * swapped between rounds under a short fade instead of morphing SVG paths; the whole sequence
  * can be skipped at any time, and with reduced motion it is replaced by the final state.
+ *
+ * Sound follows the motion: a tick when a slice edge passes the pointer, a thud when the wheel
+ * stops, a chord for the winner. It is tied to the same motion value as the picture, so the
+ * two cannot drift apart, and it can be muted next to the wheel or in Settings.
  */
+
+/** Ticks closer together than this blur into a buzz while the wheel is at full speed. */
+const MIN_TICK_GAP_MS = 45;
 
 const SIZE = 440;
 const CENTER = SIZE / 2;
@@ -121,7 +130,7 @@ function openingCandidates(options: WheelOption[], mode: AuctionModeName): Wheel
 }
 
 export function Wheel({ options, mode, phase, randomness, onStageChange, className }: WheelProps) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const rotation = useMotionValue(0);
   const runId = useRef(0);
   const playing = useRef<ReturnType<typeof animate> | null>(null);
@@ -226,11 +235,13 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
       if (runId.current !== id) return;
 
       setReveal({ name: "landed", round: index });
+      wheelSound.land();
       await wait(mode === "wheelInstant" ? 600 : 1150);
     }
     if (runId.current !== id) return;
     if (mode !== "wheelInstant") rotation.set(0);
     setReveal({ name: "done" });
+    if (outcome.winnerIndex !== NO_WINNER) wheelSound.win();
   }, [outcome, reduceMotion, mode, rotation, showFinal]);
 
   // Follow the on-chain phase: idle spin while waiting, reveal when the result arrives.
@@ -282,6 +293,52 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
     const span = total === 0n ? 0 : Number((candidate.weight * 3_600_000n) / total) / 10_000;
     slices.push({ ...candidate, from, to: from + span, span });
   }
+
+  // ---- sound ------------------------------------------------------------------
+
+  // What the tick listener needs from the latest render, without re-subscribing every time.
+  const live = useRef<{ spinning: boolean; edges: number[] }>({ spinning: false, edges: [] });
+  useEffect(() => {
+    live.current = {
+      spinning: stage.name === "spinning",
+      edges: slices.map((slice) => slice.to),
+    };
+  });
+
+  useEffect(() => {
+    let under = -1;
+    let lastTick = 0;
+    return rotation.on("change", (value) => {
+      const { spinning, edges } = live.current;
+      if (!spinning || edges.length < 2) {
+        under = -1;
+        return;
+      }
+      // Which slice is under the pointer: the wheel turns clockwise under a fixed pointer.
+      const angle = (((-value) % 360) + 360) % 360;
+      let index = edges.findIndex((edge) => angle < edge);
+      if (index === -1) index = edges.length - 1;
+      if (index === under) return;
+      const first = under === -1;
+      under = index;
+      const now = performance.now();
+      if (first || now - lastTick < MIN_TICK_GAP_MS) return;
+      lastTick = now;
+      wheelSound.tick();
+    });
+  }, [rotation]);
+
+  // Browsers keep audio asleep until the page has been clicked; any click here wakes it, so
+  // a spin that starts on its own (the result arriving from the chain) can be heard.
+  useEffect(() => {
+    const unlock = () => wheelSound.unlock();
+    window.addEventListener("click", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("click", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
 
   const landedOn =
     stage.name === "landed" && outcome ? outcome.rounds[stage.round]?.picked : undefined;
@@ -441,7 +498,30 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
             Replay the spin
           </Button>
         ) : null}
+        {/* Nothing moves with reduced motion, so there is nothing to hear either. */}
+        {phase !== "open" && !reduceMotion ? <SoundToggle /> : null}
       </div>
     </div>
+  );
+}
+
+/** Mutes and unmutes the wheel. The same preference as "Wheel sound" in Settings. */
+function SoundToggle() {
+  const on = usePrefs().sound === "on";
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label="Wheel sound"
+      title={on ? "Mute the wheel" : "Unmute the wheel"}
+      onClick={() => {
+        setPref("sound", on ? "off" : "on");
+        // Switching it on is a click, which is what lets the browser start audio.
+        if (!on) wheelSound.unlock();
+      }}
+      className="pressable inline-flex size-9 items-center justify-center text-muted outline-none hover:text-ink focus-visible:shadow-[inset_0_0_0_2px_#fff]"
+    >
+      {on ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
+    </button>
   );
 }

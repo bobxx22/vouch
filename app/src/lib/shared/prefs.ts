@@ -12,6 +12,12 @@ export const PREFS_KEY = "vouch.prefs";
 export const PREF_CHOICES = {
   /** Left rail on wide screens: full labels, or icons only. */
   sidebar: ["expanded", "collapsed"],
+  /** Reduced motion: follow the system setting, or force it on ("reduce") or off ("full"). */
+  motion: ["system", "reduce", "full"],
+  /** The feed as a swipe deck (one post at a time) or as a grid (many at a glance). */
+  feed: ["swipe", "grid"],
+  /** Ticks and the landing sound of the auction wheel. */
+  sound: ["on", "off"],
 } as const;
 
 export type Prefs = {
@@ -31,7 +37,7 @@ export const DEFAULT_PREFS: Prefs = Object.fromEntries(
  * only while it differs from the default, so the markup the server sends is always valid
  * for someone who never changed anything.
  */
-export const MIRRORED_PREFS = ["sidebar"] as const satisfies readonly PrefKey[];
+export const MIRRORED_PREFS = ["sidebar", "motion"] as const satisfies readonly PrefKey[];
 
 /** Reads a stored value. Anything unknown, outdated or corrupt falls back to the default. */
 export function parsePrefs(raw: string | null | undefined): Prefs {

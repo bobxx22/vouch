@@ -1,10 +1,11 @@
 "use client";
 
 import { clsx } from "clsx";
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { forwardRef, useImperativeHandle, useRef } from "react";
 
 import { PostCard } from "@/components/post/post-card";
+import { useReduceMotion } from "@/lib/client/prefs";
 import type { PostDto } from "@/lib/shared/types";
 
 /** A drag past this distance, or a flick faster than the velocity below, commits the swipe. */
@@ -73,7 +74,7 @@ const SwipeCard = forwardRef<DeckHandle, CardProps>(function SwipeCard(
   { post, onAdvance, onSupport, onOpen },
   ref,
 ) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-280, 0, 280], reduceMotion ? [0, 0, 0] : [-6, 0, 6]);
   const supportOpacity = useTransform(x, [24, 120], [0, 1]);

@@ -17,6 +17,17 @@ describe("parsePrefs", () => {
     expect(parsePrefs('{"unknown":"collapsed"}')).toEqual(DEFAULT_PREFS);
   });
 
+  it("reads every preference independently", () => {
+    expect(parsePrefs('{"motion":"reduce","feed":"grid","sound":"off"}')).toEqual({
+      ...DEFAULT_PREFS,
+      motion: "reduce",
+      feed: "grid",
+      sound: "off",
+    });
+    // One bad value does not spoil the others.
+    expect(parsePrefs('{"motion":"fast","feed":"grid"}')).toEqual({ ...DEFAULT_PREFS, feed: "grid" });
+  });
+
   it("survives corrupt or unexpected JSON", () => {
     for (const raw of ["{", "null", "[]", '"collapsed"', "42"]) {
       expect(parsePrefs(raw)).toEqual(DEFAULT_PREFS);
@@ -61,6 +72,19 @@ describe("prefsBootScript", () => {
 
   it("leaves the default state without an attribute", () => {
     expect(boot('{"sidebar":"expanded"}')).toEqual({});
+    expect(boot('{"motion":"system"}')).toEqual({});
+  });
+
+  it("mirrors the motion override in both directions", () => {
+    expect(boot('{"motion":"reduce"}')).toEqual({ "data-motion": "reduce" });
+    expect(boot('{"motion":"full","sidebar":"collapsed"}')).toEqual({
+      "data-motion": "full",
+      "data-sidebar": "collapsed",
+    });
+  });
+
+  it("keeps preferences that only React reads out of the markup", () => {
+    expect(boot('{"feed":"grid","sound":"off"}')).toEqual({});
   });
 
   it("never copies a value that is not on the allow-list", () => {

@@ -10,7 +10,6 @@ import {
   motion,
   useDragControls,
   useMotionValue,
-  useReducedMotion,
   useTransform,
 } from "motion/react";
 import Link from "next/link";
@@ -38,6 +37,7 @@ import { describeError } from "@/lib/client/errors";
 import { formatUsd, handleOf, percentOf, timeAgo } from "@/lib/client/format";
 import { useEnsureSession, useSession, useWallet } from "@/lib/client/hooks";
 import { useSupport } from "@/lib/client/posts";
+import { useReduceMotion } from "@/lib/client/prefs";
 import { useProfile } from "@/lib/client/profiles";
 import { accessLabel, useStories } from "@/lib/client/stories";
 import type { AuthorDto, StoryDto } from "@/lib/shared/types";
@@ -93,7 +93,7 @@ function Player({
   startIndex: number;
   onClose: () => void;
 }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const queryClient = useQueryClient();
   const session = useSession();
   const { address: wallet } = useWallet();

@@ -58,6 +58,33 @@ html[data-sidebar="collapsed"] {
 
 @custom-variant rail-collapsed (html[data-sidebar="collapsed"] &);
 
+/*
+ * Reduced motion follows the system setting unless the person chose a side in Settings:
+ * `data-motion="reduce"` turns it on, `data-motion="full"` turns it off. Redefining the two
+ * built-in variants keeps every `motion-reduce:` / `motion-safe:` class in step with that.
+ */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    html:not([data-motion="full"]) & {
+      @slot;
+    }
+  }
+  html[data-motion="reduce"] & {
+    @slot;
+  }
+}
+
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="reduce"]) & {
+      @slot;
+    }
+  }
+  html[data-motion="full"] & {
+    @slot;
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Base: the platform layer that makes a web app feel native on phones */
 /* ------------------------------------------------------------------ */
@@ -230,7 +257,7 @@ html[data-sidebar="collapsed"] {
   &:active {
     transform: scale(0.97);
   }
-  @media (prefers-reduced-motion: reduce) {
+  @variant motion-reduce {
     transition: none;
     &:active {
       transform: none;
@@ -256,12 +283,36 @@ html[data-sidebar="collapsed"] {
   font-family: var(--font-sans);
 }
 
+/* ------------------------------------------------------------------ */
+/* Reduced motion                                                      */
+/* ------------------------------------------------------------------ */
+
+/* CSS animations and smooth scrolling stop; state changes still happen, at once. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not([data-motion="full"]),
+  html:not([data-motion="full"]) *,
+  html:not([data-motion="full"]) *::before,
+  html:not([data-motion="full"]) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
+}
+
+html[data-motion="reduce"],
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+
+/*
+ * Sheets and toasts animate with their libraries' own CSS, which only looks at the system
+ * setting. The choice made in Settings reaches them here.
+ */
+html[data-motion="reduce"] :is([data-vaul-drawer], [data-vaul-overlay], [data-sonner-toast]) {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
 }
