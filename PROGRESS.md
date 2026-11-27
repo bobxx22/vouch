@@ -7,6 +7,9 @@ can resume after an interruption: read this file first, then `git status` and `g
 
 - **Current phase:** 5 — everything is built and verified locally on devnet; what is left needs accounts
   (GitHub push, Vercel, Supabase) and a phone.
+- **Built during the hackathon so far (27 Nov):** collapsible rail, settings sheet (motion, feed layout,
+  wheel sound, wallet and session, download / delete my data), feed grid, wheel sound. Verified in the
+  browser at 1280 px and 375 px; `pnpm typecheck`, `lint`, `test` (59) and `build` pass. Not pushed yet.
 - **Verified in the browser on devnet (26 Nov):** faucet, username, all three kinds of posts, contributions,
   claim, refund (failed, cancelled, broken promise with bond share), cancel, the whole promise flow (proof with
   hash check, approval, dispute, arbiter ruling), all three auction modes (elimination and single spin against
@@ -151,6 +154,29 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
 31. **A large auction is created in two transactions.** Sixteen 32-byte labels with a long title need 1331 bytes;
     the options that do not fit into the first transaction are added by a second one (covered by a unit test).
 
+32. **Browser preferences, not account settings.** Rail state, reduced motion, feed layout and wheel sound
+    are one validated JSON value in `localStorage` (`vouch.prefs`). A script in the document head mirrors what
+    CSS needs onto `<html>` before the first paint, so the prerendered shell stays static (no cookie read on
+    the server) and nothing flashes.
+33. **The rail is one CSS variable.** `--rail-w` drives the rail's width and the content column's padding;
+    both transition their own property, so they move together. Labels are clipped by the narrowing rail
+    rather than removed, and icons keep their position (the row padding is sized for that).
+34. **Reduced motion has three states.** System (default), on, off. The Tailwind `motion-reduce` /
+    `motion-safe` variants are redefined to honour `data-motion`, and components use one hook instead of the
+    animation library's, so CSS and JS always agree.
+35. **What "Delete my data" deletes.** Profile details and avatar, comments, likes, the follow list, stories
+    with media, story views. Kept: post content, proofs and dispute notes (the readable half of on-chain
+    hashes that other people's money may depend on), followers (their choice), the faucet's grant log (abuse
+    limits). Files are deleted before rows; rows go in one statement. Easy to change: the list is two SQL
+    constants in `lib/server/user-data.ts`.
+36. **Deletion is confirmed twice.** The person types their @username (or `delete` without one); the
+    server repeats the check against the on-chain profile. The export refuses cross-site fetches.
+37. **Wheel sound is synthesised** (Web Audio, no assets), on by default, with a mute button next to the
+    wheel and a switch in Settings. `lib/client/sound.ts` exposes `tick`, `land`, `win`: the seam for
+    recorded or generated audio later.
+38. **The feed has two layouts.** The swipe deck stays the default; the grid shows every open post at once.
+    The switch is in the feed header and in Settings (same preference).
+
 ## Plan
 
 | Phase | Scope | State |
@@ -245,3 +271,13 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   - Left on devnet by an interrupted smoke test: the auction `Ebd3Nk3chtppXBB91iLbhjaKEAuc7yp74LjTiftihX8N`
     ("Smoke test: what should I play next?"). Its wallets are gone; it leaves the feed at its deadline.
   Deployer balance: 11.92 SOL (0.15 SOL went to the throw-away wallets of two interrupted smoke tests).
+- **27 Nov, 08:00** — Kickoff day. New during the hackathon: the collapsible rail (button, `[`, tooltips,
+  state restored before the first paint), the settings sheet, download / delete my data with tests that sign
+  in with real keypairs (16 cases: forged and expired sessions, cross-site requests, missing confirmation,
+  another wallet's data untouched), the feed grid and the wheel sound. Checked in the browser at 1280 px and
+  375 px with the demo wallet: every switch, the download (file content inspected), and a deletion on demo
+  account 3 (a like, a comment and a follow created for the test, then removed through the sheet).
+  `pnpm typecheck`, `lint`, `test` (59) and `build` pass.
+  - Found on the way: a stylesheet edit made while `next dev` was still starting was not picked up until the
+    file changed again; and `describeError` showed the transaction message for failures of the app's own API
+    (now the server's sentence is shown).

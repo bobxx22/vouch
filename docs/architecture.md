@@ -10,6 +10,8 @@ moment, how the wheel is fair, and how supporter-only stories are gated.
 - [The wheel and the VRF](#the-wheel-and-the-vrf)
 - [Supporter-only stories](#supporter-only-stories)
 - [Sign-in, content and proofs](#sign-in-content-and-proofs)
+- [Your data: download and delete](#your-data-download-and-delete)
+- [Preferences](#preferences)
 - [Blinks](#blinks)
 - [Security notes](#security-notes)
 - [Known limits](#known-limits)
@@ -269,6 +271,43 @@ sequenceDiagram
   the same helper. No payment depends on a WebSocket subscription staying alive, and every wait ends: with a
   confirmation, with the program's error, or with "expired, nothing was charged".
 
+## Your data: download and delete
+
+Settings has two actions for the signed-in wallet, both served by `/api/me/data`:
+
+- **Download** (`GET`) returns one JSON file with every row the database holds under that wallet: profile
+  details, follows in both directions, likes, comments, stories, story views, uploaded files (with links;
+  the ones to private files expire after an hour), the content of its posts, proofs, dispute notes and the
+  faucet's grant log.
+- **Delete** (`DELETE`) removes the off-chain part for good: display name, bio, avatar and links, comments,
+  likes, the list of wallets it follows, stories with their media, and its story views. The person types
+  their @username first, and the server checks that against the chain as well.
+
+Neither handler takes a wallet from the request. The only wallet they can act on is the one the session
+cookie was issued for, after a signature by that wallet; the tests sign in with real keypairs and check that
+another wallet's rows and files stay untouched.
+
+What deletion does **not** touch, and the app says so before the button:
+
+- **Anything on-chain.** The username, posts, contributions, tips and reputation counters are program
+  accounts. The program has no instruction that erases them, so nobody can, including the operator.
+- **The readable half of on-chain commitments.** Descriptions and pictures of posts, proofs and dispute
+  notes stay, because the wallet committed to their hashes in a transaction and supporters or the arbiter
+  may still need exactly those files.
+- **Other people's choices** (who follows this wallet) and the faucet's grant log (its limits would reset).
+
+Files are removed from storage before the rows that point to them, in that order on purpose: if storage
+fails, nothing has been forgotten and the request can be repeated. The rows then go in a single statement.
+
+## Preferences
+
+Layout and comfort settings (collapsed rail, reduced motion, feed layout, wheel sound) belong to a browser,
+not to a wallet. They are one JSON value in `localStorage`, validated against an allow-list, and never reach
+the server. Because the page shell is prerendered without knowing the visitor, a few lines of script in the
+document head copy the settings CSS depends on onto `<html>` before the first paint, so a collapsed rail is
+collapsed from the first frame. "Reduce motion" follows the system unless it is switched on or off in
+Settings; CSS and components read the same answer.
+
 ## Blinks
 
 Every post and every profile is also a [Solana Action](https://solana.com/developers/guides/advanced/actions):
@@ -315,6 +354,8 @@ Web:
 - Profile links must be `http(s)`; responses carry `X-Frame-Options: DENY` and `frame-ancestors 'none'`, so
   the app cannot be framed by another site.
 - Session cookies are signed with a pinned algorithm and an audience that separates them from sign-in nonces.
+- The data download refuses requests that another site triggered (`Sec-Fetch-Site`), and the deletion needs
+  the same origin, the session and the typed confirmation.
 
 ## Known limits
 

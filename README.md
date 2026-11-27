@@ -124,7 +124,7 @@ programs/vouch/      Anchor program
 idl/vouch.json       committed IDL
 app/                 Next.js 16 app (App Router, React 19, Tailwind 4)
   src/app/             pages and API route handlers (including /api/actions/* Blinks)
-  src/components/      feed, post, auction wheel, promise panel, stories, profile, wallet
+  src/components/      feed, post, auction wheel, promise panel, stories, profile, wallet, settings
   src/lib/solana/      instruction builders, PDAs, wheel port, status mirror
   src/lib/server/      chain reads, database, storage, sessions, story gating
   src/generated/vouch/ generated program client (do not edit)
@@ -163,7 +163,7 @@ Useful scripts (run from `app/`):
 
 | Command | What it does |
 |---|---|
-| `pnpm test` | wheel math against the Rust vectors; transaction size of the largest auction |
+| `pnpm test` | wheel math against the Rust vectors; transaction size of the largest auction; saved preferences; the data download and deletion endpoints against real sign-ins |
 | `pnpm typecheck` / `pnpm lint` / `pnpm build` | the same checks CI runs |
 | `pnpm script devnet-setup` | one-time: create the test mint and the program config |
 | `pnpm script devnet-smoke` | full auction flow on devnet against the live VRF oracle |
@@ -207,8 +207,19 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
   post pages, creating all three kinds of posts, contributions, claims and refunds, the three wheel modes with
   on-chain VRF, the promise flow with proofs, votes and disputes, profiles with follows and tips,
   supporter-only stories, Blinks, seed data, CI and this documentation.
-- **During the hackathon (27–29 November 2026):** cloud deployment, testing on real phones and wallets,
-  fixes and polish from that testing, the demo video. _This list is updated at submission._
+- **During the hackathon (27–29 November 2026):**
+  - **Collapsible navigation rail** on wide screens: a button and the `[` key, icons with tooltips when
+    collapsed, the state remembered per browser and applied before the first paint.
+  - **Settings** (from the rail, the wallet panel, and the profile page on phones): reduced motion
+    (system / on / off), feed layout (swipe deck or grid), wheel sound, the connected address with copy and
+    Explorer links, sign out of the session, disconnect.
+  - **Download my data / Delete my data:** a JSON file with every row stored under the signed-in wallet, and
+    a deletion of the off-chain part (profile details, avatar, comments, likes, follows, stories and their
+    media, story views) confirmed by typing the @username. The panel says plainly what is on-chain and
+    cannot be deleted by anyone.
+  - **Feed as a grid**, next to the swipe deck, and **sound for the wheel** (ticks, a landing, a chord for
+    the winner), synthesised in the browser.
+  - Cloud deployment, testing on real phones and wallets, the demo video. _Updated at submission._
 
 Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and
 `create-next-app`.
