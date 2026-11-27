@@ -46,7 +46,6 @@
 :root {
   color-scheme: dark;
   --gradient: linear-gradient(90deg, #9945ff 0%, #14f195 100%);
-  --gradient-3: linear-gradient(90deg, #dc1fff 0%, #9945ff 50%, #14f195 100%);
   /* Horizontal offset of a slanted edge per unit of height. Two things use it: the mark and
      the cut end of the funding progress. */
   --slant: 0.3;
@@ -212,19 +211,7 @@ html[data-i18n="pending"] body {
   text-transform: uppercase;
 }
 
-@utility text-gradient {
-  /* Solid fallback first: stays legible under forced colors. */
-  color: var(--color-green);
-  background: var(--gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  @media (forced-colors: active) {
-    -webkit-text-fill-color: currentColor;
-    background: none;
-  }
-}
-
+/* The brand gradient as a fill: funding progress and the "Spin" button, nothing else. */
 @utility bg-gradient-brand {
   background: var(--gradient);
 }
@@ -269,9 +256,6 @@ html[data-i18n="pending"] body {
   }
 }
 
-@utility hairline {
-  border: 1px solid var(--color-line);
-}
 
 /*
  * A grid whose cells are separated by hairlines instead of gaps: the container shows the line
