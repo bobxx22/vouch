@@ -171,8 +171,10 @@ export function EmptyState({
   );
 }
 
+/** Placeholder block. It has the radius of a card unless the caller gives it a shape of its own. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={clsx("animate-pulse rounded-xl bg-white/6", className)} aria-hidden />;
+  const shaped = /(^|\s)rounded-/.test(className ?? "");
+  return <div className={clsx("animate-pulse bg-white/6", !shaped && "rounded-xl", className)} aria-hidden />;
 }
 
 /** Field wrapper with a real label and room for a hint or an error below. */

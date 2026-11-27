@@ -149,13 +149,17 @@ logo) rather than from the site, and pushed each of those further than the site 
 | `--color-line-strong` | `rgb(236 228 253 / .20)` | `/ .26` | outline buttons, fields |
 | `--color-ink` | `#ffffff` | `#f5f5fa` | text |
 | `--color-muted` | `#ababba` | `#b6b6c4` | secondary text |
-| `--color-faint` | `#85858f` | `#9797a3` | tertiary text, labels (at least 4.7:1 on every surface) |
+| `--color-faint` | `#85858f` | `#9c9ca8` | tertiary text, labels (at least 4.5:1 on every surface) |
 
 Brand colours are the same in both themes: purple `#9945ff`, soft purple `#c4a1ff` (small text), green
 `#14f195`, magenta `#dc1fff`, danger `#ff5c7a`, warning `#ffc24b`.
 
-Radii: `4px` tags, `8px` fields and small controls, `12px` cards, `16px` the swipe card and sheets,
+Radii: `4px` tags, `8px` fields and small controls, `12px` tiles, `16px` cards, panels and sheets,
 `9999px` actions and chips.
+
+Utilities that carry the look: `eyebrow` (the label voice), `display` and `stat` (type), `cells` (a grid
+whose cells are divided by hairlines; set `--cell-bg` when it lies on a surface), `chrome` (the blurred
+bar), `on-media` (a label on a picture), `slant-end` (the cut of the funding bar).
 
 ### Type
 
@@ -168,7 +172,7 @@ family, so English and Russian are finally set in the same typeface.
 | `display` | 500, −0.03em, line-height 1.05 | headings, titles |
 | `font-light` inside a `display` | 300 | the second half of a two-weight headline |
 | `stat` | 500, −0.04em, line-height 1, tabular figures | money, percentages, counts |
-| `label` | mono, 11px, uppercase, +0.1em, 500 | eyebrows, table headers, tags |
+| `eyebrow` | mono, 11px, uppercase, +0.1em, 500 | eyebrows, table headers, tags |
 | body | 400, 15–16px, −0.005em | copy |
 
 Numbers stay the loudest thing on a screen: they are the largest type in every card and panel, and now
@@ -190,11 +194,11 @@ the only large type that is not a title.
 | `Button` primary | green parallelogram | white pill, optional arrow disc |
 | `Button` secondary | grey parallelogram | outline pill |
 | `Button` ghost | grey text | grey text, white on hover |
-| `Button` danger | red parallelogram | red outline pill; solid red only to confirm a deletion |
+| `Button` danger | red parallelogram | solid red pill to confirm something that cannot be undone; a red outline when the choice sits next to the primary action |
 | `Chip` | parallelogram toggle | outline pill; selected is a white pill |
 | `Tag` | slanted colour box | 4px-radius mono label, tone carried by a dot and the text colour |
 | `Segmented` | row of parallelograms | pill track with a raised selected pill; the compact one is an icon pair in a hairline box |
-| `Progress` | 10px slanted bar | 6px rounded track; the fill keeps a slanted end |
+| `Progress` | 10px slanted bar | 6px rounded track; the fill keeps a slanted end and reveals the gradient from purple to green |
 | `Avatar` | parallelogram | circle; story ring is a gradient circle |
 | `Sheet` | square panel | 16px top corners, hairline, same drag behaviour |
 | Fields | square, strong border | 8px radius, 4% white fill, hairline, white border on focus |
@@ -202,15 +206,39 @@ the only large type that is not a title.
 | "Add story" | separate parallelogram | a dashed ring of the same size as the story rings |
 | Devnet badge | slanted box | mono label with a green dot |
 | Wallet button | slanted box | outline pill: balance, hairline, short address |
+| Section tabs (feed scope, profile) | heavy underlined headings | two weights of one title: the open tab in 500, the rest in 300, with the width of the heavier state reserved |
+| Post artwork | a large slanted shape in a flat colour | a soft glow in the colour of the kind under a faint dot screen |
+| Preview cards (Blinks, link previews) | the slanted block and slanted tag | the same glow, a pill for the kind, a round avatar in the story ring |
 
 ## Budgets: gradient and slant
 
-**Gradient (purple → green), four places:** the ring around unseen stories, the fill of the funding
-progress bar of the post in focus, the wheel (its rim and the "Spin" action), and the mark in the
-wordmark. Nowhere else: not on buttons, headings, borders or tags.
+**Gradient (purple → green), four places:** stories (the ring around unseen ones and the lock of a
+supporter-only story), the fill of the funding bar of the post in focus, the wheel (its slices are steps
+of the gradient, and "Spin" is the one button that wears it), and the mark in the wordmark. Nowhere else:
+not on other buttons, headings, borders or tags.
 
 **Slant, two places:** the wordmark's mark, and the cut end of the funding progress fill. Avatars, tags,
 buttons, chips and dividers are orthogonal or round.
 
 Both themes (Dark and Dimmed), both languages, the collapsible rail, the settings and reduced motion
 work exactly as before: the redesign changes tokens, shared primitives and class names, not behaviour.
+
+## What the checks found
+
+The redesign was put through the same worst-case data as the first version (80-byte titles without a
+space, nine-figure amounts, 20-character usernames, right-to-left and CJK names, sixteen options, empty
+and single-item lists), at 1280, 375 and 320 px, in both themes and both languages.
+
+- **Mono uppercase is wide.** A kind tag and a countdown no longer share a 140px tile, and with a long
+  title and a wrapped amount the tile cut its last line at 320px. Tiles are now a little taller on
+  phones (10:13), keep two lines of title, and the time left gives way on the narrowest ones.
+- **Two weights, two widths.** A light word is narrower than a medium one, so choosing a title tab
+  nudged its neighbour. Each tab now reserves the width of its heavier state.
+- **A vendor prefix written by hand** made the build keep only the prefixed `backdrop-filter`, which
+  Chromium ignores: the sticky bar had no blur. Only the standard property is written now.
+- Smaller things: a skip link for the keyboard, explicit colours for the platform's sort menu, a hover
+  state in the tab bar, a round placeholder for a loading avatar.
+
+Deliberate departures from common checklists: headings and buttons are in sentence case, as on the
+reference; and the feed's filters still live in component state rather than in the URL, which is
+behaviour, not appearance.

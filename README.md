@@ -14,6 +14,7 @@ re-computed by anyone from on-chain data.
 | Program (devnet) | [`BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk`](https://explorer.solana.com/address/BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk?cluster=devnet) |
 | Test USDC mint (devnet) | [`75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc`](https://explorer.solana.com/address/75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc?cluster=devnet) |
 | How it works | [docs/architecture.md](docs/architecture.md) |
+| How it looks, and why | [docs/design-system.md](docs/design-system.md) |
 
 Built for the Dev3pack Global Hackathon (27–29 November 2026).
 
@@ -131,7 +132,7 @@ app/                 Next.js 16 app (App Router, React 19, Tailwind 4)
   src/generated/vouch/ generated program client (do not edit)
   scripts/             devnet setup, smoke test, seeding, arbiter tool
 db/schema.sql        off-chain schema (same statements the app applies on start)
-docs/                architecture, demo script
+docs/                architecture, design system, demo script
 ```
 
 ## Run it locally
@@ -223,11 +224,21 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     the winner), synthesised in the browser.
   - **Two languages: English and Russian.** All interface text lives in typed dictionaries
     (`app/src/lib/i18n`), with a switch in Settings; numbers, dates, plurals and the server's error
-    sentences follow the language, and Cyrillic gets a typeface with the same weight and width axes as
-    the Latin one. The layouts were then stress-tested in Russian with Ukrainian worst-case content at
-    375 px and 320 px, and what broke was fixed.
+    sentences follow the language, and both languages are set in the same typeface. The layouts were
+    then stress-tested in Russian with Ukrainian worst-case content at 375 px and 320 px, and what
+    broke was fixed.
   - **A "Dimmed" theme:** the same dark palette one step lighter, as an option next to the default.
-    Only surface and grey tokens change; the gradient, the green action and the slant stay.
+    Only surface and grey tokens change; the brand colours, the shapes and the type stay.
+  - **Visual redesign.** The first version turned every control into a parallelogram and gave most of
+    them a fill, so nothing stood out. The interface was redrawn after studying solana.com
+    ([docs/design-system.md](docs/design-system.md) has the measurements and the rules): a black stage
+    with hairline grids, one white pill as the primary action of a screen and outlines or text for
+    the rest, mono uppercase labels, Geist for Latin and Cyrillic, round avatars. The gradient is kept
+    for story rings, the funding bar and the wheel; the slant for the mark and the cut end of the
+    funding bar. The feed's seven filter buttons became underlined tabs, one sort menu and an icon
+    pair; adding a story is a ring in the story row. Only tokens, shared components and class names
+    changed: no logic, API, program or transaction code. Checked at 1280, 375 and 320 px in both
+    themes and both languages, with worst-case data.
   - Cloud deployment, testing on real phones and wallets, the demo video. _Updated at submission._
 
 Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and

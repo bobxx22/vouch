@@ -312,8 +312,9 @@ Settings; CSS and components read the same answer.
 The **Dimmed** theme is the same palette with the surfaces and greys one step lighter. Every surface in the
 app is a token (`--color-bg`, `--color-section`, `--color-elev…`), including the scrims, the wheel's rim and
 hub and the browser's own theme colour, so the theme is ten variable overrides under
-`html[data-theme="dimmed"]` and nothing else. Brand colours, the gradient, the slant and the type do not
-change.
+`html[data-theme="dimmed"]` and nothing else. Brand colours, the gradient, the shapes and the type do not
+change. The visual rules themselves (colour, type, shape, where the gradient may appear) are in
+[design-system.md](design-system.md).
 
 ## Languages
 
@@ -337,10 +338,10 @@ as pending for someone who chose Russian, CSS keeps it out of sight, and the app
 the dictionary is in place (a timer lifts it regardless after four seconds). The result is a moment of
 dark background instead of English text flashing by.
 
-Archivo, the typeface, has no Cyrillic. A second variable family (Roboto Flex) stands behind it for those
-letters, with the same weight and width axes, so headings keep their wide, heavy style in Russian and in
-Ukrainian content. Browsers pick a family per character, so the second font is only downloaded by pages
-that actually show Cyrillic.
+One typeface serves both languages: Geist has Latin and Cyrillic in the same design, and Geist Mono (labels,
+addresses, hashes) does too, so Russian and Ukrainian text looks like the English next to it. Only the Latin
+file is preloaded. The stylesheet lists the Cyrillic one with its character range, and a browser downloads
+it when a page actually shows those letters.
 
 Adding a language is one new dictionary file, one entry in the list of languages, and its name.
 
