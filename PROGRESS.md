@@ -339,3 +339,5 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   `@nova` ($1.50; the profile then showed the on-chain support total). Still to do by hand: push, deploy,
   real wallets and phones (see "Manual actions"); on a phone, check the Russian keypad's comma in an
   amount field and the wheel sound after a tap.
+  Deployer balance: 11.90 SOL (one sponsored faucet top-up of 0.02 SOL at 06:56, before today's work; the
+  work itself spent nothing from it).
