@@ -12,7 +12,9 @@ import type {
  * Development-only stand-ins for the API, used to stress the interface with the worst data
  * the system can legitimately hold: the longest title the program accepts, sixteen options
  * with 32-byte labels, nine-figure amounts, one-letter names, missing avatars, right-to-left
- * and CJK text, empty lists, counts of exactly one.
+ * and CJK text, empty lists, counts of exactly one. Ukrainian runs through all of it (names,
+ * titles, options, comments, stories): Cyrillic is two bytes a letter, so the byte limits bite
+ * at half the length, and its long compound words have no hyphen to break on.
  *
  * Switched on from the small "Data" control that development builds show at the bottom of the
  * page. The values enter where real data does (the API client), so every screen renders them
@@ -54,7 +56,13 @@ const AUTHORS: AuthorDto[] = [
   },
   // No profile at all: the handle falls back to the address.
   { wallet: WALLETS[1]!, username: null, displayName: null, avatarUrl: null },
-  { wallet: WALLETS[2]!, username: "jo_", displayName: "Jo", avatarUrl: null },
+  // Ukrainian, at both limits: 20 characters of username, 40 of display name.
+  {
+    wallet: WALLETS[2]!,
+    username: "oleksandra_kovalenko",
+    displayName: "Олександра Нечуй-Левицька-Квітка-Основ'я",
+    avatarUrl: null,
+  },
   {
     wallet: WALLETS[3]!,
     username: "yamada_taro_gaming_x",
@@ -66,7 +74,14 @@ const AUTHORS: AuthorDto[] = [
   { wallet: WALLETS[5]!, username: "ngoc_anh", displayName: "Nguyễn Thị Ngọc Ánh", avatarUrl: null },
 ];
 
+/** The shortest identity there is, for the "one of everything" state. */
+const JO: AuthorDto = { wallet: WALLETS[2]!, username: "jo_", displayName: "Jo", avatarUrl: null };
+
+/** 64 Ukrainian letters in one stretch, with nowhere to break. */
+const UNBROKEN_UK = "Рентгеноелектрокардіографічногодослідженнясерцевосудинноїсистеми";
+
 const LONG_DESCRIPTION = [
+  `Клініка надіслала кошторис сьогодні вранці. ${UNBROKEN_UK}, і це одне слово, яке ніде не переноситься саме.`,
   "The clinic sent the estimate this morning: https://example-veterinary-hospital-group.example.com/estimates/2026/11/patient/4471-miso/orthopaedic-surgery-and-aftercare?version=3&currency=usd&utm_source=share",
   "Wszystkiesprawozdaniafinansoweorazzałącznikisądostępnewjednymbardzodługimdokumenciebezspacji, which is one word and cannot wrap anywhere on its own.",
   "Everything is itemised. ".repeat(40).trim(),
@@ -114,6 +129,7 @@ const SIXTEEN_OPTIONS = [
   ["The Legend of Zelda: Tears of th", 1_000_000], // 32 bytes: the longest label
   ["Baldur's Gate 3 (honour mode)", 250_000.5],
   ["Pneumonoultramicroscopicsilicovo", 99_999.99],
+  ["Найдовшийваріант", 77_777.77], // 16 Cyrillic letters are the same 32 bytes
   ["Hades II", 12_345.67],
   ["エルデンリング", 9_000],
   ["Ведьмак 3: Дикая", 4_200],
@@ -126,7 +142,6 @@ const SIXTEEN_OPTIONS = [
   ["Noita", 1],
   ["A", 0.01], // the smallest contribution the program accepts
   ["Nobody backed this one", 0],
-  ["Nor this one 🙃", 0],
 ] as const;
 
 const WORST_POSTS: PostDto[] = [
@@ -144,7 +159,8 @@ const WORST_POSTS: PostDto[] = [
   post(1, {
     kind: "promise",
     status: "inReview",
-    title: "Пробіжу марафон у Києві, якщо зберемо п'ятсот",
+    // 77 of the 80 bytes a title may have, opening with a 30-letter Ukrainian word.
+    title: "Рентгеноелектрокардіографічний збір: біг",
     goalAmount: usd(500),
     raisedAmount: usd(500),
     bondAmount: usd(50),
@@ -181,6 +197,8 @@ const WORST_POSTS: PostDto[] = [
   }),
   post(3, {
     // The other extreme: one letter, one cent, one supporter.
+    author: JO,
+    creator: JO.wallet,
     title: "A",
     fundingMode: "keepWhatYouRaise",
     goalAmount: usd(0.01),
@@ -238,7 +256,8 @@ const WORST_POSTS: PostDto[] = [
 
 const WORST_PROFILE: ProfileDto = {
   ...AUTHORS[0]!,
-  bio: "Fundraiser, marathon runner, streamer, part-time accountant. Wszystkiesprawozdaniafinansoweorazzałącznikisądostępnewjednymdokumencie. Receipts for everything, always, no exceptions, including the ones nobody asked for. Ask me anything about it.",
+  // 240 characters, the limit, in Ukrainian, with one stretch that has nowhere to break.
+  bio: `Збираю на добрі справи, бігаю марафони, веду стріми, трохи бухгалтерка. ${UNBROKEN_UK}. Чеки на все, завжди, без винятків, навіть на те, про що ніхто не питав. Питайте про що завгодно.`.slice(0, 240),
   links: [
     "https://example-veterinary-hospital-group.example.com/estimates/2026/11/patient/4471-miso/orthopaedic-surgery-and-aftercare?version=3&currency=usd&utm_source=share&utm_medium=profile&utm_campaign=autumn",
     "https://twitch.tv/aleksandra_wisniewska_kowalczyk_montgomery_official_channel",
@@ -276,7 +295,7 @@ const EMPTY_PROFILE: ProfileDto = {
 };
 
 const ONE_PROFILE: ProfileDto = {
-  ...AUTHORS[2]!,
+  ...JO,
   bio: "k",
   links: ["https://x.com/a"],
   onChain: true,
@@ -295,6 +314,7 @@ const ONE_PROFILE: ProfileDto = {
 const WORST_SUPPORTERS: SupporterDto[] = [
   { wallet: AUTHORS[0]!.wallet, amount: usd(1_000_000_000), author: AUTHORS[0]! },
   { wallet: AUTHORS[1]!.wallet, amount: usd(0.01), author: AUTHORS[1]! },
+  { wallet: AUTHORS[2]!.wallet, amount: usd(987_654.32), author: AUTHORS[2]! },
   { wallet: AUTHORS[3]!.wallet, amount: usd(12_345.67), author: AUTHORS[3]! },
   { wallet: AUTHORS[4]!.wallet, amount: usd(1), author: AUTHORS[4]! },
 ];
@@ -310,7 +330,15 @@ const WORST_COMMENTS: CommentDto[] = [
   },
   { id: "2", post: POSTS[0]!, body: "🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥", createdAt: new Date((NOW - 4000) * 1000).toISOString(), author: AUTHORS[1]! },
   { id: "3", post: POSTS[0]!, body: "بالتوفيق! سأدعم هذا المشروع حتى النهاية.", createdAt: new Date((NOW - 90_000) * 1000).toISOString(), author: AUTHORS[4]! },
-  { id: "4", post: POSTS[0]!, body: "k", createdAt: new Date((NOW - 40 * DAY) * 1000).toISOString(), author: AUTHORS[2]! },
+  { id: "4", post: POSTS[0]!, body: "k", createdAt: new Date((NOW - 40 * DAY) * 1000).toISOString(), author: JO },
+  {
+    id: "5",
+    post: POSTS[0]!,
+    // The same limit in Ukrainian.
+    body: `${UNBROKEN_UK}${UNBROKEN_UK} ${"а далі ще трохи слів, щоб заповнити ліміт ".repeat(8)}`.slice(0, 500),
+    createdAt: new Date((NOW - 7200) * 1000).toISOString(),
+    author: AUTHORS[2]!,
+  },
 ];
 
 const WORST_TRAY: StoryTrayItem[] = [...AUTHORS, ...AUTHORS].map((author, index) => ({
@@ -347,6 +375,11 @@ const WORST_STORIES: StoryDto[] = [
     background: "white",
   }),
   story(1, { body: "k", background: "green" }),
+  story(5, {
+    // 280 characters of Ukrainian in the largest type the player uses for short texts.
+    body: `${UNBROKEN_UK} ${"і решта дуже довгої історії ".repeat(9)}`.slice(0, 280),
+    background: "ink",
+  }),
   story(2, { access: "supporters", minSupport: usd(1_000_000), unlocked: false, body: null }),
   story(3, { kind: "image", mediaUrl: "/api/media/private/missing.png", background: null }),
   story(4, { access: "followers", unlocked: false, body: null }),
