@@ -87,8 +87,8 @@ export function ClaimUsername({ onDone }: { onDone?: (username: string) => void 
       <label htmlFor="username" className="mb-2 block text-[13px] font-medium">
         {t.claim.label}
       </label>
-      <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
-        <span className="pl-4 text-xl text-muted" aria-hidden>
+      <div className="flex items-center rounded-lg border border-line-strong bg-white/4 transition-colors duration-200 focus-within:border-white/70">
+        <span className="pl-4 text-xl text-faint" aria-hidden>
           @
         </span>
         <input

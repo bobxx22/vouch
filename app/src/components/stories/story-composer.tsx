@@ -193,7 +193,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
               }}
             />
             {media ? (
-              <div className="relative mx-auto aspect-[9/16] w-44 overflow-hidden border border-line-strong bg-bg">
+              <div className="relative mx-auto aspect-[9/16] w-44 overflow-hidden rounded-xl border border-line-strong bg-bg">
                 {media.kind === "image" ? (
                   <img src={media.objectUrl} alt={c.previewAlt} className="size-full object-cover" />
                 ) : (
@@ -203,7 +203,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                   type="button"
                   aria-label={c.removeFile}
                   onClick={() => setMedia(null)}
-                  className="pressable absolute top-1.5 right-1.5 flex size-9 items-center justify-center bg-black/70 text-ink outline-none focus-visible:bg-black"
+                  className="on-media pressable absolute top-1.5 right-1.5 flex size-9 items-center justify-center rounded-full text-ink"
                 >
                   <X className="size-4" aria-hidden />
                 </button>
@@ -212,7 +212,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
               <button
                 type="button"
                 onClick={() => fileInput.current?.click()}
-                className="pressable flex h-36 w-full flex-col items-center justify-center gap-2 border border-dashed border-line-strong text-muted outline-none hover:text-ink focus-visible:border-white"
+                className="pressable flex h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/30 text-muted hover:border-white/60 hover:text-ink"
               >
                 <ImagePlus className="size-6" aria-hidden />
                 <span className="text-[15px] font-medium">{c.choose}</span>
@@ -223,7 +223,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
         ) : (
           <>
             <div
-              className="flex aspect-[16/10] items-end p-4"
+              className="flex aspect-[16/10] items-end overflow-hidden rounded-xl p-4"
               style={{ background: palette.background, color: palette.color } as CSSProperties}
             >
               <textarea
@@ -237,7 +237,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                 style={{ fontSize: 24 }}
               />
             </div>
-            <div className="mt-3 flex gap-2" role="radiogroup" aria-label={c.background}>
+            <div className="mt-4 flex gap-3 px-1" role="radiogroup" aria-label={c.background}>
               {(Object.keys(STORY_BACKGROUNDS) as StoryBackgroundKey[]).map((key) => (
                 <button
                   key={key}
@@ -247,17 +247,15 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                   aria-label={c.backgrounds[key]}
                   onClick={() => setBackground(key)}
                   className={clsx(
-                    // The outer shape is the selection frame; the colour sits inside it.
-                    "slant pressable relative h-10 w-14 outline-none [--slant-h:2.5rem]",
-                    background === key ? "bg-white" : "bg-white/20 hover:bg-white/45 focus-visible:bg-white/70",
+                    // A round swatch. The chosen one gets a white ring with a gap, the others
+                    // a hairline so that the dark swatch does not vanish.
+                    "pressable relative size-9 rounded-full",
+                    background === key
+                      ? "shadow-[0_0_0_2px_var(--color-elev),0_0_0_4px_#fff]"
+                      : "shadow-[inset_0_0_0_1px_rgb(255_255_255/0.28)] hover:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.7)]",
                   )}
-                >
-                  <span
-                    className="slant absolute inset-[3px] [--slant-h:calc(2.5rem-6px)]"
-                    style={{ background: STORY_BACKGROUNDS[key].background }}
-                    aria-hidden
-                  />
-                </button>
+                  style={{ background: STORY_BACKGROUNDS[key].background }}
+                />
               ))}
             </div>
           </>
@@ -278,8 +276,14 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                   aria-checked={selected}
                   onClick={() => setAccess(option.value)}
                   className={clsx(
-                    "pressable flex w-full items-start gap-3 border px-4 py-3 text-left outline-none focus-visible:border-white",
-                    selected ? "border-white bg-white text-black" : "border-line-strong bg-bg",
+                    "pressable flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left",
+                    selected
+                      ? "border-white bg-white text-black"
+                      : "border-line-strong bg-white/4 hover:border-white/40",
+                    // The settings of the chosen level hang under it as one block.
+                    selected &&
+                      (option.value === "supporters" || option.value === "post_donors") &&
+                      "rounded-b-none",
                   )}
                 >
                   {option.value === "public" ? null : (
@@ -294,12 +298,12 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                 </button>
 
                 {selected && option.value === "supporters" ? (
-                  <div className="border-x border-b border-line-strong px-4 py-4">
+                  <div className="rounded-b-lg border-x border-b border-line-strong px-4 py-4">
                     <label htmlFor="story-threshold" className="mb-2 block text-[13px] font-medium">
                       {c.unlocksAt}
                     </label>
-                    <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
-                      <span className="stat pl-4 text-2xl text-muted" aria-hidden>
+                    <div className="flex items-center rounded-lg border border-line-strong bg-white/4 transition-colors duration-200 focus-within:border-white/70">
+                      <span className="stat pl-4 text-2xl font-normal text-faint" aria-hidden>
                         $
                       </span>
                       <input
@@ -332,7 +336,7 @@ export function StoryComposer({ open, onOpenChange }: Props) {
                 ) : null}
 
                 {selected && option.value === "post_donors" ? (
-                  <div className="border-x border-b border-line-strong px-4 py-4">
+                  <div className="rounded-b-lg border-x border-b border-line-strong px-4 py-4">
                     {ownPosts.length === 0 ? (
                       <p className="text-[13px] text-muted">{c.noPosts}</p>
                     ) : (
