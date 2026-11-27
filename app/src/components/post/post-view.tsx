@@ -60,8 +60,8 @@ export function PostView() {
   if (query.isLoading) {
     return (
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <Skeleton className="aspect-[4/3] w-full" />
-        <Skeleton className="h-80 w-full" />
+        <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+        <Skeleton className="h-80 w-full rounded-2xl" />
       </div>
     );
   }
@@ -71,8 +71,10 @@ export function PostView() {
       <EmptyState
         title={missing ? t.post.missingTitle : t.post.loadErrorTitle}
         action={
-          <Link href="/">
-            <Button variant="secondary">{t.common.backToFeed}</Button>
+          <Link href="/" className="rounded-full">
+            <Button variant="secondary" tabIndex={-1}>
+              {t.common.backToFeed}
+            </Button>
           </Link>
         }
       >
@@ -97,7 +99,7 @@ export function PostView() {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="min-w-0">
           {media ? (
-            <div className="relative mb-6 overflow-hidden border border-line bg-section">
+            <div className="relative mb-7 overflow-hidden rounded-2xl border border-line bg-section">
               {media.kind === "image" ? (
                 <img src={media.url} alt="" className="max-h-[520px] w-full object-cover" />
               ) : (
@@ -110,11 +112,11 @@ export function PostView() {
             <KindTag kind={post.kind} />
             <StatusTag post={post} />
           </div>
-          <h1 className="display mt-4 text-[34px] text-balance wrap-anywhere sm:text-5xl">{post.title}</h1>
+          <h1 className="display mt-4 text-[34px] text-balance wrap-anywhere sm:text-[52px]">{post.title}</h1>
 
           <Link
             href={`/u/${post.author.username ?? post.author.wallet}`}
-            className="mt-5 inline-flex items-center gap-3 outline-none"
+            className="mt-6 inline-flex max-w-full items-center gap-3 rounded-lg"
           >
             <Avatar author={post.author} size={40} />
             <span>
@@ -128,7 +130,7 @@ export function PostView() {
           </Link>
 
           {post.content?.description ? (
-            <p className="mt-6 max-w-2xl text-[17px] leading-relaxed wrap-anywhere whitespace-pre-line text-ink/90">
+            <p className="mt-6 max-w-2xl text-[17px] leading-relaxed wrap-anywhere whitespace-pre-line text-ink/85">
               {post.content.description}
             </p>
           ) : null}
@@ -143,7 +145,7 @@ export function PostView() {
         />
       </div>
 
-      <div className="mt-10 flex flex-col gap-8">
+      <div className="mt-10 flex flex-col gap-10">
         {post.kind === "auction" && post.auction ? (
           <AuctionPanel post={post} isCreator={isCreator} onBack={openContribute} />
         ) : null}
@@ -286,7 +288,10 @@ function MoneyPanel({
   };
 
   return (
-    <aside className="border border-line bg-section lg:sticky lg:top-20" aria-label={t.post.fundingAria}>
+    <aside
+      className="overflow-hidden rounded-2xl border border-line bg-section [--cell-bg:var(--color-section)] lg:sticky lg:top-20"
+      aria-label={t.post.fundingAria}
+    >
       <div className="p-5">
         <FundingFigure post={post} />
         {post.kind !== "auction" ? (
@@ -294,19 +299,19 @@ function MoneyPanel({
             className="mt-4"
             percent={percentOf(post.raisedAmount, post.goalAmount)}
             tone="gradient"
-            height={12}
+            height={8}
             label={t.post.funded}
           />
         ) : null}
 
-        <dl className="mt-5 grid grid-cols-2 gap-px bg-line">
-          <div className="bg-section py-3 pr-3">
-            <dt className="text-[12px] text-muted">{t.post.supporters}</dt>
-            <dd className="stat mt-1 text-xl">{formatCount(post.supporterCount)}</dd>
+        <dl className="cells mt-5 grid-cols-2 border-y border-line">
+          <div className="py-3.5 pr-3">
+            <dt className="eyebrow text-faint">{t.post.supporters}</dt>
+            <dd className="stat mt-2 text-xl">{formatCount(post.supporterCount)}</dd>
           </div>
-          <div className="bg-section py-3 pl-3">
-            <dt className="text-[12px] text-muted">{open ? t.post.closesIn : t.post.closed}</dt>
-            <dd className="stat mt-1 text-xl">
+          <div className="py-3.5 pl-4">
+            <dt className="eyebrow text-faint">{open ? t.post.closesIn : t.post.closed}</dt>
+            <dd className="stat mt-2 text-xl">
               {open ? <Countdown to={post.deadlineTs} /> : formatDateTime(post.deadlineTs)}
             </dd>
           </div>
@@ -314,7 +319,7 @@ function MoneyPanel({
 
         <div className="mt-5 flex flex-col gap-3">
           {!isCreator && open ? (
-            <Button full size="lg" onClick={onContribute}>
+            <Button full size="lg" arrow onClick={onContribute}>
               {post.kind === "auction"
                 ? t.post.backOption
                 : post.kind === "promise"
@@ -360,15 +365,18 @@ function MoneyPanel({
       </div>
 
       <div className="border-t border-line p-5">
-        <p className="text-[13px] font-medium">{t.common.theMoney}</p>
-        <p className="mt-1 text-[14px] leading-relaxed text-muted">{moneyRule(t, post)}</p>
+        <p className="eyebrow flex items-center gap-2 text-faint">
+          <span className="size-1.5 shrink-0 rounded-full bg-green" aria-hidden />
+          {t.common.theMoney}
+        </p>
+        <p className="mt-2 text-[14px] leading-relaxed text-muted">{moneyRule(t, post)}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line p-5">
         <button
           type="button"
           onClick={like}
-          className="pressable inline-flex items-center gap-1.5 text-[13px] font-medium text-muted outline-none hover:text-ink focus-visible:text-ink"
+          className="pressable inline-flex items-center gap-1.5 rounded-sm text-[13px] font-medium text-muted hover:text-ink"
         >
           <Heart className="size-4" aria-hidden />
           <span className="nums">{formatCount(post.likes)}</span>
@@ -377,7 +385,7 @@ function MoneyPanel({
         <button
           type="button"
           onClick={() => setShareOpen(true)}
-          className="pressable inline-flex items-center gap-1.5 text-[13px] font-medium text-muted outline-none hover:text-ink focus-visible:text-ink"
+          className="pressable inline-flex items-center gap-1.5 rounded-sm text-[13px] font-medium text-muted hover:text-ink"
         >
           <Share2 className="size-4" aria-hidden />
           {t.common.share}
@@ -438,8 +446,8 @@ function Supporters({ post }: { post: PostDto }) {
   const t = useT();
   return (
     <section aria-label={t.post.supporters}>
-      <h2 className="display flex items-center gap-2 text-2xl">
-        <Users className="size-5 shrink-0" aria-hidden />
+      <h2 className="display flex items-center gap-2.5 text-[22px]">
+        <Users className="size-[18px] shrink-0 text-muted" aria-hidden />
         {t.post.supporters}
       </h2>
       {supporters.isLoading ? (
@@ -449,13 +457,13 @@ function Supporters({ post }: { post: PostDto }) {
           {post.refundedAmount !== "0" ? t.post.everyoneRefunded : t.post.noSupporters}
         </p>
       ) : (
-        <ul className="mt-4 flex flex-col">
+        <ul className="mt-4 flex flex-col border-t border-line">
           {supporters.data.slice(0, 12).map((supporter) => (
             <li key={supporter.wallet} className="flex items-center gap-3 border-b border-line py-3">
               <Avatar author={supporter.author} size={32} />
               <Link
                 href={`/u/${supporter.author.username ?? supporter.wallet}`}
-                className="min-w-0 flex-1 truncate font-medium outline-none hover:underline focus-visible:underline"
+                className="min-w-0 flex-1 truncate rounded-sm font-medium hover:underline"
               >
                 {handleOf(supporter.author)}
               </Link>
@@ -506,7 +514,7 @@ function Comments({ post }: { post: PostDto }) {
 
   return (
     <section aria-label={t.post.comments}>
-      <h2 className="display text-2xl">{t.post.comments}</h2>
+      <h2 className="display text-[22px]">{t.post.comments}</h2>
       <form
         className="mt-4 flex gap-2"
         onSubmit={(event) => {

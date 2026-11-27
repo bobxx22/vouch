@@ -176,10 +176,10 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
   const canVote = status === "inReview" && Boolean(contribution) && !isCreator;
 
   return (
-    <section aria-label={t.promise.aria} className="border border-line bg-section">
-      <div className="p-5 md:p-6">
+    <section aria-label={t.promise.aria} className="overflow-hidden rounded-2xl border border-line bg-section">
+      <div className="p-5 md:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="display text-2xl">{t.promise.title}</h2>
+          <h2 className="display text-[26px]">{t.promise.title}</h2>
           <p className="text-[13px] text-muted">
             {t.promise.bond}{" "}
             <span className="nums font-medium text-ink">{formatUsd(post.bondAmount)}</span>{" "}
@@ -191,25 +191,27 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
           </p>
         </div>
 
-        <ol className="mt-5 flex flex-col">
+        <ol className="mt-6 flex flex-col">
           {steps.map((step, index) => (
             <li key={index} className="flex gap-4">
               <div className="flex flex-col items-center">
                 <span
                   className={clsx(
-                    "slant flex size-8 shrink-0 items-center justify-center text-[13px] font-semibold [--slant-h:2rem]",
-                    step.state === "done" && "bg-green text-black",
+                    // A round marker per step. Only the step in progress is filled; what is
+                    // done is a quiet green tick, what is ahead an outline.
+                    "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-[12px] font-medium",
+                    step.state === "done" && "bg-green/15 text-green",
                     step.state === "current" && "bg-white text-black",
-                    step.state === "todo" && "bg-white/12 text-muted",
-                    step.state === "failed" && "bg-danger text-black",
+                    step.state === "todo" && "border border-line-strong text-faint",
+                    step.state === "failed" && "bg-danger/15 text-danger",
                   )}
                 >
-                  {step.state === "done" ? <Check className="size-4" aria-hidden /> : index + 1}
+                  {step.state === "done" ? <Check className="size-3.5" aria-hidden /> : index + 1}
                 </span>
                 {index < steps.length - 1 ? <span className="w-px flex-1 bg-line" aria-hidden /> : null}
               </div>
               <div className="min-w-0 pb-6">
-                <h3 className={clsx("font-semibold", step.state === "todo" && "text-muted")}>
+                <h3 className={clsx("font-medium", step.state === "todo" && "text-muted")}>
                   {step.title}
                   {step.state === "current" ? <span className="sr-only">{t.promise.currentStep}</span> : null}
                 </h3>
@@ -230,32 +232,41 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
       </div>
 
       {hasProof ? (
-        <div className="border-t border-line p-5 md:p-6">
-          <h3 className="font-semibold">{t.promise.proof}</h3>
+        <div className="border-t border-line p-5 md:p-7">
+          <h3 className="eyebrow text-faint">{t.promise.proof}</h3>
           {proof.data?.note ? (
             <p className="mt-2 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">{proof.data.note}</p>
           ) : null}
           {proof.data?.url ? (
             proof.data.contentType?.startsWith("image/") ? (
               <a href={proof.data.url} target="_blank" rel="noopener noreferrer" className="mt-3 block max-w-md">
-                <img src={proof.data.url} alt={t.promise.proofImageAlt} className="w-full border border-line" />
+                <img
+                  src={proof.data.url}
+                  alt={t.promise.proofImageAlt}
+                  className="w-full rounded-xl border border-line"
+                />
               </a>
             ) : proof.data.contentType?.startsWith("video/") ? (
-              <video src={proof.data.url} controls playsInline className="mt-3 w-full max-w-md border border-line" />
+              <video
+                src={proof.data.url}
+                controls
+                playsInline
+                className="mt-3 w-full max-w-md rounded-xl border border-line"
+              />
             ) : (
               <a
                 href={proof.data.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-block font-medium underline underline-offset-4"
+                className="mt-3 inline-block rounded-sm font-medium underline decoration-line-strong underline-offset-4 hover:decoration-white"
               >
                 {t.promise.openProofFile}
               </a>
             )
           ) : null}
-          <dl className="mt-4 text-[13px]">
-            <dt className="text-muted">{t.promise.hashLabel}</dt>
-            <dd className="mt-1 font-mono break-all">{post.proofHash}</dd>
+          <dl className="mt-5 text-[13px]">
+            <dt className="eyebrow text-faint">{t.promise.hashLabel}</dt>
+            <dd className="mt-2 font-mono break-all text-ink/90">{post.proofHash}</dd>
           </dl>
           {proof.data ? <VerifyProof proof={proof.data} onChainHash={post.proofHash} /> : null}
 
@@ -265,7 +276,7 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
                 <span className="text-muted">{t.promise.approvedByAmount}</span>
                 <span className="stat text-lg">{Math.floor(approvedPercent)}%</span>
               </div>
-              <Progress className="mt-2" percent={approvedPercent} tone="green" label={t.promise.approvedByAmount} />
+              <Progress className="mt-2.5" percent={approvedPercent} tone="green" label={t.promise.approvedByAmount} />
               <p className="mt-3 text-[13px] leading-relaxed text-muted">{t.promise.reviewRule}</p>
             </div>
           ) : null}
@@ -294,8 +305,8 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
       ) : null}
 
       {notes.data && notes.data.length > 0 ? (
-        <div className="border-t border-line p-5 md:p-6">
-          <h3 className="font-semibold">{t.promise.disputeHeading}</h3>
+        <div className="border-t border-line p-5 md:p-7">
+          <h3 className="eyebrow text-faint">{t.promise.disputeHeading}</h3>
           <ul className="mt-3 flex flex-col gap-4">
             {notes.data.map((note) => (
               <li key={note.reasonHash} className="flex gap-3">
@@ -311,8 +322,8 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
       ) : null}
 
       {isArbiter && status === "disputed" ? (
-        <div className="border-t border-line p-5 md:p-6">
-          <h3 className="font-semibold">{t.promise.rulingTitle}</h3>
+        <div className="border-t border-line p-5 md:p-7">
+          <h3 className="text-[17px] font-medium">{t.promise.rulingTitle}</h3>
           <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-muted">
             {t.promise.rulingBody(formatUsd(post.bondAmount))}
           </p>

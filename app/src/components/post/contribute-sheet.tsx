@@ -176,8 +176,10 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
                     setOption(index);
                   }}
                   className={clsx(
-                    "pressable flex h-12 items-center justify-between gap-3 border px-4 text-left outline-none focus-visible:border-white",
-                    selected ? "border-white bg-white text-black" : "border-line-strong bg-bg",
+                    "pressable flex h-12 items-center justify-between gap-3 rounded-lg border px-4 text-left",
+                    selected
+                      ? "border-white bg-white text-black"
+                      : "border-line-strong bg-white/4 hover:border-white/40",
                   )}
                 >
                   <span className="truncate font-medium">{entry.label}</span>
@@ -216,7 +218,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
                       setAmountText(usdInputValue(minimum));
                     }
                   }}
-                  className="pressable flex h-12 items-center gap-2 border border-dashed border-line-strong px-4 text-left font-medium text-muted outline-none hover:text-ink focus-visible:border-white"
+                  className="pressable flex h-12 items-center gap-2 rounded-lg border border-dashed border-white/30 px-4 text-left font-medium text-muted hover:border-white/60 hover:text-ink"
                 >
                   <Plus className="size-4" aria-hidden />
                   {t.contribute.addOwn}
@@ -230,8 +232,8 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
       <label htmlFor="contribute-amount" className="mb-2 block text-[13px] font-medium">
         {t.common.amount}
       </label>
-      <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
-        <span className="stat pl-4 text-4xl text-muted" aria-hidden>
+      <div className="flex items-center rounded-xl border border-line-strong bg-white/4 transition-colors duration-200 focus-within:border-white/70">
+        <span className="stat pl-4 text-4xl font-normal text-faint" aria-hidden>
           $
         </span>
         <input
@@ -244,7 +246,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
           className="stat w-full min-w-0 bg-transparent px-2 py-3 !text-4xl outline-none"
           style={{ fontSize: 36 } as CSSProperties}
         />
-        <span className="pr-4 text-[13px] text-muted">USDC</span>
+        <span className="eyebrow pr-4 text-faint">USDC</span>
       </div>
       <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
         {QUICK_AMOUNTS.map((value) => (
@@ -259,9 +261,12 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
         ) : null}
       </div>
 
-      <div className="mt-6 border-l-2 border-green pl-4">
-        <p className="text-[13px] font-medium">{t.common.yourMoney}</p>
-        <p className="mt-1 text-[14px] leading-relaxed text-muted">{moneyRule(t, post)}</p>
+      <div className="mt-6 border-t border-line pt-5">
+        <p className="eyebrow flex items-center gap-2 text-faint">
+          <span className="size-1.5 shrink-0 rounded-full bg-green" aria-hidden />
+          {t.common.yourMoney}
+        </p>
+        <p className="mt-2 text-[14px] leading-relaxed text-muted">{moneyRule(t, post)}</p>
       </div>
     </Sheet>
   );
