@@ -1,0 +1,68 @@
+/**
+ * Preferences that belong to a browser, not to a wallet: how the app is laid out on this
+ * screen. They live in one JSON value in localStorage and never reach the server.
+ *
+ * This module has no browser or React imports, so the root layout (a server component) can
+ * build the start-up script from the same table the client store validates against.
+ */
+
+export const PREFS_KEY = "vouch.prefs";
+
+/** Every preference with its allowed values. The first value is the default. */
+export const PREF_CHOICES = {
+  /** Left rail on wide screens: full labels, or icons only. */
+  sidebar: ["expanded", "collapsed"],
+} as const;
+
+export type Prefs = {
+  -readonly [K in keyof typeof PREF_CHOICES]: (typeof PREF_CHOICES)[K][number];
+};
+
+type PrefKey = keyof Prefs;
+
+const PREF_KEYS = Object.keys(PREF_CHOICES) as PrefKey[];
+
+export const DEFAULT_PREFS: Prefs = Object.fromEntries(
+  PREF_KEYS.map((key) => [key, PREF_CHOICES[key][0]]),
+) as Prefs;
+
+/**
+ * Preferences that CSS has to see. Each one is mirrored on `<html>` as `data-<key>`, and
+ * only while it differs from the default, so the markup the server sends is always valid
+ * for someone who never changed anything.
+ */
+export const MIRRORED_PREFS = ["sidebar"] as const satisfies readonly PrefKey[];
+
+/** Reads a stored value. Anything unknown, outdated or corrupt falls back to the default. */
+export function parsePrefs(raw: string | null | undefined): Prefs {
+  let stored: unknown;
+  try {
+    stored = raw ? JSON.parse(raw) : undefined;
+  } catch {
+    stored = undefined;
+  }
+  const source = stored && typeof stored === "object" ? (stored as Record<string, unknown>) : {};
+  const prefs = { ...DEFAULT_PREFS } as Record<PrefKey, unknown>;
+  for (const key of PREF_KEYS) {
+    const value = Object.hasOwn(source, key) ? source[key] : undefined;
+    if ((PREF_CHOICES[key] as readonly unknown[]).includes(value)) prefs[key] = value;
+  }
+  return prefs as Prefs;
+}
+
+/**
+ * Source of the script that runs in the document head, before the first paint.
+ *
+ * The page is prerendered without knowing the visitor, so the saved layout can only be
+ * applied in the browser. Doing it here, ahead of the first frame, means a collapsed rail
+ * is collapsed from the start instead of snapping shut after the app has loaded.
+ * A stored value is only ever copied into an attribute when it is on the allow-list.
+ */
+export function prefsBootScript(): string {
+  const mirrored = Object.fromEntries(MIRRORED_PREFS.map((key) => [key, PREF_CHOICES[key]]));
+  return (
+    `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(PREFS_KEY)})||"{}"),` +
+    `m=${JSON.stringify(mirrored)},d=document.documentElement;` +
+    `for(var k in m)if(m[k].indexOf(p[k])>0)d.setAttribute("data-"+k,p[k])}catch(e){}})()`
+  );
+}

@@ -42,9 +42,21 @@
   /* Horizontal offset of a slanted edge per unit of height: one angle everywhere. */
   --slant: 0.3;
   --tabbar-h: 4rem;
+  /* Width of the left rail on wide screens. The content column is padded by the same value. */
+  --rail-w: 15rem;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+/*
+ * Saved preferences reach CSS as attributes on <html>. A script in the document head sets
+ * them before the first paint, so nothing below ever starts in the wrong state.
+ */
+html[data-sidebar="collapsed"] {
+  --rail-w: 4.5rem;
+}
+
+@custom-variant rail-collapsed (html[data-sidebar="collapsed"] &);
 
 /* ------------------------------------------------------------------ */
 /* Base: the platform layer that makes a web app feel native on phones */

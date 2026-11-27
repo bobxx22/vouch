@@ -1,13 +1,21 @@
 "use client";
 
 import { clsx } from "clsx";
-import { Droplets, LayoutGrid, Plus, UserRound } from "lucide-react";
+import {
+  Droplets,
+  LayoutGrid,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, Suspense } from "react";
+import { type ReactNode, Suspense, useEffect } from "react";
 
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { useMyProfile, useWallet } from "@/lib/client/hooks";
+import { getPrefs, setPref, usePrefs } from "@/lib/client/prefs";
 
 import { Wordmark } from "./wordmark";
 
@@ -27,29 +35,168 @@ function useNavItems(): NavItem[] {
     {
       href: "/",
       label: "Feed",
-      icon: <LayoutGrid className="size-[22px]" aria-hidden />,
+      icon: <LayoutGrid className="size-[22px] shrink-0" aria-hidden />,
       match: (path) => path === "/" || path.startsWith("/p/"),
     },
     {
       href: "/create",
       label: "Create",
-      icon: <Plus className="size-[22px]" aria-hidden />,
+      icon: <Plus className="size-[22px] shrink-0" aria-hidden />,
       match: (path) => path.startsWith("/create"),
     },
     {
       href: "/faucet",
       label: "Faucet",
-      icon: <Droplets className="size-[22px]" aria-hidden />,
+      icon: <Droplets className="size-[22px] shrink-0" aria-hidden />,
       match: (path) => path.startsWith("/faucet"),
     },
     {
       href: profileHref,
       label: "Profile",
-      icon: <UserRound className="size-[22px]" aria-hidden />,
+      icon: <UserRound className="size-[22px] shrink-0" aria-hidden />,
       match: (path) => path.startsWith("/u/"),
     },
   ];
 }
+
+// ---------------------------------------------------------------------------
+// Left rail (wide screens)
+// ---------------------------------------------------------------------------
+
+const RAIL_ID = "app-rail";
+
+/**
+ * One row of the rail. The horizontal padding makes the row exactly as wide as the collapsed
+ * rail's inner width when only the 22px icon is left (13 + 22 + 13 = 48), so icons do not move
+ * at all while the rail opens and closes: only its edge travels.
+ */
+const RAIL_ITEM =
+  "group/rail pressable relative flex h-12 w-full items-center gap-3 px-[13px] text-left text-[15px] font-semibold outline-none focus-visible:bg-white/8";
+
+/** Visible label of a rail row. It is clipped by the narrowing rail, never removed. */
+function RailLabel({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <span className={clsx("min-w-0 flex-1 overflow-hidden whitespace-nowrap", className)}>
+      {children}
+    </span>
+  );
+}
+
+/**
+ * The same words as a tooltip next to the icon, for the collapsed rail. Hidden from assistive
+ * technology by default because the clipped label is still there to be read.
+ */
+function RailTip({ children, exposed = false }: { children: ReactNode; exposed?: boolean }) {
+  return (
+    <span
+      aria-hidden={exposed ? undefined : true}
+      className={clsx(
+        "pointer-events-none absolute top-1/2 left-[calc(100%+1.25rem)] z-10 hidden w-max max-w-64 items-center gap-2",
+        "border border-line-strong bg-elev-2 px-2.5 py-1.5 text-[13px] leading-snug font-semibold whitespace-normal text-ink",
+        "shadow-[0_12px_32px_rgb(0_0_0/0.5)]",
+        // Shown after the rail has finished moving, hidden at once.
+        "-translate-x-1 -translate-y-1/2 opacity-0 transition-[opacity,translate] duration-150 ease-out motion-reduce:transition-none",
+        "rail-collapsed:flex",
+        "group-hover/rail:translate-x-0 group-hover/rail:opacity-100 group-hover/rail:delay-200",
+        "group-focus-visible/rail:translate-x-0 group-focus-visible/rail:opacity-100 group-focus-visible/rail:delay-200",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center border border-line-strong px-1 font-mono text-[11px] font-medium text-muted">
+      {children}
+    </kbd>
+  );
+}
+
+function toggleSidebar(): void {
+  setPref("sidebar", getPrefs().sidebar === "collapsed" ? "expanded" : "collapsed");
+}
+
+/** True while the keyboard is being used to type somewhere. */
+function isTyping(target: EventTarget | null): boolean {
+  const element = target as HTMLElement | null;
+  return Boolean(
+    element && (/^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName) || element.isContentEditable),
+  );
+}
+
+/** "[" collapses and expands the rail, wherever the focus is, unless something is being typed. */
+function useSidebarHotkey(): void {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      // The physical key as well as the character: on a Cyrillic layout the same key types
+      // a letter, and the shortcut should not depend on the input language.
+      if (event.key !== "[" && event.code !== "BracketLeft") return;
+      if (isTyping(event.target)) return;
+      // The rail only exists on wide screens, and a sheet or the story player owns the keys
+      // while it is open.
+      if (!window.matchMedia("(min-width: 1024px)").matches) return;
+      if (document.querySelector('[role="dialog"]:not([data-state="closed"])')) return;
+      toggleSidebar();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+}
+
+function RailToggle() {
+  const collapsed = usePrefs().sidebar === "collapsed";
+  return (
+    <button
+      type="button"
+      onClick={toggleSidebar}
+      aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      aria-controls={RAIL_ID}
+      aria-keyshortcuts="["
+      className={clsx(RAIL_ITEM, "text-muted hover:text-ink")}
+    >
+      {/* Both icons are rendered and CSS picks one, so the right one is there in the first frame. */}
+      <PanelLeftClose className="size-[22px] shrink-0 rail-collapsed:hidden" aria-hidden />
+      <PanelLeftOpen className="hidden size-[22px] shrink-0 rail-collapsed:block" aria-hidden />
+      <RailLabel className="flex items-center justify-between gap-3">
+        Collapse
+        <Kbd>[</Kbd>
+      </RailLabel>
+      <RailTip>
+        Expand
+        <Kbd>[</Kbd>
+      </RailTip>
+    </button>
+  );
+}
+
+/** The reminder that this is devnet: a sentence when there is room, a badge when there is not. */
+function RailNote() {
+  const note = "Running on Solana devnet. All money here is test money.";
+  return (
+    <div className="group/rail relative">
+      <div className="overflow-hidden px-[9px]">
+        {/* A fixed width, so the lines do not re-wrap while the rail is moving. */}
+        <p className="w-[12.375rem] text-[12px] leading-relaxed text-faint rail-collapsed:invisible">
+          {note}
+        </p>
+      </div>
+      <span className="absolute inset-0 hidden items-center justify-center rail-collapsed:flex">
+        <span className="slant inline-flex h-5 items-center bg-white/10 px-1.5 text-[10px] font-bold text-muted [--slant-h:1.25rem]">
+          devnet
+        </span>
+      </span>
+      <RailTip exposed>{note}</RailTip>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Navigation
+// ---------------------------------------------------------------------------
 
 /** Navigation links for the left rail (wide screens) or the bottom tab bar (phones). */
 function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: string | null }) {
@@ -65,12 +212,13 @@ function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: st
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={clsx(
-                "pressable flex h-12 items-center gap-3 px-3 text-[15px] font-semibold outline-none focus-visible:bg-white/8",
+                RAIL_ITEM,
                 active ? "bg-white/8 text-ink" : "text-muted hover:text-ink",
               )}
             >
               {item.icon}
-              {item.label}
+              <RailLabel>{item.label}</RailLabel>
+              <RailTip>{item.label}</RailTip>
             </Link>
           );
         })}
@@ -119,29 +267,39 @@ function Nav({ variant }: { variant: "rail" | "tabs" }) {
 }
 
 /**
- * App frame. Phones get a top bar and a bottom tab bar; wide screens get a left rail.
- * Content sits in the middle column either way.
+ * App frame. Phones get a top bar and a bottom tab bar; wide screens get a left rail that
+ * can be collapsed to its icons. Content sits in the middle column either way.
+ *
+ * The rail's width is one CSS variable (`--rail-w`). The rail and the content column both
+ * read it and animate their own property, so they move as one piece, and the saved state is
+ * applied by CSS before the app has loaded.
  */
 export function AppShell({ children }: { children: ReactNode }) {
+  useSidebarHotkey();
   return (
-    <div className="min-h-dvh lg:pl-60">
+    <div className="min-h-dvh lg:pl-[var(--rail-w)] lg:transition-[padding-left] lg:duration-200 lg:ease-out motion-reduce:transition-none">
       {/* Left rail (desktop) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-bg px-5 py-6 lg:flex">
-        <Link href="/" className="outline-none" aria-label="Vouch home">
+      <aside
+        id={RAIL_ID}
+        className="fixed inset-y-0 left-0 z-30 hidden w-[var(--rail-w)] flex-col border-r border-line bg-bg px-3 pt-6 pb-4 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex"
+      >
+        {/* Clipped at the rail's edge: collapsed, only the mark is left of the wordmark. */}
+        <Link href="/" className="flex items-center overflow-hidden px-[9px]" aria-label="Vouch home">
           <Wordmark />
         </Link>
         <Nav variant="rail" />
-        <div className="mt-auto text-[12px] leading-relaxed text-faint">
-          Running on Solana devnet.
-          <br />
-          All money here is test money.
+        <div className="mt-auto flex flex-col gap-3">
+          <RailNote />
+          <div className="border-t border-line pt-3">
+            <RailToggle />
+          </div>
         </div>
       </aside>
 
       {/* Top bar */}
       <header className="pt-safe sticky top-0 z-20 border-b border-line bg-bg/92 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 lg:px-8">
-          <Link href="/" className="outline-none lg:hidden" aria-label="Vouch home">
+          <Link href="/" className="lg:hidden" aria-label="Vouch home">
             <Wordmark compact />
           </Link>
           <span className="slant hidden h-6 items-center bg-white/10 px-2.5 text-[11px] font-bold text-muted [--slant-h:1.5rem] lg:inline-flex">

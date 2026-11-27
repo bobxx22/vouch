@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, IBM_Plex_Mono } from "next/font/google";
 
 import { AppShell } from "@/components/shell/app-shell";
+import { prefsBootScript } from "@/lib/shared/prefs";
 
 import { Providers } from "./providers";
 
@@ -55,7 +56,17 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${archivo.variable} ${plexMono.variable} antialiased`}>
+    // The script below adds attributes to <html> before React starts, which is the one
+    // difference from the server markup that hydration is told to accept.
+    <html
+      lang="en"
+      className={`${archivo.variable} ${plexMono.variable} antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Applies the saved layout before the first paint; see `prefsBootScript`. */}
+        <script dangerouslySetInnerHTML={{ __html: prefsBootScript() }} />
+      </head>
       <body>
         <Providers>
           <AppShell>{children}</AppShell>
