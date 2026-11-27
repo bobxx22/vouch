@@ -79,25 +79,26 @@ export function FaucetPanel() {
 
   return (
     <div className="mx-auto max-w-2xl py-4 lg:py-10">
-      <h1 className="display text-[44px] wrap-anywhere sm:text-6xl">
+      {/* A two-weight headline: the claim in the title weight, its second half light. */}
+      <h1 className="display text-[44px] wrap-anywhere sm:text-[64px]">
         {fc.headline}
         <br />
-        <span className="text-gradient">{fc.headlineAccent}</span>
+        <span className="font-light text-muted">{fc.headlineAccent}</span>
       </h1>
       <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-muted">{fc.intro}</p>
 
-      <div className="mt-8 border border-line bg-section">
+      <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-section [--cell-bg:var(--color-section)]">
         {address ? (
           <>
-            <dl className="grid grid-cols-2 gap-px bg-line">
+            <dl className="cells grid-cols-2">
               {[
                 { label: t.common.usdcDevnet, value: balances.data ? formatUsd(balances.data.usdc) : "—" },
                 { label: t.common.solForFees, value: balances.data ? formatSol(balances.data.sol) : "—" },
               ].map((balance) => (
-                <div key={balance.label} className="bg-section p-5">
+                <div key={balance.label} className="p-5">
                   {/* A size container: a long balance gets smaller instead of leaving its cell. */}
                   <div className="[container-type:inline-size]">
-                    <dt className="text-[13px] text-muted">{balance.label}</dt>
+                    <dt className="eyebrow text-faint">{balance.label}</dt>
                     <dd className="stat mt-2 text-4xl sm:text-5xl" style={figureSize(balance.value, 48, 96, 20)}>
                       {balance.value}
                     </dd>
@@ -106,7 +107,7 @@ export function FaucetPanel() {
               ))}
             </dl>
             <div className="flex flex-col gap-3 border-t border-line p-5 sm:flex-row sm:items-center">
-              <Button size="lg" loading={sponsoring} onClick={claimSponsored}>
+              <Button size="lg" arrow loading={sponsoring} onClick={claimSponsored}>
                 {fc.getFunds}
               </Button>
               {canSelfClaim ? (
@@ -128,18 +129,18 @@ export function FaucetPanel() {
         )}
       </div>
 
-      <dl className="mt-8 grid grid-cols-1 gap-6 text-[15px] sm:grid-cols-3">
+      <dl className="mt-10 grid grid-cols-1 gap-x-8 gap-y-6 border-t border-line pt-7 text-[15px] sm:grid-cols-3">
         <div>
           <dt className="font-medium">{fc.perClaim}</dt>
-          <dd className="mt-1 text-muted">{fc.perClaimBody}</dd>
+          <dd className="mt-1.5 leading-relaxed text-muted">{fc.perClaimBody}</dd>
         </div>
         <div>
           <dt className="font-medium">{fc.solTitle}</dt>
-          <dd className="mt-1 text-muted">{fc.solBody}</dd>
+          <dd className="mt-1.5 leading-relaxed text-muted">{fc.solBody}</dd>
         </div>
         <div>
           <dt className="font-medium">{fc.token}</dt>
-          <dd className="mt-1 text-muted">
+          <dd className="mt-1.5 leading-relaxed text-muted">
             {fc.tokenBody}
             <AddressPill value={USDC_MINT} className="mt-1 flex" />
           </dd>

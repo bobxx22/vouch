@@ -129,9 +129,10 @@ export function SettingsSheet({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-8 first:mt-0">
-      <h3 className="display text-xl wrap-anywhere">{title}</h3>
-      <div className="mt-1">{children}</div>
+    <section className="mt-9 first:mt-0">
+      {/* Section titles are labels, not headings: the rows below carry the weight. */}
+      <h3 className="eyebrow border-b border-line pb-2.5 text-faint wrap-anywhere">{title}</h3>
+      <div>{children}</div>
     </section>
   );
 }
@@ -171,6 +172,7 @@ function WalletSettings({ onClose }: { onClose: () => void }) {
         <Button
           className="mt-3"
           size="sm"
+          variant="secondary"
           icon={<Wallet className="size-4" aria-hidden />}
           onClick={() => {
             onClose();
@@ -305,12 +307,12 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
     <div className="py-4">
       <p className="text-[15px] leading-relaxed text-muted">{s.dataIntro}</p>
 
-      <dl className="mt-4 grid gap-px bg-line sm:grid-cols-2">
-        <div className="bg-elev py-3 sm:pr-4">
+      <dl className="cells mt-4 border-y border-line [--cell-bg:var(--color-elev)] sm:grid-cols-2">
+        <div className="py-3.5 sm:pr-4">
           <dt className="text-[15px] font-medium">{s.onChainTitle}</dt>
           <dd className="mt-1 text-[13px] leading-relaxed text-muted">{s.onChainBody}</dd>
         </div>
-        <div className="bg-elev py-3 sm:pl-4">
+        <div className="py-3.5 sm:pl-4">
           <dt className="text-[15px] font-medium">{s.offChainTitle}</dt>
           <dd className="mt-1 text-[13px] leading-relaxed text-muted">{s.offChainBody}</dd>
         </div>
@@ -360,7 +362,7 @@ function DataSettings({ open, onClose }: { open: boolean; onClose: () => void })
 
           {confirming ? (
             <form
-              className="mt-4 border border-danger/60 p-4"
+              className="mt-4 rounded-xl border border-danger/50 p-4"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (phraseKnown && confirmsDeletion(typed, username) && busy === null) void remove();

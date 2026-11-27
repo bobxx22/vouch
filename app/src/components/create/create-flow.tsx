@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { address as toAddress, type Address, type Instruction } from "@solana/kit";
 import { clsx } from "clsx";
-import { Disc3, HandCoins, Handshake, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { ArrowRight, Disc3, HandCoins, Handshake, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -38,9 +38,9 @@ const HOUR = 3600;
 const DAY = 86_400;
 
 const KINDS: { kind: Kind; icon: ReactNode }[] = [
-  { kind: "ask", icon: <HandCoins className="size-6" aria-hidden /> },
-  { kind: "promise", icon: <Handshake className="size-6" aria-hidden /> },
-  { kind: "auction", icon: <Disc3 className="size-6" aria-hidden /> },
+  { kind: "ask", icon: <HandCoins className="size-5" aria-hidden /> },
+  { kind: "promise", icon: <Handshake className="size-5" aria-hidden /> },
+  { kind: "auction", icon: <Disc3 className="size-5" aria-hidden /> },
 ];
 
 // Time windows in seconds; the chips name them in the language on screen.
@@ -116,9 +116,10 @@ export function CreateFlow() {
   if (!kind) {
     return (
       <div className="mx-auto max-w-3xl">
-        <h1 className="display text-[40px] wrap-anywhere sm:text-5xl">{c.chooseTitle}</h1>
-        <div className="mt-8 grid grid-cols-1 gap-3">
-          {KINDS.map((entry) => (
+        <h1 className="display text-[40px] wrap-anywhere sm:text-[52px]">{c.chooseTitle}</h1>
+        {/* Three rows of one list, divided by hairlines: a choice, not three competing cards. */}
+        <div className="mt-8 overflow-hidden rounded-2xl border border-line">
+          {KINDS.map((entry, index) => (
             <button
               key={entry.kind}
               type="button"
@@ -126,17 +127,22 @@ export function CreateFlow() {
                 setKind(entry.kind);
                 if (entry.kind === "auction") setDeadline(HOUR);
               }}
-              className="pressable group flex items-start gap-5 border border-line bg-section p-5 text-left outline-none hover:border-line-strong focus-visible:border-white"
+              className="group flex w-full items-start gap-4 border-t border-line p-5 text-left transition-colors duration-200 first:border-t-0 hover:bg-white/4 focus-visible:-outline-offset-2 sm:gap-5 sm:p-6"
             >
-              <span className="slant flex size-12 shrink-0 items-center justify-center bg-white text-black [--slant-h:3rem]">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-white/4 text-ink">
                 {entry.icon}
               </span>
-              <span className="min-w-0">
-                <span className="display block text-2xl wrap-anywhere">{c.kinds[entry.kind].title}</span>
-                <span className="mt-1.5 block text-[15px] leading-relaxed text-muted">
+              <span className="min-w-0 flex-1">
+                <span className="eyebrow block text-faint">{String(index + 1).padStart(2, "0")}</span>
+                <span className="display mt-1.5 block text-2xl wrap-anywhere">{c.kinds[entry.kind].title}</span>
+                <span className="mt-2 block text-[15px] leading-relaxed text-muted">
                   {c.kinds[entry.kind].line}
                 </span>
               </span>
+              <ArrowRight
+                className="mt-1 size-5 shrink-0 text-faint transition-colors duration-200 group-hover:text-ink"
+                aria-hidden
+              />
             </button>
           ))}
         </div>
@@ -289,12 +295,12 @@ export function CreateFlow() {
       <button
         type="button"
         onClick={() => setKind(null)}
-        className="pressable -ml-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted outline-none hover:text-ink focus-visible:text-ink"
+        className="pressable -ml-1 inline-flex items-center gap-1.5 rounded-sm text-[13px] font-medium text-muted hover:text-ink"
       >
         <X className="size-4" aria-hidden />
         {c.changeType}
       </button>
-      <h1 className="display mt-3 text-[40px] wrap-anywhere sm:text-5xl">{kindInfo.heading}</h1>
+      <h1 className="display mt-3 text-[40px] wrap-anywhere sm:text-[52px]">{kindInfo.heading}</h1>
 
       <div className="mt-8 flex flex-col gap-7">
         <Field
@@ -326,7 +332,7 @@ export function CreateFlow() {
 
         <Field label={c.media} hint={c.mediaHint}>
           {media ? (
-            <div className="relative w-full max-w-xs overflow-hidden border border-line-strong">
+            <div className="relative w-full max-w-xs overflow-hidden rounded-xl border border-line-strong">
               {media.kind === "image" ? (
                 <img src={media.preview} alt={c.mediaAlt} className="block max-h-72 w-full object-cover" />
               ) : (
@@ -335,7 +341,7 @@ export function CreateFlow() {
               <button
                 type="button"
                 onClick={() => setMedia(null)}
-                className="pressable absolute top-2 right-2 flex size-9 items-center justify-center bg-black/80 text-white outline-none focus-visible:bg-black"
+                className="on-media pressable absolute top-2 right-2 flex size-9 items-center justify-center rounded-full text-white"
                 aria-label={c.removeMedia}
               >
                 <Trash2 className="size-4" aria-hidden />
@@ -456,7 +462,7 @@ export function CreateFlow() {
                       type="button"
                       onClick={() => setOptions((list) => list.filter((_, i) => i !== index))}
                       disabled={options.length <= 1}
-                      className="pressable flex w-12 shrink-0 items-center justify-center border border-line-strong text-muted outline-none hover:text-ink focus-visible:border-white disabled:opacity-40"
+                      className="pressable flex w-12 shrink-0 items-center justify-center rounded-lg border border-line-strong text-muted hover:border-white/40 hover:text-ink disabled:opacity-40"
                       aria-label={c.removeOption(index + 1)}
                     >
                       <Trash2 className="size-4" aria-hidden />
@@ -482,7 +488,7 @@ export function CreateFlow() {
                 type="checkbox"
                 checked={viewerOptions}
                 onChange={(event) => setViewerOptions(event.target.checked)}
-                className="mt-1 size-5 accent-[#14f195]"
+                className="mt-0.5 size-5 shrink-0 accent-[#14f195]"
               />
               <span>
                 <span className="block font-medium">{c.viewerOptions}</span>
@@ -541,7 +547,7 @@ export function CreateFlow() {
 function Intro({ title, line, children }: { title: string; line: string; children: ReactNode }) {
   return (
     <div className="mx-auto max-w-2xl py-4 lg:py-10">
-      <h1 className="display text-[40px] wrap-anywhere sm:text-5xl">{title}</h1>
+      <h1 className="display text-[40px] wrap-anywhere sm:text-[52px]">{title}</h1>
       <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-muted">{line}</p>
       <div className="mt-8">{children}</div>
     </div>
@@ -550,8 +556,8 @@ function Intro({ title, line, children }: { title: string; line: string; childre
 
 function MoneyInput({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => void }) {
   return (
-    <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
-      <span className="pl-4 text-muted" aria-hidden>
+    <div className="flex items-center rounded-lg border border-line-strong bg-white/4 transition-colors duration-200 focus-within:border-white/70">
+      <span className="pl-4 text-faint" aria-hidden>
         $
       </span>
       <input
@@ -562,7 +568,7 @@ function MoneyInput({ id, value, onChange }: { id: string; value: string; onChan
         autoComplete="off"
         className="nums w-full min-w-0 bg-transparent px-2 py-3 outline-none"
       />
-      <span className="pr-4 text-[13px] text-muted">USDC</span>
+      <span className="eyebrow pr-4 text-faint">USDC</span>
     </div>
   );
 }
@@ -585,11 +591,11 @@ function Choice({
       aria-checked={selected}
       onClick={onSelect}
       className={clsx(
-        "pressable border p-4 text-left outline-none focus-visible:border-white",
-        selected ? "border-white bg-white text-black" : "border-line-strong bg-bg hover:border-white/50",
+        "pressable rounded-lg border p-4 text-left",
+        selected ? "border-white bg-white text-black" : "border-line-strong bg-white/4 hover:border-white/40",
       )}
     >
-      <span className="block font-semibold">{title}</span>
+      <span className="block font-medium">{title}</span>
       <span className={clsx("mt-1 block text-[13px] leading-snug", selected ? "text-black/70" : "text-muted")}>
         {line}
       </span>
