@@ -9,8 +9,8 @@ can resume after an interruption: read this file first, then `git status` and `g
   (GitHub push, Vercel, Supabase) and a phone.
 - **Built during the hackathon so far (27 Nov):** collapsible rail, settings sheet (motion, feed layout,
   wheel sound, wallet and session, download / delete my data), feed grid, wheel sound, English + Russian
-  with a language switch. Verified in the browser at 1280 px, 375 px and 320 px in both languages;
-  `pnpm typecheck`, `lint`, `test` (75) and `build` pass. Not pushed yet.
+  with a language switch, a "Dimmed" theme. Verified in the browser at 1280 px, 375 px and 320 px in both
+  languages; `pnpm typecheck`, `lint`, `test` (76) and `build` pass. Not pushed yet.
 - **Verified in the browser on devnet (26 Nov):** faucet, username, all three kinds of posts, contributions,
   claim, refund (failed, cancelled, broken promise with bond share), cancel, the whole promise flow (proof with
   hash check, approval, dispute, arbiter ruling), all three auction modes (elimination and single spin against
@@ -201,6 +201,12 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
 45. **Amounts size themselves to their box** (`figureSize`, container units): the fix for long figures
     in any language, used by the funding figure, the story threshold and the balances.
 
+46. **"Dimmed" instead of a light theme.** A light theme would need the gradient, the scrims and every
+    contrast pair re-derived; a dimmed one keeps the Solana look (dark stage, one loud gradient) and only
+    lifts the surfaces: bg `#15151d`, section `#1a1a24`, elev `#22222e` / `#2b2b39` / `#363647`, greys a
+    step lighter. All text pairs stay above 5:1. Hard-coded surface colours (scrims, wheel, hover states)
+    were turned into tokens first, so the theme is one block of variable overrides.
+
 ## Plan
 
 | Phase | Scope | State |
@@ -322,3 +328,6 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   - the new layout switch did not fit next to the English tabs at 320 px: tighter below 360 px;
   - a post whose picture fails to load showed a broken-image icon: falls back to the generated backdrop;
   - Cyrillic was drawn in Arial at first, because the font loader's stand-in claimed it (decision 44).
+- **27 Nov, 08:30** — "Dimmed" theme (decision 46): a `theme` preference mirrored on `<html>` before the
+  first paint, a switch in Settings, and the browser's theme colour following it. Checked on the feed, a
+  settled wheel auction and the settings sheet at 1280 px and 375 px, in both languages. 76 tests pass.

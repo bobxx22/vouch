@@ -213,8 +213,8 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
   - **Collapsible navigation rail** on wide screens: a button and the `[` key, icons with tooltips when
     collapsed, the state remembered per browser and applied before the first paint.
   - **Settings** (from the rail, the wallet panel, and the profile page on phones): reduced motion
-    (system / on / off), feed layout (swipe deck or grid), wheel sound, the connected address with copy and
-    Explorer links, sign out of the session, disconnect.
+    (system / on / off), feed layout (swipe deck or grid), language, theme, wheel sound, the connected
+    address with copy and Explorer links, sign out of the session, disconnect.
   - **Download my data / Delete my data:** a JSON file with every row stored under the signed-in wallet, and
     a deletion of the off-chain part (profile details, avatar, comments, likes, follows, stories and their
     media, story views) confirmed by typing the @username. The panel says plainly what is on-chain and
@@ -226,6 +226,8 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     sentences follow the language, and Cyrillic gets a typeface with the same weight and width axes as
     the Latin one. The layouts were then stress-tested in Russian with Ukrainian worst-case content at
     375 px and 320 px, and what broke was fixed.
+  - **A "Dimmed" theme:** the same dark palette one step lighter, as an option next to the default.
+    Only surface and grey tokens change; the gradient, the green action and the slant stay.
   - Cloud deployment, testing on real phones and wallets, the demo video. _Updated at submission._
 
 Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and

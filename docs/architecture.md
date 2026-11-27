@@ -302,12 +302,18 @@ fails, nothing has been forgotten and the request can be repeated. The rows then
 
 ## Preferences
 
-Layout and comfort settings (collapsed rail, reduced motion, feed layout, wheel sound, language) belong to
-a browser, not to a wallet. They are one JSON value in `localStorage`, validated against an allow-list, and never reach
+Layout and comfort settings (collapsed rail, reduced motion, feed layout, wheel sound, language, theme)
+belong to a browser, not to a wallet. They are one JSON value in `localStorage`, validated against an allow-list, and never reach
 the server. Because the page shell is prerendered without knowing the visitor, a few lines of script in the
 document head copy the settings CSS depends on onto `<html>` before the first paint, so a collapsed rail is
 collapsed from the first frame. "Reduce motion" follows the system unless it is switched on or off in
 Settings; CSS and components read the same answer.
+
+The **Dimmed** theme is the same palette with the surfaces and greys one step lighter. Every surface in the
+app is a token (`--color-bg`, `--color-section`, `--color-elev…`), including the scrims, the wheel's rim and
+hub and the browser's own theme colour, so the theme is ten variable overrides under
+`html[data-theme="dimmed"]` and nothing else. Brand colours, the gradient, the slant and the type do not
+change.
 
 ## Languages
 
