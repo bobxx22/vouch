@@ -21,6 +21,7 @@ import { colors, fonts, kindLabel, radius, type } from '@/constants/theme'
 import { PostMedia } from '@/features/feed/post-card'
 import { setTab } from '@/features/home/tab-store'
 import { PaySheet } from '@/features/pay/pay-sheet'
+import { WheelReplay } from '@/features/post/wheel-replay'
 import { contribute } from '@/solana/actions'
 import {
   acceptsMoney,
@@ -245,6 +246,12 @@ export function PostScreen({ address }: { address: string }) {
             {mine ? <StatCell caption="You put in" value={formatUsd(mine.amount)} /> : null}
           </StatGrid>
         </View>
+
+        {isAuction && post.auction ? (
+          <View style={styles.pad}>
+            <WheelReplay auction={post.auction} />
+          </View>
+        ) : null}
 
         {isAuction ? (
           <View style={styles.pad}>
