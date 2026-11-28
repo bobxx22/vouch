@@ -8,12 +8,13 @@ import {
   requireWallet,
   route,
 } from "@/lib/server/api";
-import { getPost } from "@/lib/server/chain";
+import { getPost, resolveUsername } from "@/lib/server/chain";
 import { queryOne } from "@/lib/server/db";
 import { getMediaRow } from "@/lib/server/media";
 import { getSessionWallet } from "@/lib/server/session";
 import { isValidKey } from "@/lib/server/storage";
 import { createStory, listStories, storyTray } from "@/lib/server/stories";
+import { isInteractive, OverlaySchema } from "@/lib/shared/story-overlay";
 
 /**
  * `?creator=<wallet>` lists one creator's active stories as the current viewer may see them
@@ -46,6 +47,8 @@ const Body = z
       .regex(/^\d{1,18}$/)
       .optional(),
     post: z.string().optional(),
+    // Layers made in the story editor (see lib/shared/story-overlay.ts).
+    overlay: OverlaySchema.optional(),
   })
   .refine((story) => (story.kind === "text" ? Boolean(story.body) : Boolean(story.mediaKey)), {
     message: "A story needs media or text.",
@@ -64,8 +67,31 @@ export const POST = route(async (request: Request) => {
 
   if (story.mediaKey) {
     const media = await getMediaRow(story.mediaKey);
-    if (!media || media.owner !== creator || media.visibility !== "private") {
+    if (
+      !media ||
+      media.owner !== creator ||
+      media.visibility !== "private" ||
+      !media.content_type.startsWith(story.kind === "video" ? "video/" : "image/")
+    ) {
       fail(400, "Unknown media file.");
+    }
+  }
+
+  if (story.overlay) {
+    if (story.kind === "text") fail(400, "This kind of story has no layers.");
+    // A picture carries its text and emoji drawn into it; only what reacts to a tap stays a
+    // layer. A video keeps every layer, and only a video has a framing.
+    if (story.kind === "image" && (story.overlay.frame || !story.overlay.layers.every(isInteractive))) {
+      fail(400, "Only stickers can lie on top of a picture.");
+    }
+    for (const layer of story.overlay.layers) {
+      if (layer.type === "donate") {
+        const post = await getPost(parseAddress(layer.post, "post"));
+        if (!post || post.post.creator !== creator) fail(400, "Pick one of your own posts.");
+      }
+      if (layer.type === "mention" && !(await resolveUsername(layer.username))) {
+        fail(400, "A mentioned username does not exist.");
+      }
     }
   }
   if (story.access === "supporters" && BigInt(story.minSupport ?? "0") <= 0n) {

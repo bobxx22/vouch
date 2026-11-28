@@ -125,6 +125,12 @@ create table if not exists signin_nonces (
   used_at  timestamptz not null default now()
 );
 
+-- Which of the numbered migrations below have run (see MIGRATIONS).
+create table if not exists schema_migrations (
+  id          text primary key,
+  applied_at  timestamptz not null default now()
+);
+
 -- Row level security: the app talks to the database only from the server with a privileged
 -- connection, so no policies are defined and direct access with public API keys is denied.
 do $$
@@ -133,9 +139,25 @@ declare
 begin
   foreach t in array array[
     'profiles', 'post_content', 'follows', 'likes', 'comments', 'media',
-    'stories', 'story_views', 'proofs', 'dispute_notes', 'faucet_grants', 'signin_nonces'
+    'stories', 'story_views', 'proofs', 'dispute_notes', 'faucet_grants', 'signin_nonces',
+    'schema_migrations'
   ] loop
     execute format('alter table %I enable row level security', t);
   end loop;
 end $$;
 `;
+
+/**
+ * Changes to tables that already exist, in order. Each runs once per database (recorded in
+ * `schema_migrations`) and is written so that running it twice would be harmless as well,
+ * because two server instances can start at the same moment. New tables still go into
+ * `SCHEMA_SQL` above; a migration is for what `create table if not exists` cannot change.
+ */
+export const MIGRATIONS: readonly { id: string; sql: string }[] = [
+  {
+    // Stickers and the framing of a video: the layers the story editor stores next to the
+    // media (see lib/shared/story-overlay.ts). Gated exactly like the media itself.
+    id: "2026-11-28-story-overlay",
+    sql: "alter table stories add column if not exists overlay jsonb;",
+  },
+];

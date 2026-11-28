@@ -7,6 +7,7 @@ import type {
   StoryTrayItem,
   SupporterDto,
 } from "@/lib/shared/types";
+import type { StoryOverlay } from "@/lib/shared/story-overlay";
 import type { DeletionSummary } from "@/lib/shared/user-data";
 
 import type { FixtureMode } from "./fixtures";
@@ -182,6 +183,7 @@ export const api = {
     access: string;
     minSupport?: string;
     post?: string;
+    overlay?: StoryOverlay;
   }) => send<{ id: string }>("POST", "/api/stories", story),
   markStorySeen: (id: string) => send<{ ok: true }>("POST", `/api/stories/${id}`),
   deleteStory: (id: string) => send<{ ok: true }>("DELETE", `/api/stories/${id}`),

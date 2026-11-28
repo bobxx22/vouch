@@ -27,6 +27,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
 import { useUi } from "@/app/providers";
+import { ContributeSheet } from "@/components/post/contribute-sheet";
 import { TipSheet } from "@/components/profile/tip-sheet";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -37,13 +38,17 @@ import { api } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
 import { formatUsd, handleOf, percentOf, timeAgo } from "@/lib/client/format";
 import { useEnsureSession, useSession, useWallet } from "@/lib/client/hooks";
-import { useT } from "@/lib/client/i18n";
-import { useSupport } from "@/lib/client/posts";
+import { useLocale, useT } from "@/lib/client/i18n";
+import { usePost, useSupport } from "@/lib/client/posts";
 import { useReduceMotion } from "@/lib/client/prefs";
+import { framedMediaStyle } from "@/lib/client/story-canvas";
 import { useProfile } from "@/lib/client/profiles";
 import { accessLabel, useStories } from "@/lib/client/stories";
+import { LOCALE_TAGS } from "@/lib/i18n";
+import { isInteractive, type StoryLayer } from "@/lib/shared/story-overlay";
 import type { AuthorDto, StoryDto } from "@/lib/shared/types";
 
+import { FRAME_CLASS, FRAME_STYLE, type LayerContext, LayerVisual, layerStyle } from "./layers";
 import { storyBackground } from "./story-style";
 
 const STILL_SECONDS = 6;
@@ -132,6 +137,10 @@ function Player({
   const [muted, setMuted] = useState(true);
   // Media that finished loading, and how long each video runs.
   const [ready, setReady] = useState<Record<string, number>>({});
+  // The natural size of each video, to frame it the way its creator did.
+  const [videoSize, setVideoSize] = useState<Record<string, { width: number; height: number }>>({});
+  // The post a story's support sticker opened, while its contribution sheet is up.
+  const [supporting, setSupporting] = useState<string | null>(null);
 
   const close = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["story-tray"] });
@@ -174,7 +183,8 @@ function Player({
   const duration =
     story?.kind === "video" && storyId && ready[storyId] ? ready[storyId] : STILL_SECONDS;
   const playing =
-    empty || (unlocked && mediaReady && !holding && !dragging && !tipOpen && !busy);
+    empty ||
+    (unlocked && mediaReady && !holding && !dragging && !tipOpen && !busy && !supporting);
 
   useEffect(() => {
     progress.set(0);
@@ -221,14 +231,14 @@ function Player({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (tipOpen) return;
+      if (tipOpen || supporting) return;
       if (event.key === "Escape") close();
       else if (event.key === "ArrowRight") next();
       else if (event.key === "ArrowLeft") previous();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [tipOpen, close, next, previous]);
+  }, [tipOpen, supporting, close, next, previous]);
 
   // -- gestures --------------------------------------------------------------
 
@@ -387,6 +397,70 @@ function Player({
                 {story.body}
               </p>
             </div>
+          ) : story.overlay ? (
+            // Made in the story editor: the whole 9:16 frame, never cropped, because what the
+            // creator placed near an edge has to stay on screen.
+            <div className="absolute inset-0 bg-black [container-type:size]">
+              <div className={FRAME_CLASS} style={FRAME_STYLE}>
+                {story.kind === "image" ? (
+                  <img
+                    key={story.id}
+                    src={story.mediaUrl ?? undefined}
+                    alt={story.body ?? ""}
+                    draggable={false}
+                    onLoad={() => setReady((map) => ({ ...map, [story.id]: STILL_SECONDS }))}
+                    onError={() => setReady((map) => ({ ...map, [story.id]: STILL_SECONDS }))}
+                    className={clsx(
+                      "absolute inset-0 size-full object-cover transition-opacity duration-300",
+                      ready[story.id] === undefined ? "opacity-0" : "opacity-100",
+                    )}
+                  />
+                ) : (
+                  <video
+                    key={story.id}
+                    ref={video}
+                    src={story.mediaUrl ?? undefined}
+                    aria-label={story.body ?? undefined}
+                    playsInline
+                    muted={muted}
+                    preload="auto"
+                    onLoadedMetadata={(event) => {
+                      const element = event.currentTarget;
+                      const seconds = element.duration;
+                      setVideoSize((map) => ({
+                        ...map,
+                        [story.id]: { width: element.videoWidth, height: element.videoHeight },
+                      }));
+                      setReady((map) => ({
+                        ...map,
+                        [story.id]: Number.isFinite(seconds)
+                          ? Math.min(Math.max(seconds, 1), MAX_VIDEO_SECONDS)
+                          : STILL_SECONDS,
+                      }));
+                    }}
+                    onError={() => setReady((map) => ({ ...map, [story.id]: STILL_SECONDS }))}
+                    className="absolute inset-0 size-full object-cover"
+                    style={
+                      story.overlay.frame && videoSize[story.id]
+                        ? framedMediaStyle(
+                            story.overlay.frame,
+                            videoSize[story.id]!.width,
+                            videoSize[story.id]!.height,
+                          )
+                        : undefined
+                    }
+                  />
+                )}
+                {/* Decoration on a video (text, emoji, the clock) lies under the tap surface. */}
+                {story.overlay.layers
+                  .filter((layer) => !isInteractive(layer))
+                  .map((layer) => (
+                    <div key={layer.id} className="pointer-events-none" style={layerStyle(layer)} aria-hidden>
+                      <ViewerLayerVisual layer={layer} story={story} />
+                    </div>
+                  ))}
+              </div>
+            </div>
           ) : story.kind === "image" ? (
             <img
               key={story.id}
@@ -438,6 +512,23 @@ function Player({
             setHolding(false);
           }}
         />
+
+        {/* Stickers that react to a tap lie above that surface, in the same frame. */}
+        {story?.unlocked && story.overlay && story.overlay.layers.some(isInteractive) ? (
+          <div className="pointer-events-none absolute inset-0 [container-type:size]">
+            <div className={FRAME_CLASS} style={FRAME_STYLE}>
+              {story.overlay.layers.filter(isInteractive).map((layer) => (
+                <StickerAction
+                  key={layer.id}
+                  layer={layer}
+                  story={story}
+                  onSupport={(post) => setSupporting(post)}
+                  onNavigate={close}
+                />
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         {/* Header: progress, author, controls */}
         <div className="pt-safe pointer-events-none absolute inset-x-0 top-0 px-3">
@@ -594,6 +685,7 @@ function Player({
         ) : null}
       </motion.div>
 
+      <SupportFromStory address={supporting} onClose={() => setSupporting(null)} />
       <TipSheet
         creator={creator}
         creatorOnChain={profile.data?.profile.onChain ?? true}
@@ -649,5 +741,100 @@ function LockedBackdrop({ story }: { story: StoryDto }) {
       <div className="absolute inset-0 bg-black/30" />
       <div className="scrim-b absolute inset-0" />
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Layers of stories made in the editor
+// ---------------------------------------------------------------------------
+
+function useLayerContext(story: StoryDto, postTitle?: string): LayerContext {
+  const t = useT();
+  const locale = LOCALE_TAGS[useLocale()];
+  return {
+    locale,
+    threshold: story.access === "supporters" ? formatUsd(story.minSupport) : null,
+    postTitle: () => postTitle,
+    labels: {
+      support: t.common.support,
+      supportersOnly: t.stories.supportersOnly,
+      supporters: (amount: string) => t.stories.access.supporters(amount),
+    },
+  };
+}
+
+function ViewerLayerVisual({ layer, story }: { layer: StoryLayer; story: StoryDto }) {
+  const context = useLayerContext(story);
+  return <LayerVisual layer={layer} context={context} />;
+}
+
+/**
+ * A sticker as the viewer meets it: Support opens the contribution sheet of its post, a
+ * mention opens the profile, a link opens the page in a new tab. The badge only informs.
+ */
+function StickerAction({
+  layer,
+  story,
+  onSupport,
+  onNavigate,
+}: {
+  layer: StoryLayer;
+  story: StoryDto;
+  onSupport: (post: string) => void;
+  onNavigate: () => void;
+}) {
+  const t = useT();
+  const post = usePost(layer.type === "donate" ? layer.post : undefined);
+  const context = useLayerContext(story, post.data?.post.title);
+  const visual = <LayerVisual layer={layer} context={context} />;
+  // The sticker owns its taps: they must not also move the story on or pause it.
+  const own = {
+    onPointerDown: (event: ReactPointerEvent) => event.stopPropagation(),
+    onPointerUp: (event: ReactPointerEvent) => event.stopPropagation(),
+    className: "pointer-events-auto block rounded-[2cqw] outline-offset-4",
+    style: layerStyle(layer),
+  };
+  switch (layer.type) {
+    case "donate":
+      return (
+        <button
+          type="button"
+          {...own}
+          aria-label={t.stories.supportSticker(post.data?.post.title ?? t.common.support)}
+          onClick={() => onSupport(layer.post)}
+        >
+          {visual}
+        </button>
+      );
+    case "mention":
+      return (
+        <Link href={`/u/${layer.username}`} {...own} onClick={onNavigate}>
+          {visual}
+        </Link>
+      );
+    case "link":
+      return (
+        <a href={layer.url} target="_blank" rel="noopener noreferrer nofollow" {...own}>
+          {visual}
+        </a>
+      );
+    default:
+      return (
+        <span {...own} className="pointer-events-none block">
+          {visual}
+        </span>
+      );
+  }
+}
+
+/** The contribution sheet for the post a story's support sticker points to. */
+function SupportFromStory({ address, onClose }: { address: string | null; onClose: () => void }) {
+  const post = usePost(address ?? undefined);
+  return (
+    <ContributeSheet
+      post={post.data?.post ?? null}
+      open={Boolean(address && post.data)}
+      onOpenChange={(open) => !open && onClose()}
+    />
   );
 }

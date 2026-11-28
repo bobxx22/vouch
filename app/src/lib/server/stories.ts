@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { type Address, isAddress } from "@solana/kit";
 
+import { OverlaySchema, type StoryOverlay } from "@/lib/shared/story-overlay";
 import type { StoryAccess, StoryDto, StoryTrayItem } from "@/lib/shared/types";
 
 import { getContribution, getSupportTotal } from "./chain";
@@ -35,6 +36,7 @@ type StoryRow = {
   access: StoryAccess;
   min_support: string | number | bigint;
   post: string | null;
+  overlay: unknown;
   created_at: string | Date;
   expires_at: string | Date;
 };
@@ -48,14 +50,15 @@ export type NewStory = {
   access: StoryAccess;
   minSupport?: string;
   post?: string;
+  overlay?: StoryOverlay;
 };
 
 export async function createStory(creator: Address, story: NewStory): Promise<string> {
   const id = randomUUID();
   const expires = new Date(Date.now() + STORY_TTL_HOURS * 60 * 60 * 1000);
   await query(
-    `insert into stories (id, creator, kind, media_key, preview, body, background, access, min_support, post, expires_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    `insert into stories (id, creator, kind, media_key, preview, body, background, access, min_support, post, overlay, expires_at)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)`,
     [
       id,
       creator,
@@ -67,6 +70,7 @@ export async function createStory(creator: Address, story: NewStory): Promise<st
       story.access,
       story.minSupport ?? "0",
       story.post ?? null,
+      story.overlay ? JSON.stringify(story.overlay) : null,
       expires.toISOString(),
     ],
   );
@@ -114,6 +118,24 @@ async function canOpen(row: StoryRow, viewer: string | undefined, standing: View
   }
 }
 
+/**
+ * The stored layers, read back. A row that does not pass the schema (written by an older
+ * version, or edited by hand) is shown without layers rather than with something unchecked.
+ */
+function readOverlay(value: unknown): StoryOverlay | null {
+  if (value === null || value === undefined) return null;
+  let parsed: unknown = value;
+  if (typeof value === "string") {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  const result = OverlaySchema.safeParse(parsed);
+  return result.success ? result.data : null;
+}
+
 function iso(value: string | Date): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
@@ -154,6 +176,9 @@ export async function listStories(creator: Address, viewer: string | undefined):
         mediaUrl:
           unlocked && row.media_key ? await signedUrl(row.media_key, MEDIA_LINK_TTL_SECS) : null,
         body: unlocked ? row.body : null,
+        // The layers are part of the story, not of its preview: they travel with the media
+        // link or not at all.
+        overlay: unlocked ? readOverlay(row.overlay) : null,
         background: row.background,
         seen: seen.has(row.id),
       };

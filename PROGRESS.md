@@ -264,6 +264,31 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
 58. **Double tap likes, a single tap opens** (280 ms window, the same code for mouse and touch); the
     heart in the action row likes and unlikes, optimistically, with a rollback if the server refuses.
 
+59. **A story editor instead of the story form** (28 Nov). Full-screen 9:16 canvas: a photo or video
+    (gallery, or the camera on phones), or words on one of four brand gradients; text typed on the
+    canvas (four type styles, nine colours, backing none / translucent / solid, three alignments);
+    stickers: Support (one of the creator's open posts), Mention, Link, Supporters only, time, date,
+    emoji. Every layer is dragged with one finger and pinched / turned with two; on a computer a corner
+    handle and the wheel (Shift turns) do the same, Delete removes, Ctrl+Z undoes. Centre lines pull a
+    layer in within 8 px (and a right angle within 4 degrees); a trash appears while dragging.
+60. **What is baked and what stays a layer.** A photo or gradient story is drawn into one 1080 x 1920
+    JPEG with its text, emoji and clock (canvas); only the stickers that react to a tap stay JSON layers
+    with positions as fractions of the frame (`stories.overlay`, `lib/shared/story-overlay.ts`). A video
+    keeps every layer as JSON plus its framing (zoom and offset), because a browser cannot draw into a
+    video. Text is laid out once with the canvas's own measurements and the page places exactly those
+    lines, so a baked picture matches the editor (letter spacing is left at zero for that reason).
+61. **Layers are gated like media.** The overlay of a story is returned only to viewers who may open it;
+    a locked viewer gets the ~1 KB blurred preview and nothing else (no layer, no alt text, no link).
+    The API validates every layer (types, palette, fonts, bounds, at most 24 layers, http(s) links only,
+    a Support sticker must point to the creator's own post, a mention must be a held username) and a
+    picture may carry stickers only. Stored rows that fail the schema are shown without layers. Tests
+    in `lib/server/stories.test.ts` sign in with real keypairs and search the whole answer for the text.
+62. **Numbered migrations.** `MIGRATIONS` in `lib/server/schema.ts` run once per database in order and
+    are recorded in `schema_migrations`; each is idempotent on its own. The first adds `stories.overlay`.
+    `db/schema.sql` lists them after the tables.
+63. **Stories made in the editor are shown whole** in the player (9:16, letterboxed on tall phones) so a
+    sticker near an edge stays on screen and tappable; older stories keep the full-bleed crop.
+
 ## Plan
 
 | Phase | Scope | State |
@@ -444,3 +469,14 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   Dimmed, English and Russian, live data and worst-case fixtures (one fix: the action row overflowed
   at 320 px with five-digit counts; the Support label now gives way below 380 px). `pnpm typecheck`,
   `lint`, `test` (89) and `build` pass. Next: the story editor, search, streamer mode.
+- **28 Nov, 09:25** — Story editor (decisions 59–63): canvas, gestures, text, stickers, audience,
+  preview, baking, overlay column with a migration, gated layers in the API, the player showing layers
+  and live stickers. Checked in the browser at 375 px and 1280 px: a gradient story with text, emoji and
+  the supporters badge; a photo (generated in the page) zoomed and panned, with heavy purple text, a
+  mention and a link sticker; a WebM video (recorded in the page) with a mono caption. The player
+  showed each exactly as the editor did, the stickers as links, and a visitor without a session got
+  only the blurred preview. Found on the way: the link field (`type="url"`) let the browser's own
+  validation block "example.com" before the editor could add the https:// (fixed with `noValidate`).
+  The test stories were deleted afterwards. `pnpm typecheck`, `lint`, `test` (108) and `build` pass.
+  - Hidden-pane testing note: React 19 reveals streamed Suspense boundaries with requestAnimationFrame,
+    which a hidden browser pane never runs; the server output was correct (checked with curl).

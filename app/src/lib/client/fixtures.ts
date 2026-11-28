@@ -362,6 +362,7 @@ function story(index: number, overrides: Partial<StoryDto>): StoryDto {
     preview: null,
     mediaUrl: null,
     body: null,
+    overlay: null,
     background: "purple",
     seen: false,
     ...overrides,

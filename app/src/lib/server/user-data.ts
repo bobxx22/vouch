@@ -92,10 +92,11 @@ export async function exportUserData(wallet: Address): Promise<UserDataExport> {
       background: string | null;
       media_key: string | null;
       preview: string | null;
+      overlay: unknown;
       created_at: Timestamp;
       expires_at: Timestamp;
     }>(
-      `select id, kind, access, min_support, post, body, background, media_key, preview, created_at, expires_at
+      `select id, kind, access, min_support, post, body, background, media_key, preview, overlay, created_at, expires_at
        from stories where creator = $1 order by created_at`,
       [wallet],
     ),
@@ -210,6 +211,7 @@ export async function exportUserData(wallet: Address): Promise<UserDataExport> {
       background: row.background,
       mediaKey: row.media_key,
       preview: row.preview,
+      overlay: typeof row.overlay === "string" ? JSON.parse(row.overlay) : (row.overlay ?? null),
       createdAt: iso(row.created_at),
       expiresAt: iso(row.expires_at),
     })),

@@ -76,6 +76,7 @@ describe("dictionaries", () => {
       "common.usdcDevnet",
       "shareSheet.blink",
       "claim.placeholder",
+      "editor.gradients.solana",
     ]);
     const english = new Map(leaves(en).map((leaf) => [leaf.path, leaf.value]));
     const untranslated = leaves(ru)
@@ -88,7 +89,7 @@ describe("dictionaries", () => {
   it("contain no stray Latin sentences in the Russian text", () => {
     // Product names, tickers, formats and code are fine; an English sentence is not.
     const allowed =
-      /Vouch|Solana|Explorer|devnet|USDC|SOL|VRF|Blink|SHA-256|JSON|JPEG|PNG|WebP|GIF|MP4|WebM|Canvas|upgrade authority|little-endian|yourname|a-z|X\b/g;
+      /Vouch|Solana|Explorer|devnet|USDC|SOL|VRF|Blink|SHA-256|JSON|JPEG|PNG|WebP|GIF|MP4|WebM|Canvas|upgrade authority|little-endian|yourname|a-z|example\.com|X\b/g;
     const suspicious = leaves(ru)
       .filter((leaf) => typeof leaf.value === "string" && !leaf.path.startsWith("errors.server"))
       .filter((leaf) => /[A-Za-z]{4,}/.test((leaf.value as string).replace(allowed, "")))

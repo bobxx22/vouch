@@ -64,6 +64,8 @@ export type UserDataExport = {
     background: string | null;
     mediaKey: string | null;
     preview: string | null;
+    /** Stickers and, for a video, its framing and every layer (see story-overlay.ts). */
+    overlay: unknown;
     createdAt: string;
     expiresAt: string;
   }[];

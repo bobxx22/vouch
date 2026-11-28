@@ -256,6 +256,21 @@ sequenceDiagram
 - The server knows who the viewer is from the sign-in session. Switching the connected wallet ends the old
   session immediately.
 
+### What lies on a story
+
+Stories are made in a full-screen editor. What it produces depends on the background:
+
+| Background | Stored as | Layers kept as data |
+|---|---|---|
+| Photo, or words on a gradient | one 1080 x 1920 JPEG with the text, emoji and clock drawn in | only the stickers that react to a tap: Support (opens the contribution sheet of one of the creator's posts), Mention (opens a profile), Link (opens a web page), the Supporters badge |
+| Video | the original file | every layer, plus the framing (zoom and offset) |
+
+Layers are JSON in `stories.overlay`, with positions as fractions of the 9:16 frame, so they land in the
+same place on every screen. The API checks each one (kind, palette, fonts, bounds, at most 24, web links
+only, Support only for the creator's own posts, Mention only for a username that exists). The overlay
+follows the media's rule: a viewer who may not open the story receives neither, and the blurred preview
+is made from the finished picture at 20 pixels across, too small to read any text from it.
+
 ## Sign-in, content and proofs
 
 - **Sign-in:** the server issues a nonce, the wallet signs a readable message ("Sign in to Vouch… it is free

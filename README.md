@@ -245,6 +245,13 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     cursor pagination in `/api/feed` (no repeats, stable order), lazy pictures, videos that play only
     while their card is in focus, filters in the address, and the way back from a post lands on the
     same card. The swipe deck and the grid remain as the other two views.
+  - **A story editor** in place of the story form: a full-screen 9:16 canvas with a photo or video
+    (or the camera), or words on the Solana gradient; text typed right on the canvas in four styles,
+    nine colours, three backings and three alignments; stickers (Support a post, Mention, Link,
+    Supporters only, time, date, emoji); drag with one finger, pinch and turn with two, centre lines
+    that pull a layer in, a trash to drop it on, undo, and a corner handle and the wheel on a computer.
+    A photo is baked into one picture with its text drawn in; the stickers stay tappable layers, and a
+    video keeps every layer over it. A locked story's layers are gated exactly like its media.
   - Cloud deployment, testing on real phones and wallets, the demo video. _Updated at submission._
 
 Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and

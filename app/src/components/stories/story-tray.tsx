@@ -10,7 +10,7 @@ import { useT } from "@/lib/client/i18n";
 import { useStoryTray } from "@/lib/client/stories";
 import type { AuthorDto } from "@/lib/shared/types";
 
-import { StoryComposer } from "./story-composer";
+import { StoryEditor } from "./story-editor";
 import { StoryViewer } from "./story-viewer";
 
 /** One entry of the row: a ring and a name under it. Every entry has the same footprint. */
@@ -86,7 +86,7 @@ export function StoryTray() {
         open={viewing !== null}
         onClose={() => setViewing(null)}
       />
-      <StoryComposer open={composing} onOpenChange={setComposing} />
+      <StoryEditor open={composing} onClose={() => setComposing(false)} />
     </section>
   );
 }

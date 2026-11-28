@@ -20,7 +20,7 @@ import { toast } from "sonner";
 import { useUi } from "@/app/providers";
 import { KindTag, StatusTag } from "@/components/post/post-bits";
 import { PostTile } from "@/components/post/post-tile";
-import { StoryComposer } from "@/components/stories/story-composer";
+import { StoryEditor } from "@/components/stories/story-editor";
 import { StoryViewer } from "@/components/stories/story-viewer";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -402,7 +402,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
       {isOwn ? (
         <>
           <EditProfileSheet profile={profile} open={editOpen} onOpenChange={setEditOpen} />
-          <StoryComposer open={composing} onOpenChange={setComposing} />
+          <StoryEditor open={composing} onClose={() => setComposing(false)} />
         </>
       ) : null}
       <StoryViewer creators={[profile]} open={storiesOpen} onClose={() => setStoriesOpen(false)} />

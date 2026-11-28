@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { SCHEMA_SQL } from "../src/lib/server/schema";
+import { MIGRATIONS, SCHEMA_SQL } from "../src/lib/server/schema";
 
 const target = path.join(process.cwd(), "..", "db", "schema.sql");
 mkdirSync(path.dirname(target), { recursive: true });
@@ -23,6 +23,16 @@ writeFileSync(
 -- Supabase project cannot read or write anything; the app talks to the database from its
 -- server only, after checking the wallet session.
 ${SCHEMA_SQL.trimEnd()}
+
+-- Migrations, in order (the app records each in schema_migrations when it applies it).
+${MIGRATIONS.map(
+  (migration) =>
+    `-- ${migration.id}
+${migration.sql}
+insert into schema_migrations (id) values ('${migration.id}') on conflict (id) do nothing;`,
+).join(`
+
+`)}
 `,
 );
 console.log(`Wrote ${path.relative(process.cwd(), target)}`);

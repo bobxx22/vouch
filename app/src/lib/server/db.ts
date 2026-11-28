@@ -3,7 +3,7 @@ import "server-only";
 import path from "node:path";
 
 import { DATABASE_URL, LOCAL_DATA_DIR } from "./env";
-import { SCHEMA_SQL } from "./schema";
+import { MIGRATIONS, SCHEMA_SQL } from "./schema";
 
 /**
  * One tiny database interface with two drivers:
@@ -55,7 +55,25 @@ async function connectPglite(): Promise<Database> {
 async function connect(): Promise<Database> {
   const database = DATABASE_URL ? await connectPostgres(DATABASE_URL) : await connectPglite();
   await database.query(SCHEMA_SQL);
+  await migrate(database);
   return database;
+}
+
+/** Runs the migrations this database has not seen yet, oldest first. */
+async function migrate(database: Database): Promise<void> {
+  const done = new Set(
+    (await database.query<{ id: string }>("select id from schema_migrations", [])).map(
+      (row) => row.id,
+    ),
+  );
+  for (const migration of MIGRATIONS) {
+    if (done.has(migration.id)) continue;
+    await database.query(migration.sql);
+    await database.query(
+      "insert into schema_migrations (id) values ($1) on conflict (id) do nothing",
+      [migration.id],
+    );
+  }
 }
 
 // Survives hot reloads in development: one connection per server process.

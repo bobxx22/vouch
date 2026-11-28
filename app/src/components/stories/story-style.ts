@@ -1,7 +1,7 @@
 /**
- * Backgrounds for text stories. A story stores the key; the palette stays in the app's
- * visual language (the gradient is deliberately not on this list). Their names, for screen
- * readers, are in the dictionaries (`composer.backgrounds`).
+ * Backgrounds of the text stories made before the story editor existed (a story stores the
+ * key), still shown by the story player. New stories made from words alone are baked onto a
+ * gradient instead (see lib/shared/story-overlay.ts).
  */
 export const STORY_BACKGROUNDS = {
   purple: { background: "#9945ff", color: "#ffffff" },

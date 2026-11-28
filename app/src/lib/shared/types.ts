@@ -1,3 +1,5 @@
+import type { StoryOverlay } from "./story-overlay";
+
 /**
  * JSON shapes exchanged between the API routes and the browser.
  *
@@ -163,7 +165,13 @@ export type StoryDto = {
   preview: string | null;
   /** Present only when unlocked. */
   mediaUrl: string | null;
+  /**
+   * Text of a text story; for a picture or video made in the editor, the words on it (what a
+   * screen reader announces). Present only when unlocked.
+   */
   body: string | null;
+  /** Stickers, and for a video every layer and its framing. Present only when unlocked. */
+  overlay: StoryOverlay | null;
   background: string | null;
   seen: boolean;
 };

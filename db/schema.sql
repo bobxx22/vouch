@@ -124,6 +124,12 @@ create table if not exists signin_nonces (
   used_at  timestamptz not null default now()
 );
 
+-- Which of the numbered migrations below have run (see MIGRATIONS).
+create table if not exists schema_migrations (
+  id          text primary key,
+  applied_at  timestamptz not null default now()
+);
+
 -- Row level security: the app talks to the database only from the server with a privileged
 -- connection, so no policies are defined and direct access with public API keys is denied.
 do $$
@@ -132,8 +138,14 @@ declare
 begin
   foreach t in array array[
     'profiles', 'post_content', 'follows', 'likes', 'comments', 'media',
-    'stories', 'story_views', 'proofs', 'dispute_notes', 'faucet_grants', 'signin_nonces'
+    'stories', 'story_views', 'proofs', 'dispute_notes', 'faucet_grants', 'signin_nonces',
+    'schema_migrations'
   ] loop
     execute format('alter table %I enable row level security', t);
   end loop;
 end $$;
+
+-- Migrations, in order (the app records each in schema_migrations when it applies it).
+-- 2026-11-28-story-overlay
+alter table stories add column if not exists overlay jsonb;
+insert into schema_migrations (id) values ('2026-11-28-story-overlay') on conflict (id) do nothing;
