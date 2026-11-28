@@ -283,6 +283,11 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     broke was fixed.
   - **A "Dimmed" theme:** the same dark palette one step lighter, as an option next to the default.
     Only surface and grey tokens change; the brand colours, the shapes and the type stay.
+  - **Second design pass:** an introduction card for first-time visitors (what Vouch is, how the
+    money works, the three kinds of post as shortcuts, over shader artwork with a CSS fallback),
+    the 30-second tour as its own card, one colour per kind of post across the app, feed cards
+    ordered as what / money and terms / actions, a profile that leads with its figures, and a
+    flash of light when a supporter-only story unlocks on screen.
   - **Visual redesign.** The first version turned every control into a parallelogram and gave most of
     them a fill, so nothing stood out. The interface was redrawn after studying solana.com
     ([docs/design-system.md](docs/design-system.md) has the measurements and the rules): a black stage
