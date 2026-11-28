@@ -8,7 +8,13 @@ export default defineConfig({
       // Mobile Wallet Adapter is Android-only, so tests resolve the Android variant of native modules.
       platform: 'android',
       // Mocks for the native modules these libraries expect to find at runtime.
-      presets: [presets.asyncStorage(), presets.gestureHandler(), presets.reanimated(), presets.safeAreaContext()],
+      presets: [
+        presets.asyncStorage(),
+        presets.gestureHandler(),
+        presets.reanimated(),
+        presets.safeAreaContext(),
+        presets.svg(),
+      ],
     }),
   ],
   resolve: {
@@ -19,11 +25,21 @@ export default defineConfig({
   },
   test: {
     coverage: {
-      exclude: ['**/*.config.*', '**/*.test.*', 'android/**', 'app.json', 'dist/**', 'index.js', 'test/**'],
-      include: ['app/**', 'components/**', 'constants/**', 'features/**', 'utils/**'],
+      exclude: [
+        '**/*.config.*',
+        '**/*.test.*',
+        'android/**',
+        'app.json',
+        'dist/**',
+        'generated/**',
+        'index.js',
+        'test/**',
+      ],
+      include: ['api/**', 'app/**', 'components/**', 'constants/**', 'features/**', 'solana/**', 'utils/**'],
       provider: 'v8',
       reporter: ['text', 'lcov'],
     },
     include: ['**/*.test.{ts,tsx}'],
+    setupFiles: ['./test/setup.tsx'],
   },
 })

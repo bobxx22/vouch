@@ -178,6 +178,7 @@ export function PaySheet({
               key={preset}
               onPress={() => setAmount(preset)}
               style={[styles.preset, selected ? styles.presetSelected : null]}
+              testID={`pay-preset-${preset}`}
             >
               <Text style={[styles.presetText, selected ? styles.presetTextSelected : null]}>${preset}</Text>
             </PressableScale>

@@ -1,9 +1,9 @@
 import { PropsWithChildren, useEffect, useRef, useState } from 'react'
 import {
   Animated,
+  BackHandler,
   Dimensions,
   Easing,
-  Modal,
   PanResponder,
   Pressable,
   ScrollView,
@@ -27,6 +27,9 @@ function settle(offset: Animated.Value) {
  * A bottom sheet that follows the finger. It slides up over a scrim; dragging the handle moves
  * it 1:1, letting go past the threshold or with a flick closes it, and otherwise it springs
  * back. The system back button and a tap on the scrim close it too.
+ *
+ * It is drawn inside the screen (render it last in the screen's root view), not in a separate
+ * window: the wallet library shows its own cards in the same window, and they must stay on top.
  */
 export function Sheet({
   children,
@@ -45,7 +48,7 @@ export function Sheet({
   const [mounted, setMounted] = useState(visible)
   if (visible && !mounted) setMounted(true)
 
-  // The drag handlers are created once; they read the latest props through this.
+  // The drag and back handlers are created once; they read the latest props through this.
   const latest = useRef({ locked: Boolean(locked), onClose })
   useEffect(() => {
     latest.current = { locked: Boolean(locked), onClose }
@@ -65,6 +68,16 @@ export function Sheet({
       if (finished) setMounted(false)
     })
   }, [offset, visible])
+
+  // While it is open, the back button closes the sheet instead of leaving the screen.
+  useEffect(() => {
+    if (!visible) return
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!latest.current.locked) latest.current.onClose()
+      return true
+    })
+    return () => subscription.remove()
+  }, [visible])
 
   // The ref is read when a finger lifts, never while rendering.
   // eslint-disable-next-line react-hooks/refs
@@ -92,44 +105,34 @@ export function Sheet({
 
   if (!mounted) return null
 
-  function close() {
-    if (!locked) onClose()
-  }
-
   return (
-    <Modal
-      animationType="none"
-      navigationBarTranslucent
-      onRequestClose={close}
-      statusBarTranslucent
-      transparent
-      visible
-    >
-      <View style={styles.root}>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: scrim }]}>
-          <Pressable accessibilityLabel="Close" onPress={close} style={StyleSheet.absoluteFill} />
-        </Animated.View>
-        <Animated.View
-          style={[
-            styles.panel,
-            { paddingBottom: Math.max(insets.bottom, 16) + 8, transform: [{ translateY: offset }] },
-          ]}
+    <View style={[StyleSheet.absoluteFill, styles.root]}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: scrim }]}>
+        <Pressable
+          accessibilityLabel="Close"
+          onPress={() => {
+            if (!locked) onClose()
+          }}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
+      <Animated.View
+        style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 16) + 8, transform: [{ translateY: offset }] }]}
+      >
+        <View {...responder.panHandlers} style={styles.grabArea}>
+          <View style={styles.handle} />
+        </View>
+        {/* On a short screen the content scrolls instead of leaving the screen. */}
+        <ScrollView
+          bounces={false}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          style={{ maxHeight: SCREEN_HEIGHT - insets.top - 96 }}
         >
-          <View {...responder.panHandlers} style={styles.grabArea}>
-            <View style={styles.handle} />
-          </View>
-          {/* On a short screen the content scrolls instead of leaving the screen. */}
-          <ScrollView
-            bounces={false}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            style={{ maxHeight: SCREEN_HEIGHT - insets.top - 96 }}
-          >
-            {children}
-          </ScrollView>
-        </Animated.View>
-      </View>
-    </Modal>
+          {children}
+        </ScrollView>
+      </Animated.View>
+    </View>
   )
 }
 
@@ -154,8 +157,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   root: {
-    flex: 1,
     justifyContent: 'flex-end',
+    zIndex: 10,
   },
   scrim: {
     backgroundColor: colors.scrim,
