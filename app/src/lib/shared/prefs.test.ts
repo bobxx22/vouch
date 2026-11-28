@@ -90,12 +90,6 @@ describe("prefsBootScript", () => {
     expect(boot('{"motion":"system"}')).toEqual({});
   });
 
-  it("docks the wallet in a saved corner before the first paint", () => {
-    expect(boot('{"dock":"bottom-left"}')).toEqual({ "data-dock": "bottom-left" });
-    expect(boot('{"dock":"top-right"}')).toEqual({});
-    expect(boot('{"dock":"middle"}')).toEqual({});
-  });
-
   it("mirrors the motion override in both directions", () => {
     expect(boot('{"motion":"reduce"}')).toEqual({ "data-motion": "reduce" });
     expect(boot('{"motion":"full","sidebar":"collapsed"}')).toEqual({

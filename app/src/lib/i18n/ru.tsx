@@ -77,7 +77,6 @@ export const ru: Dictionary = {
     collapseSidebar: "Свернуть боковую панель",
     expandSidebar: "Развернуть боковую панель",
     dockAria: "Кошелёк и уведомления",
-    dockMove: "Переместить в следующий угол (или перетащите)",
   },
 
   wallet: {
