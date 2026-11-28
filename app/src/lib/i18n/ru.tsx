@@ -178,7 +178,7 @@ export const ru: Dictionary = {
       },
     },
     bond: (amount) => `залог ${amount}`,
-    backers: (count) => `${count} ${plural(count, "поддержавший", "поддержавших", "поддержавших")}`,
+    backers: (count, shown) => `${shown} ${plural(count, "поддержавший", "поддержавших", "поддержавших")}`,
   },
 
   post: {

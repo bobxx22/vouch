@@ -245,7 +245,7 @@ function Terms({ post }: { post: PostDto }) {
             <span className="truncate">{term.label}</span>
           </span>
         ) : null}
-        <span className="nums whitespace-nowrap">{t.feed.backers(post.supporterCount)}</span>
+        <span className="nums whitespace-nowrap">{t.feed.backers(post.supporterCount, formatCount(post.supporterCount))}</span>
       </span>
       <span className="eyebrow ml-auto flex shrink-0 items-center gap-1.5 pt-px text-faint">
         <Clock className="size-3.5" aria-hidden />

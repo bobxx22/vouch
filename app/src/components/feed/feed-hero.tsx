@@ -65,8 +65,7 @@ export function FeedHero({
   return (
     <section
       aria-label={h.aria}
-      // Between 1024 and 1280px the wallet floats over the top of this column: start below it.
-      className="relative isolate mb-4 overflow-hidden rounded-2xl border border-line bg-bg lg:mb-5 lg:max-xl:mt-14"
+      className="relative isolate mb-4 overflow-hidden rounded-2xl border border-line bg-bg lg:mb-5"
     >
       <ShaderBackdrop scene="aurora" />
       {/* Keeps the words at full contrast over the brightest part of the light. */}

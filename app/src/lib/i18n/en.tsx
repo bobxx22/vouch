@@ -155,7 +155,8 @@ export const en = {
       },
     },
     bond: (amount: string) => `${amount} bond`,
-    backers: (count: number) => `${count} ${plural(count, "supporter", "supporters")}`,
+    /** `shown` is the count as the language writes it ("1,284,001"). */
+    backers: (count: number, shown: string) => `${shown} ${plural(count, "supporter", "supporters")}`,
   },
 
   post: {

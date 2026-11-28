@@ -209,12 +209,13 @@ function Profile({
     <div>
       <header className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-7">
         {isOwn ? (
-          // The way to Settings from one's own profile, where a photo app keeps its menu.
+          // The way to Settings from one's own profile, where a photo app keeps its menu. Wide
+          // screens have Settings in the rail, and the wallet floats over this corner there.
           <Link
             href="/settings"
             aria-label={t.common.settings}
             title={t.common.settings}
-            className="pressable absolute top-0 right-0 flex size-11 items-center justify-center rounded-full text-muted hover:bg-white/6 hover:text-ink"
+            className="pressable absolute top-0 right-0 flex size-11 items-center justify-center rounded-full text-muted hover:bg-white/6 hover:text-ink lg:hidden"
           >
             <Menu className="size-6" aria-hidden />
           </Link>
@@ -232,7 +233,7 @@ function Profile({
           <span className="shrink-0 self-start">{avatar}</span>
         )}
 
-        <div className={isOwn ? "min-w-0 flex-1 sm:pr-14" : "min-w-0 flex-1"}>
+        <div className={isOwn ? "min-w-0 flex-1 sm:pr-14 lg:pr-0" : "min-w-0 flex-1"}>
           <h1 className="display text-[34px] wrap-anywhere sm:text-[52px]">{nameOf(profile)}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             {/* Without a display name the heading already is the @username. */}

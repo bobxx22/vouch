@@ -304,7 +304,7 @@ export function CreateFlow() {
       {/* The kind carries its colour from the chooser into the form: its icon, and the same
           soft light the post will wear once it is published. */}
       <div
-        className="pointer-events-none absolute -top-20 -left-24 -z-10 h-[380px] w-[min(680px,100vw)] max-sm:-left-4"
+        className="pointer-events-none absolute -top-20 -left-24 -z-10 h-[380px] w-[min(680px,100vw)] max-lg:-left-4"
         style={{
           background: `radial-gradient(closest-side, rgb(${KIND_GLOW[kind].colour} / ${KIND_GLOW[kind].strength * 0.36}) 0%, transparent 100%)`,
         }}

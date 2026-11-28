@@ -89,7 +89,7 @@ export function FaucetPanel() {
           the stage below (CSS light without WebGPU or with reduced motion). */}
       <ShaderBackdrop
         scene="aurora"
-        className="-z-10 -mx-4 -mt-5 h-[460px] [mask-image:radial-gradient(ellipse_50%_100%_at_50%_0%,black_40%,transparent_100%)] sm:-mx-24 sm:h-[540px] lg:-mt-10"
+        className="-z-10 -mx-4 -mt-5 h-[460px] [mask-image:radial-gradient(ellipse_50%_100%_at_50%_0%,black_40%,transparent_100%)] sm:h-[540px] lg:-mt-10"
       />
       {/* A two-weight headline: the claim in the title weight, its second half light. */}
       <h1 className="display text-[44px] wrap-anywhere sm:text-[64px]">

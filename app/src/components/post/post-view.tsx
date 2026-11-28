@@ -130,7 +130,7 @@ export function PostView({ address }: { address?: string } = {}) {
           without a picture wears in the grid), so a page says what it is before it is read. */}
       {media ? null : (
         <div
-          className="pointer-events-none absolute -top-24 -left-28 -z-10 h-[460px] w-[min(760px,100vw)] max-sm:-left-4"
+          className="pointer-events-none absolute -top-24 -left-28 -z-10 h-[460px] w-[min(760px,100vw)] max-lg:-left-4"
           style={{
             background: `radial-gradient(closest-side, rgb(${glow.colour} / ${glow.strength * 0.42}) 0%, rgb(${glow.colour} / ${glow.strength * 0.12}) 55%, transparent 100%)`,
           }}
@@ -332,9 +332,9 @@ function MoneyPanel({
 
   return (
     <aside
-      // On wide screens the wallet floats in the top-right corner: the panel starts below it,
-      // as the feed's right column does, instead of sliding under it.
-      className="overflow-hidden rounded-2xl border border-line bg-section [--cell-bg:var(--color-section)] lg:sticky lg:top-20 lg:mt-14"
+      // From 1280px the wallet floats over this corner: the panel starts below it, as the
+      // feed's right column does (narrower windows start the whole page below it).
+      className="overflow-hidden rounded-2xl border border-line bg-section [--cell-bg:var(--color-section)] lg:sticky lg:top-20 xl:mt-14"
       aria-label={t.post.fundingAria}
     >
       <div className="p-5">
