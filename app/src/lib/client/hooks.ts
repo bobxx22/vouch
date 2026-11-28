@@ -350,6 +350,26 @@ export function useMounted(): boolean {
   );
 }
 
+/**
+ * Whether a media query matches, kept up to date. `false` on the server and during the
+ * hydrating render, so the first frame is the phone layout and wide screens adjust after it.
+ */
+export function useMediaQuery(query: string): boolean {
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const media = window.matchMedia(query);
+      media.addEventListener("change", listener);
+      return () => media.removeEventListener("change", listener);
+    },
+    [query],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
+
 /** `window.location.origin`, or an empty string until the page has hydrated. */
 export function useOrigin(): string {
   return useSyncExternalStore(

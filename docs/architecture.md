@@ -9,6 +9,7 @@ moment, how the wheel is fair, and how supporter-only stories are gated.
 - [Money flows](#money-flows)
 - [The wheel and the VRF](#the-wheel-and-the-vrf)
 - [Supporter-only stories](#supporter-only-stories)
+- [Reputation on a profile](#reputation-on-a-profile)
 - [Sign-in, content and proofs](#sign-in-content-and-proofs)
 - [Your data: download and delete](#your-data-download-and-delete)
 - [Preferences](#preferences)
@@ -270,6 +271,27 @@ same place on every screen. The API checks each one (kind, palette, fonts, bound
 only, Support only for the creator's own posts, Mention only for a username that exists). The overlay
 follows the media's rule: a viewer who may not open the story receives neither, and the blurred preview
 is made from the finished picture at 20 pixels across, too small to read any text from it.
+
+## Reputation on a profile
+
+A profile shows one small line under the name: money received, followers, and two reputation
+figures. Every figure opens an explanation (a popover on a computer, a bottom sheet on a phone):
+what it is, how it is counted, and where it comes from, with a link to the `Profile` account on
+Solana Explorer for the on-chain ones.
+
+| Figure | Formula | Source |
+|---|---|---|
+| Received | `total_received`: every payout from escrow (`creator_claim`) plus every tip | `Profile` account |
+| Followers | rows in `follows` with this wallet as followee | database (free, undoable, not worth a transaction) |
+| **Reliability** | `promises_kept / (promises_kept + promises_broken)`, rounded to a whole percent, shown with "k of n promises kept". With no judged promise it reads **New**, not 0% | `Profile` account |
+| **Track record** | `asks_funded + promises_kept + auctions_held`: campaigns carried through to a payout, with the split in the explanation | `Profile` account |
+
+The program writes the counters, once per post, when the outcome is final: `asks_funded` at the
+first payout of an ask, `promises_kept` when a promise is paid out after its proof was accepted,
+`auctions_held` when an auction is paid out, `promises_broken` when a bond is slashed (a missed
+delivery, giving up after funding, or a ruling for the supporters). Open posts do not move
+either figure. The two formulas live in `app/src/lib/shared/reputation.ts`; anyone can recompute
+them from the account.
 
 ## Sign-in, content and proofs
 

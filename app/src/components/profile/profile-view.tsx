@@ -35,18 +35,19 @@ import {
 } from "@/components/ui/sensitive";
 import { api, ApiClientError } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
-import { formatCount, formatUsd, handleOf, nameOf } from "@/lib/client/format";
+import { formatUsd, handleOf, nameOf } from "@/lib/client/format";
 import { useEnsureSession, useSession, useTx, useWallet } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 import { isRefundable, useFeed, useSupport } from "@/lib/client/posts";
 import { useProfile } from "@/lib/client/profiles";
 import { useStories } from "@/lib/client/stories";
-import { MASK, useStreamer } from "@/lib/client/streamer";
+import { useStreamer } from "@/lib/client/streamer";
 import type { PostDto, ProfileDto } from "@/lib/shared/types";
 import { refund } from "@/lib/solana/actions";
 
 import { ClaimUsername } from "./claim-username";
 import { EditProfileSheet } from "./edit-profile-sheet";
+import { ProfileMetrics } from "./reputation";
 import { ShareSheet } from "./share-sheet";
 import { TipSheet } from "./tip-sheet";
 
@@ -152,7 +153,6 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
 
   const storyCount = stories.data?.length ?? 0;
   const hasUnseen = Boolean(stories.data?.some((story) => !story.seen));
-  const judged = profile.promisesKept + profile.promisesBroken;
 
   const toggleFollow = async () => {
     setFollowBusy(true);
@@ -222,6 +222,9 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
             ) : null}
             <AddressPill value={profile.wallet} />
           </div>
+
+          {/* Money and followers, then the two reputation figures; each explains itself. */}
+          <ProfileMetrics profile={profile} />
 
           {/* Streamer mode: a bio and links say who someone is, so neither is shown. */}
           {streamer && (profile.bio || profile.links.length > 0) ? (
@@ -315,26 +318,6 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
         </div>
       </header>
 
-      {/* Reputation, read from the on-chain profile */}
-      <dl className="cells mt-8 grid-cols-2 border-y border-line sm:grid-cols-4">
-        <Figure
-          value={formatUsd(profile.totalReceived, { compact: true })}
-          label={t.profile.received}
-        />
-        <Figure
-          value={streamer ? MASK : formatCount(profile.followers)}
-          label={t.profile.followers(profile.followers)}
-        />
-        <Figure
-          value={judged === 0 ? "0" : `${profile.promisesKept}/${judged}`}
-          label={t.profile.promisesKept(profile.promisesBroken)}
-        />
-        <Figure
-          value={formatCount(profile.asksFunded + profile.auctionsHeld)}
-          label={t.profile.asksAndAuctions}
-        />
-      </dl>
-
       {!isOwn && supportTotal > 0n ? (
         <p className="mt-5 flex gap-2.5 text-[14px] leading-relaxed text-muted">
           <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-green" aria-hidden />
@@ -426,16 +409,6 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
         </>
       ) : null}
       <StoryViewer creators={[profile]} open={storiesOpen} onClose={() => setStoriesOpen(false)} />
-    </div>
-  );
-}
-
-/** One reputation figure: the number speaks, the caption explains it. */
-function Figure({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="px-1 py-5 sm:px-5 sm:first:pl-0">
-      <dd className="stat truncate text-[34px]">{value}</dd>
-      <dt className="mt-2 text-[13px] leading-snug text-muted">{label}</dt>
     </div>
   );
 }

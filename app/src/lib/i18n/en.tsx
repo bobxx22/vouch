@@ -306,6 +306,54 @@ export const en = {
     takeRefund: "Take refund",
   },
 
+  reputation: {
+    aria: "Reputation",
+    close: "Close",
+    explainAria: (name: string) => `What is “${name}”?`,
+    receivedLabel: "received",
+    followersLabel: (count: number) => plural(count, "follower", "followers"),
+    isNew: "New",
+    noPromises: "no promises finished yet",
+    keptOf: (kept: number, judged: number) =>
+      `${kept} of ${judged} ${plural(judged, "promise", "promises")} kept`,
+    completed: (count: number) => plural(count, "completed", "completed"),
+    breakdown: (asks: number, promises: number, auctions: number) =>
+      `${asks} ${plural(asks, "ask", "asks")} funded · ${promises} ${plural(promises, "promise", "promises")} kept · ${auctions} ${plural(auctions, "auction", "auctions")} held`,
+    receivedCaption: (tips: string) => `Of this, ${tips} came as tips.`,
+    whatItIs: "What it is",
+    howCounted: "How it is counted",
+    onChain: (handle: string) =>
+      `Read from the chain: the Vouch program writes this number into ${handle}'s Profile account, and nobody else can change it.`,
+    noProfile: (handle: string) =>
+      `${handle} has no on-chain profile yet, so the program has nothing to count.`,
+    offChain:
+      "Stored off-chain, in the app's database: following is free and can be undone at any time, so it is not worth a transaction.",
+    viewAccount: "Profile account on Solana Explorer",
+    received: {
+      title: "Received",
+      what: (handle: string) =>
+        `Everything paid out to ${handle} through Vouch: money released from escrow when their posts succeeded, plus tips.`,
+      how: "The program adds to it on every payout from escrow and on every tip. Money still held in escrow is not counted until it is paid out.",
+    },
+    followers: {
+      title: "Followers",
+      what: (handle: string) =>
+        `People who follow ${handle}: their posts fill the Following tab, and their followers-only stories open.`,
+      how: "Each follow is one row in the app's database. Anyone can follow or unfollow at any time, for free.",
+    },
+    reliability: {
+      title: "Reliability",
+      what: (handle: string) =>
+        `How many of ${handle}'s promises were kept. A promise is a post the creator backs with a bond of their own money.`,
+      how: "Kept ÷ (kept + broken). A promise counts as kept when it pays out after supporters accept the proof, and as broken when its bond is slashed. Open promises do not count yet, so a profile with none finished shows New rather than 0%.",
+    },
+    trackRecord: {
+      title: "Track record",
+      what: (handle: string) => `Campaigns ${handle} carried through to a payout.`,
+      how: "Asks that paid out, plus promises kept, plus wheel auctions held. The program counts each post once, at its first payout.",
+    },
+  },
+
   claim: {
     claiming: (name: string) => `Claiming @${name}…`,
     claimed: (name: string) => `@${name} is yours`,
