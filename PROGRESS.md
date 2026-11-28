@@ -9,9 +9,11 @@ can resume after an interruption: read this file first, then `git status` and `g
   committed but not pushed yet; what is left needs accounts (Vercel, Supabase) and a phone.
 - **In progress (28 Nov, afternoon): settings page and profile reputation.** Done and committed:
   `/settings` with sections, search and phone subpages (replaces the settings sheet); the profile's
-  reputation line (received, followers, reliability, track record, each with an explanation).
-  Next, in this order: Your data (+ close the account) and Your activity, Help, block list,
-  notifications, display currency, app lock (passkey / PIN). Cut from the end if time runs out.
+  reputation line (received, followers, reliability, track record, each with an explanation);
+  Your activity (on-chain payments + removable comments, likes, follows, stories); closing the
+  account; Help and about; blocking with a list in Privacy and safety. 166 tests.
+  Next, in this order: notifications, display currency, app lock (passkey / PIN). Cut from the
+  end if time runs out.
 - **Built on 28 Nov (morning):** the feed as a list of full cards with cursor pagination (the new
   default; swipe and grid remain), a full-screen story editor (canvas, text, stickers, gestures, baked
   photos, gated JSON layers), search for fundraisers and people, and streamer mode (masked identities,
@@ -364,6 +366,19 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
     judged; Track record = asks funded + promises kept + auctions held. Both from the `Profile`
     account the program writes; formulas in `lib/shared/reputation.ts` and `docs/architecture.md`.
     Each figure explains itself in a popover (mouse, 768 px and up) or a bottom sheet (touch).
+
+75. **Payments are read back from the chain, not reported by the client.** The history in Your
+    activity takes the wallet's latest 50 signatures and decodes the program's own events from each
+    transaction's logs (`lib/shared/vouch-events.ts`): the log is walked as a call stack and only
+    `Program data:` lines printed while Vouch is the running program count, so another program
+    cannot forge one. Failed transactions are dropped; read transactions are cached by signature.
+76. **Closing an account** = the off-chain deletion + a row in `closed_accounts`: the profile and
+    its posts leave the feed, search and story row, and the wallet cannot write off-chain until it
+    reopens. Post pages stay reachable (supporters may need refunds). On-chain records stay and the
+    UI says so.
+77. **Blocking is off-chain and silent.** Blocks end follows both ways, refuse follows and comments
+    from the blocked side, and hide the blocked creator's posts, comments and stories from the
+    blocker. Tips and contributions are transactions and cannot be refused; the sheet says so.
 
 ## Plan
 
