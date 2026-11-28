@@ -14,8 +14,8 @@ const ShaderScene = dynamic(() => import("./shader-scene"), { ssr: false });
 const noSubscription = () => () => {};
 
 function isCapable(): boolean {
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return "gpu" in navigator && !connection?.saveData;
+  const nav = navigator as Navigator & { gpu?: unknown; connection?: { saveData?: boolean } };
+  return Boolean(nav.gpu) && !nav.connection?.saveData;
 }
 
 /**

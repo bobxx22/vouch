@@ -359,6 +359,27 @@ html[data-streamer="on"]:not([data-streamer-ready]) body {
 }
 
 /* ------------------------------------------------------------------ */
+/* Moments                                                             */
+/* ------------------------------------------------------------------ */
+
+/* A supporter-only story that just opened: the light rises fast and fades slowly. */
+.unlock-flash {
+  animation: unlock-flash 1.9s var(--ease-out) forwards;
+}
+
+@keyframes unlock-flash {
+  0% {
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Reduced motion                                                      */
 /* ------------------------------------------------------------------ */
 

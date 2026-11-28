@@ -34,6 +34,7 @@ import { Tag } from "@/components/ui/chip";
 import { figureSize } from "@/components/ui/figure";
 import { Progress } from "@/components/ui/progress";
 import { SafeText } from "@/components/ui/sensitive";
+import { ShaderBackdrop } from "@/components/ui/shader-backdrop";
 import { AppLink as Link } from "@/components/ui/sensitive";
 import { api } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
@@ -189,6 +190,22 @@ function Player({
   const playing =
     empty ||
     (unlocked && mediaReady && !holding && !dragging && !tipOpen && !busy && !supporting);
+
+  // A story that turns from locked to unlocked while it is on screen (the viewer just tipped
+  // or backed enough) gets a flash of light. Compared during render, not in an effect.
+  const [lockSeen, setLockSeen] = useState<{ id?: string; unlocked: boolean }>({ id: storyId, unlocked });
+  const [unlockFlash, setUnlockFlash] = useState<string | null>(null);
+  if (lockSeen.id !== storyId || lockSeen.unlocked !== unlocked) {
+    if (storyId && lockSeen.id === storyId && !lockSeen.unlocked && unlocked && !reduceMotion) {
+      setUnlockFlash(storyId);
+    }
+    setLockSeen({ id: storyId, unlocked });
+  }
+  useEffect(() => {
+    if (!unlockFlash) return;
+    const timer = setTimeout(() => setUnlockFlash(null), 1900);
+    return () => clearTimeout(timer);
+  }, [unlockFlash]);
 
   useEffect(() => {
     progress.set(0);
@@ -508,6 +525,13 @@ function Player({
             className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/70 to-transparent"
             aria-hidden
           />
+          {/* The moment a story opens because the viewer just gave enough: a short flash of
+              the winner's light over it (none with reduced motion). */}
+          {story && unlockFlash === story.id ? (
+            <div className="unlock-flash pointer-events-none absolute inset-0 mix-blend-screen" aria-hidden>
+              <ShaderBackdrop scene="burst" resolution={0.4} />
+            </div>
+          ) : null}
         </div>
 
         {/* Tap, hold and pull-down surface */}
