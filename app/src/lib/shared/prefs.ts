@@ -14,8 +14,12 @@ export const PREF_CHOICES = {
   sidebar: ["expanded", "collapsed"],
   /** Reduced motion: follow the system setting, or force it on ("reduce") or off ("full"). */
   motion: ["system", "reduce", "full"],
-  /** The feed as a swipe deck (one post at a time) or as a grid (many at a glance). */
-  feed: ["swipe", "grid"],
+  /**
+   * How the feed is shown: a scrolling list of full cards, a swipe deck (one post at a time)
+   * or a grid (many at a glance). It replaced `feed` (swipe or grid), whose saved "grid" is
+   * carried over by `parsePrefs`.
+   */
+  feedView: ["list", "swipe", "grid"],
   /** Ticks and the landing sound of the auction wheel. */
   sound: ["on", "off"],
   /** Language of the interface. Dictionaries live in `lib/i18n`. */
@@ -51,7 +55,10 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
   } catch {
     stored = undefined;
   }
-  const source = stored && typeof stored === "object" ? (stored as Record<string, unknown>) : {};
+  const source = stored && typeof stored === "object" ? { ...(stored as Record<string, unknown>) } : {};
+  // The swipe deck used to be the default and was saved along with any other choice, so only
+  // an explicit grid says something about the person; it keeps its place in the new setting.
+  if (!Object.hasOwn(source, "feedView") && source.feed === "grid") source.feedView = "grid";
   const prefs = { ...DEFAULT_PREFS } as Record<PrefKey, unknown>;
   for (const key of PREF_KEYS) {
     const value = Object.hasOwn(source, key) ? source[key] : undefined;

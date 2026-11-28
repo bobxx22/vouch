@@ -94,6 +94,7 @@ export const en = {
     almostFunded: "Almost funded",
     sort: "Sort by",
     layout: "Feed layout",
+    layoutList: "List: full posts, one after another",
     layoutSwipe: "Swipe: one post at a time",
     layoutGrid: "Grid: many posts at a glance",
     tabs: "Feed",
@@ -115,6 +116,18 @@ export const en = {
     closesIn: "Closes in",
     supporters: "Supporters",
     openFull: "Open the full post",
+    openPost: (title: string) => `Open the post: ${title}`,
+    more: "more",
+    likeAria: "Like",
+    unlikeAria: "Remove your like",
+    commentsAria: (count: number) =>
+      count === 0 ? "Comments" : `${count} ${plural(count, "comment", "comments")}`,
+    /** `shown` is the count as the language writes it ("4,321"). */
+    viewComments: (count: number, shown: string) =>
+      count === 1 ? "View 1 comment" : `View all ${shown} comments`,
+    shareAria: "Share, or copy the Blink",
+    loadMore: "Show more posts",
+    loadFailed: "The next posts did not load.",
   },
 
   post: {
@@ -768,7 +781,9 @@ export const en = {
     dark: "Dark",
     dimmed: "Dimmed",
     feed: "Feed layout",
-    feedHint: "Swipe shows one post at a time. Grid shows many at a glance.",
+    feedHint:
+      "List scrolls through full posts. Swipe shows one post at a time. Grid shows many at a glance.",
+    list: "List",
     swipe: "Swipe",
     grid: "Grid",
     sound: "Sound",

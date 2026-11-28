@@ -1,17 +1,16 @@
 "use client";
 
-import { clsx } from "clsx";
 import { Clock, Users } from "lucide-react";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Tag } from "@/components/ui/chip";
 import { Countdown } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
-import { formatCount, formatUsd, handleOf, percentOf } from "@/lib/client/format";
+import { formatCount, handleOf, percentOf } from "@/lib/client/format";
 import { useT } from "@/lib/client/i18n";
 import type { PostDto } from "@/lib/shared/types";
 
-import { FundingFigure, KindTag, PostBackdrop, StatusTag } from "./post-bits";
+import { AuctionBars, FundingFigure, KindTag, PostBackdrop, StatusTag } from "./post-bits";
 
 /**
  * Full-bleed card of a post: picture (or a generated glow), who is asking, the claim, and
@@ -66,48 +65,5 @@ export function PostCard({ post, emphasis = false }: { post: PostDto; emphasis?:
         </div>
       </div>
     </article>
-  );
-}
-
-/** The three best-backed options of an auction as bars: the leader in white, the rest quiet. */
-function AuctionBars({ post }: { post: PostDto }) {
-  const t = useT();
-  const options = [...(post.auction?.options ?? [])]
-    .map((option) => ({ ...option, value: BigInt(option.amount) }))
-    .sort((a, b) => Number(b.value - a.value))
-    .slice(0, 3);
-  const max = options[0]?.value ?? 0n;
-
-  if (options.length === 0) {
-    return <p className="mt-3 text-[13px] text-muted">{t.post.noOptions}</p>;
-  }
-  return (
-    <ul className="mt-3.5 flex flex-col gap-1.5">
-      {options.map((option, index) => {
-        const share = max > 0n ? Number((option.value * 1000n) / max) / 10 : 0;
-        return (
-          <li key={option.label} className={clsx("relative h-7", index === 2 && "hidden lg:block")}>
-            <div
-              className={clsx(
-                "absolute inset-y-0 left-0 rounded-[5px]",
-                index === 0 ? "bg-white/88" : "bg-white/16",
-              )}
-              style={{ width: `${Math.max(share, 12)}%` }}
-            />
-            <div
-              className={clsx(
-                "relative flex h-full items-center justify-between gap-3 px-2.5 text-[13px] font-medium",
-                index === 0 && share > 60 ? "text-black" : "text-ink",
-              )}
-            >
-              <span className="truncate">{option.label}</span>
-              <span className={clsx("nums shrink-0", index === 0 && share > 90 ? "text-black" : "text-ink")}>
-                {formatUsd(option.amount, { compact: true })}
-              </span>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

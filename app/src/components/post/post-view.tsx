@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, Share2, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { AuctionPanel } from "@/components/auction/auction-panel";
@@ -56,6 +56,14 @@ export function PostView() {
 
   const [contributeOpen, setContributeOpen] = useState(false);
   const [option, setOption] = useState<number | undefined>(undefined);
+
+  // A link to "#comments" (the feed's comment button) lands on the comments once the post,
+  // which streams in after the page, is on screen.
+  const loaded = Boolean(query.data);
+  useEffect(() => {
+    if (!loaded || window.location.hash !== "#comments") return;
+    document.getElementById("comments")?.scrollIntoView({ block: "start" });
+  }, [loaded]);
 
   if (query.isLoading) {
     return (
@@ -513,7 +521,7 @@ function Comments({ post }: { post: PostDto }) {
   };
 
   return (
-    <section aria-label={t.post.comments}>
+    <section aria-label={t.post.comments} id="comments" className="scroll-mt-24">
       <h2 className="display text-[22px]">{t.post.comments}</h2>
       <form
         className="mt-4 flex gap-2"

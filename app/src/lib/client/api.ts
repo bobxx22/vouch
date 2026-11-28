@@ -1,5 +1,6 @@
 import type {
   CommentDto,
+  FeedPageDto,
   PostDto,
   ProfileDto,
   StoryDto,
@@ -107,10 +108,20 @@ export const api = {
 
   // -- posts -----------------------------------------------------------------
 
-  feed: (params: { tab?: string; kind?: string; sort?: string; creator?: string }) => {
+  feed: (params: {
+    tab?: string;
+    kind?: string;
+    sort?: string;
+    creator?: string;
+    q?: string;
+    cursor?: string | null;
+    limit?: number;
+  }) => {
     const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) if (value) query.set(key, value);
-    return get<{ posts: PostDto[] }>(`/api/feed?${query}`);
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== "") query.set(key, String(value));
+    }
+    return get<FeedPageDto>(`/api/feed?${query}`);
   },
   post: (address: string, viewer?: string) =>
     get<{

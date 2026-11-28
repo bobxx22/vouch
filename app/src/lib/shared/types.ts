@@ -103,6 +103,14 @@ export type PostDto = {
   author: AuthorDto;
   likes: number;
   comments: number;
+  /** In feed pages for a signed-in viewer: whether that wallet liked the post. */
+  liked?: boolean;
+};
+
+/** One page of the feed. `nextCursor` is opaque; `null` means there is nothing after it. */
+export type FeedPageDto = {
+  posts: PostDto[];
+  nextCursor: string | null;
 };
 
 export type ProfileDto = AuthorDto & {

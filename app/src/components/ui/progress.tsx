@@ -46,15 +46,23 @@ export function Progress({ percent, height = 6, tone = "green", label, className
           } as CSSProperties
         }
       >
-        <div
-          className={clsx(
-            MOVE,
-            tone === "gradient" && "bg-gradient-brand",
-            tone === "green" && "bg-green",
-            tone === "muted" && "bg-white/45",
+        <div className={MOVE} style={{ transform: `translateX(${100 - clamped}%)` }}>
+          {tone === "green" ? (
+            <div className="absolute inset-0 bg-green" />
+          ) : (
+            // Quiet and gradient fills lie on top of each other: a bar that becomes the one in
+            // focus (the feed scrolled to it) fades into the gradient instead of switching.
+            <>
+              <div className="absolute inset-0 bg-white/45" />
+              <div
+                className={clsx(
+                  "bg-gradient-brand absolute inset-0 transition-opacity duration-300 ease-[var(--ease-quiet)] motion-reduce:transition-none",
+                  tone === "gradient" ? "opacity-100" : "opacity-0",
+                )}
+              />
+            </>
           )}
-          style={{ transform: `translateX(${100 - clamped}%)` }}
-        />
+        </div>
       </div>
     </div>
   );

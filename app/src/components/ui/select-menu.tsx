@@ -15,6 +15,8 @@ type SelectMenuProps<T extends string> = {
   icon?: ReactNode;
   /** On phones show the icon only; the choice is still named when the menu opens. */
   compactOnPhones?: boolean;
+  /** Show the icon only at every size (the icon itself names the current choice). */
+  iconOnly?: boolean;
   className?: string;
 };
 
@@ -34,6 +36,7 @@ export function SelectMenu<T extends string>({
   name,
   icon,
   compactOnPhones = false,
+  iconOnly = false,
   className,
 }: SelectMenuProps<T>) {
   const current = options.find((option) => option.value === value);
@@ -46,9 +49,11 @@ export function SelectMenu<T extends string>({
       )}
     >
       {icon}
-      <span className={clsx("truncate", compactOnPhones && "max-sm:hidden")} aria-hidden>
-        {current?.label}
-      </span>
+      {iconOnly ? null : (
+        <span className={clsx("truncate", compactOnPhones && "max-sm:hidden")} aria-hidden>
+          {current?.label}
+        </span>
+      )}
       <ChevronDown
         className={clsx("size-3.5 shrink-0", compactOnPhones && "max-[359px]:hidden")}
         aria-hidden

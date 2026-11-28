@@ -394,7 +394,7 @@ export function resolveFixture(mode: FixtureMode, path: string): Fixture | undef
   const posts = mode === "worst" ? WORST_POSTS : mode === "one" ? [WORST_POSTS[3]!] : [];
   const profile = mode === "worst" ? WORST_PROFILE : mode === "one" ? ONE_PROFILE : EMPTY_PROFILE;
 
-  if (route === "/api/feed") return { body: { posts } };
+  if (route === "/api/feed") return { body: { posts, nextCursor: null } };
   if (route === "/api/stories") {
     if (url.searchParams.get("creator")) {
       return { body: { stories: mode === "worst" ? WORST_STORIES : mode === "one" ? [WORST_STORIES[1]] : [] } };

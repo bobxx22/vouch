@@ -113,6 +113,7 @@ export const ru: Dictionary = {
     almostFunded: "Почти собрано",
     sort: "Сортировка",
     layout: "Вид ленты",
+    layoutList: "Список: посты целиком, один за другим",
     layoutSwipe: "Свайпы: по одному посту",
     layoutGrid: "Сетка: много постов сразу",
     tabs: "Лента",
@@ -135,6 +136,21 @@ export const ru: Dictionary = {
     closesIn: "До закрытия",
     supporters: "Поддержали",
     openFull: "Открыть пост целиком",
+    openPost: (title) => `Открыть пост: ${title}`,
+    more: "ещё",
+    likeAria: "Нравится",
+    unlikeAria: "Убрать отметку «нравится»",
+    commentsAria: (count) =>
+      count === 0
+        ? "Комментарии"
+        : `${count} ${plural(count, "комментарий", "комментария", "комментариев")}`,
+    viewComments: (count, shown) =>
+      count === 1
+        ? "Показать 1 комментарий"
+        : `Показать все ${shown} ${plural(count, "комментарий", "комментария", "комментариев")}`,
+    shareAria: "Поделиться или скопировать Blink",
+    loadMore: "Показать ещё посты",
+    loadFailed: "Следующие посты не загрузились.",
   },
 
   post: {
@@ -807,7 +823,9 @@ export const ru: Dictionary = {
     dark: "Тёмная",
     dimmed: "Приглушённая",
     feed: "Вид ленты",
-    feedHint: "Свайпы показывают по одному посту. Сетка показывает много сразу.",
+    feedHint:
+      "Список показывает посты целиком один за другим. Свайпы — по одному посту. Сетка — много сразу.",
+    list: "Список",
     swipe: "Свайпы",
     grid: "Сетка",
     sound: "Звук",
@@ -1006,6 +1024,8 @@ export const ru: Dictionary = {
         "Спонсируемый кран не настроен. Получите средства через свой кошелёк.",
       "The faucet has been used a lot from your network today. Try again tomorrow.":
         "Из вашей сети сегодня слишком часто пользовались краном. Попробуйте завтра.",
+      "Invalid page size.": "Некорректный размер страницы.",
+      "Invalid page cursor.": "Некорректная позиция в ленте. Обновите страницу.",
     },
     serverPatterns: [
       { pattern: /^Invalid (.+)\.$/, text: (what) => `Некорректное значение: ${what}.` },

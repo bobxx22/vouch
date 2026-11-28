@@ -18,14 +18,27 @@ describe("parsePrefs", () => {
   });
 
   it("reads every preference independently", () => {
-    expect(parsePrefs('{"motion":"reduce","feed":"grid","sound":"off"}')).toEqual({
+    expect(parsePrefs('{"motion":"reduce","feedView":"swipe","sound":"off"}')).toEqual({
       ...DEFAULT_PREFS,
       motion: "reduce",
-      feed: "grid",
+      feedView: "swipe",
       sound: "off",
     });
     // One bad value does not spoil the others.
-    expect(parsePrefs('{"motion":"fast","feed":"grid"}')).toEqual({ ...DEFAULT_PREFS, feed: "grid" });
+    expect(parsePrefs('{"motion":"fast","feedView":"grid"}')).toEqual({
+      ...DEFAULT_PREFS,
+      feedView: "grid",
+    });
+  });
+
+  it("opens the feed as a list unless the old setting chose the grid", () => {
+    expect(DEFAULT_PREFS.feedView).toBe("list");
+    // The swipe deck was the old default and was saved with any other choice.
+    expect(parsePrefs('{"feed":"swipe","locale":"ru"}').feedView).toBe("list");
+    expect(parsePrefs('{"feed":"grid"}').feedView).toBe("grid");
+    // Once the new setting exists, the old one says nothing.
+    expect(parsePrefs('{"feed":"grid","feedView":"swipe"}').feedView).toBe("swipe");
+    expect(parsePrefs('{"feed":"grid"}')).not.toHaveProperty("feed");
   });
 
   it("survives corrupt or unexpected JSON", () => {
@@ -90,7 +103,7 @@ describe("prefsBootScript", () => {
   });
 
   it("keeps preferences that only React reads out of the markup", () => {
-    expect(boot('{"feed":"grid","sound":"off"}')).toEqual({});
+    expect(boot('{"feedView":"grid","sound":"off"}')).toEqual({});
   });
 
   it("never copies a value that is not on the allow-list", () => {

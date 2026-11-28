@@ -88,12 +88,13 @@ export function SettingsSheet({
         <Row label={s.feed} hint={s.feedHint}>
           <Segmented
             label={s.feed}
-            value={prefs.feed}
+            value={prefs.feedView}
             options={[
+              { value: "list", label: s.list },
               { value: "swipe", label: s.swipe },
               { value: "grid", label: s.grid },
             ]}
-            onChange={(value) => setPref("feed", value)}
+            onChange={(value) => setPref("feedView", value)}
           />
         </Row>
       </Section>

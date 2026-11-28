@@ -2,15 +2,17 @@ import "server-only";
 
 import type { Address } from "@solana/kit";
 
-import { PostKind } from "@/generated/vouch";
+import { type Post, PostKind, PostStatus } from "@/generated/vouch";
 import { toHex } from "@/lib/shared/content";
+import { type FeedCursor, type FeedEntry, type FeedSort, paginateFeed } from "@/lib/shared/feed";
 import type { PostDto, PostKindName, SupporterDto } from "@/lib/shared/types";
+import { effectiveState } from "@/lib/solana/status";
 
-import { getPost, listAuctions, listContributions, listPosts } from "./chain";
+import { getPost, type Keyed, listAuctions, listContributions, listPosts } from "./chain";
 import { query } from "./db";
 import { loadAuthors, loadContents, loadCounts, toPostDto } from "./mappers";
 
-export type FeedSort = "new" | "ending" | "funded" | "raised";
+export type { FeedSort } from "@/lib/shared/feed";
 
 export type FeedOptions = {
   kind?: PostKindName;
@@ -19,7 +21,17 @@ export type FeedOptions = {
   creators?: string[];
   /** Include finished posts (profiles show everything; the feed only shows what can be backed). */
   includeClosed?: boolean;
+  /**
+   * Narrows the posts before they are ordered and cut into pages (search). Receives the
+   * chain entries that passed the other filters and returns the addresses to keep.
+   */
+  match?: (entries: Keyed<Post>[]) => Promise<Set<string>>;
+  /** Page size; without it every matching post is returned in one go. */
   limit?: number;
+  /** Where the previous page ended. */
+  cursor?: FeedCursor;
+  /** The signed-in wallet: each post then says whether this wallet liked it. */
+  viewer?: string;
 };
 
 const KIND_FILTER: Record<PostKindName, PostKind> = {
@@ -28,13 +40,16 @@ const KIND_FILTER: Record<PostKindName, PostKind> = {
   auction: PostKind.Auction,
 };
 
-function fundedRatio(post: PostDto): number {
-  const goal = Number(post.goalAmount);
-  return goal > 0 ? Number(post.raisedAmount) / goal : 0;
-}
+type Candidate = FeedEntry & { source: Keyed<Post> };
 
-/** Posts read from the chain, joined with their off-chain content and authors. */
-export async function getFeed(options: FeedOptions = {}): Promise<PostDto[]> {
+/**
+ * Posts read from the chain, filtered, ordered and cut into one page, then joined with their
+ * off-chain content and authors. Only the posts of the page are joined, so a long feed costs
+ * the database the same as a short one.
+ */
+export async function getFeedPage(
+  options: FeedOptions = {},
+): Promise<{ posts: PostDto[]; nextCursor: string | null }> {
   const now = Math.floor(Date.now() / 1000);
   const [posts, auctions] = await Promise.all([listPosts(), listAuctions()]);
 
@@ -47,48 +62,76 @@ export async function getFeed(options: FeedOptions = {}): Promise<PostDto[]> {
     const creators = new Set(options.creators);
     selected = selected.filter((entry) => creators.has(entry.data.creator));
   }
-
-  const addresses = selected.map((entry) => entry.address as string);
-  const [authors, contents, likes, comments] = await Promise.all([
-    loadAuthors(selected.map((entry) => entry.data.creator)),
-    loadContents(selected.map((entry) => toHex(entry.data.contentHash))),
-    loadCounts("likes", addresses),
-    loadCounts("comments", addresses),
-  ]);
-
-  let feed = selected.map((entry) =>
-    toPostDto(entry.address, entry.data, {
-      auction: auctions.get(entry.address),
-      content: contents.get(toHex(entry.data.contentHash)),
-      author: authors.get(entry.data.creator)!,
-      likes: likes.get(entry.address),
-      comments: comments.get(entry.address),
-      now,
-    }),
-  );
-
   if (!options.includeClosed) {
-    // The deck is for posts that can be backed right now. Posts that are funded and in
+    // The feed is for posts that can be backed right now. Posts that are funded and in
     // progress (delivering, in review, waiting for the wheel) stay on the creator's profile,
     // where "Support" would not be a dead end.
-    feed = feed.filter((post) => post.status === "active" && post.deadlineTs > now);
+    selected = selected.filter(
+      (entry) =>
+        effectiveState(entry.data, now).status === PostStatus.Active &&
+        Number(entry.data.deadlineTs) > now,
+    );
+  }
+  if (options.match) {
+    const keep = await options.match(selected);
+    selected = selected.filter((entry) => keep.has(entry.address));
   }
 
-  switch (options.sort ?? "new") {
-    case "ending":
-      feed.sort((a, b) => a.deadlineTs - b.deadlineTs);
-      break;
-    case "funded":
-      feed.sort((a, b) => fundedRatio(b) - fundedRatio(a));
-      break;
-    case "raised":
-      feed.sort((a, b) => Number(BigInt(b.raisedAmount) - BigInt(a.raisedAmount)));
-      break;
-    default:
-      feed.sort((a, b) => b.createdTs - a.createdTs);
-  }
+  const candidates: Candidate[] = selected.map((entry) => ({
+    address: entry.address,
+    createdTs: Number(entry.data.createdTs),
+    deadlineTs: Number(entry.data.deadlineTs),
+    raised: entry.data.raisedAmount,
+    goal: entry.data.goalAmount,
+    source: entry,
+  }));
+  const { page, nextCursor } = paginateFeed(
+    candidates,
+    options.sort ?? "new",
+    options.cursor,
+    options.limit ?? Number.MAX_SAFE_INTEGER,
+  );
 
-  return options.limit ? feed.slice(0, options.limit) : feed;
+  const chosen = page.map((candidate) => candidate.source);
+  const addresses = chosen.map((entry) => entry.address as string);
+  const [authors, contents, likes, comments, liked] = await Promise.all([
+    loadAuthors(chosen.map((entry) => entry.data.creator)),
+    loadContents(chosen.map((entry) => toHex(entry.data.contentHash))),
+    loadCounts("likes", addresses),
+    loadCounts("comments", addresses),
+    options.viewer ? loadLiked(options.viewer, addresses) : Promise.resolve(undefined),
+  ]);
+
+  return {
+    posts: chosen.map((entry) => ({
+      ...toPostDto(entry.address, entry.data, {
+        auction: auctions.get(entry.address),
+        content: contents.get(toHex(entry.data.contentHash)),
+        author: authors.get(entry.data.creator)!,
+        likes: likes.get(entry.address),
+        comments: comments.get(entry.address),
+        now,
+      }),
+      ...(liked ? { liked: liked.has(entry.address) } : {}),
+    })),
+    nextCursor,
+  };
+}
+
+/** Every post that matches, in order, without paging (profiles, a wallet's contributions). */
+export async function getFeed(options: Omit<FeedOptions, "limit" | "cursor"> = {}): Promise<PostDto[]> {
+  return (await getFeedPage(options)).posts;
+}
+
+/** Which of these posts the wallet liked. */
+async function loadLiked(wallet: string, posts: string[]): Promise<Set<string>> {
+  if (posts.length === 0) return new Set();
+  const placeholders = posts.map((_, i) => `$${i + 2}`).join(", ");
+  const rows = await query<{ post: string }>(
+    `select post from likes where wallet = $1 and post in (${placeholders})`,
+    [wallet, ...posts],
+  );
+  return new Set(rows.map((row) => row.post));
 }
 
 export async function getPostDto(address: Address): Promise<PostDto | undefined> {
