@@ -7,7 +7,14 @@ can resume after an interruption: read this file first, then `git status` and `g
 
 - **Current phase:** 5 — everything is built and verified locally on devnet; the work of 28 Nov is
   committed but not pushed yet; what is left needs accounts (Vercel, Supabase) and a phone.
-- **In progress (28 Nov, afternoon): settings page and profile reputation.** Done and committed:
+- **28 Nov, 11:45 UTC: new priorities** (hard stop 20:00 UTC, submission 29 Nov 07:00 UTC). Done and
+  pushed: the feed without swipes (Cards that fit the window, Compact rows, Grid; a ⋯ menu with
+  save / hide / mute / copy / Blink / report and a moderator list), no devnet marks outside the
+  wallet panel, faucet and "Test USDC"; the right column on wide screens (profile checklist, live
+  on-chain money, ending soon, who to follow); the 30-second tour card; production seeded
+  (avatars, 17 posts, five of them with generated pictures at every stage, stories). Next: Solana
+  Pay QR, then Supabase Realtime.
+- **Earlier on 28 Nov (afternoon): settings page and profile reputation.** Done and committed:
   `/settings` with sections, search and phone subpages (replaces the settings sheet); the profile's
   reputation line (received, followers, reliability, track record, each with an explanation);
   Your activity (on-chain payments + removable comments, likes, follows, stories); closing the
@@ -63,7 +70,7 @@ Working name: **Vouch** (alternatives considered: **Kept**, **Vow**). One consta
 | Deployer / admin | `6v8Wy9TEhfZXzdXVspXYs7bh42N7B7z9jALkz83yxKoC` |
 | Test USDC mint | `75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc` (6 decimals, mint authority = config PDA, Metaplex metadata) |
 | Config PDA | `82vJofMgsiForcmGvXyAw7KMK1t22AXNBVH4aAx3VGp1` (admin = arbiter = deployer; faucet 1,000 USDC / 10 min) |
-| Live URL | — |
+| Live URL | https://vouch-psi-six.vercel.app (Vercel project `vouch`, root `app`, every push to `main` deploys to production; Supabase Postgres + Storage) |
 | Repository | https://github.com/bobxx22/vouch (public, first push 26 Nov) |
 
 Program keypair backup: `~/.config/solana/vouch-program-keypair.json` (never committed).
@@ -390,6 +397,30 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
 79. **Display currency and app lock were not built.** Both were the last items of the settings list
     and were cut for the next priorities; nothing of them is in the app.
 
+80. **No swipe deck.** Swiping money left and right read badly for people asking for help (the
+    user's call). Views: Cards (default; one card fits the window: the picture is at most
+    `min(55dvh, 640px)` high, fitted whole on a blurred copy of itself, with an explicit width so
+    the browser does not narrow the frame to keep the ratio), Compact and Grid. A saved "swipe"
+    reads as Cards.
+81. **The ⋯ menu is per wallet and off-chain:** saved posts (a Saved tab on one's own profile),
+    hidden posts and muted creators (left out of the feed by the server, and at once on screen with
+    Undo), reports (one per reporter and post) that only the config's admin or arbiter wallet can
+    list at `/moderation`.
+82. **The network is named in three places only** (wallet panel, faucet, the "Test USDC" label),
+    from `CLUSTER` / `IS_TEST_NETWORK` / `NETWORK_LABEL` in `lib/solana/deployment.ts`. A mainnet
+    build shows no devnet marks, no faucet answers in the FAQ and no tour card.
+83. **The tour checks itself against the chain.** `/api/onboarding?wallet=` reads the wallet's
+    confirmed transactions (contributions split by post kind, tips) and its `SupporterStats`
+    accounts against live supporter-only stories; every done step links its transaction. The
+    first visit connects the demo wallet once (a flag in the browser, so a disconnect is final).
+84. **Seed pictures are generated** (`scripts/posters.ts`: posters and avatars in the app's
+    palette). No third-party image is used. Existing posts keep their text-only content because
+    their content hash is on-chain; five new posts carry pictures.
+85. **JSON parameters are cast `$n::text::jsonb`.** The Postgres driver serialises a `jsonb`-typed
+    parameter itself, so a pre-encoded JSON string became a JSON string value in production (empty
+    profile links, failing `jsonb_array_elements_text` filters). A migration unwraps old rows. Row
+    level security is only enabled where it is off, which stopped cold starts from deadlocking.
+
 ## Plan
 
 | Phase | Scope | State |
@@ -416,10 +447,11 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - [x] **Decide on the redesign:** kept (28 Nov). Merged into `main`, the branch deleted. Record the demo
       video on the new look.
 - [x] **Push** of the redesign: done 28 Nov (`0000c03..23b8055`), CI green (run 46116787768).
-- [ ] **Push** the work of 28 Nov (feed, story editor, search, streamer mode): waiting for a yes.
+- [x] **Push** the work of 28 Nov: allowed after each finished task (28 Nov, 11:45 UTC); pushed.
 - [ ] After the push, on the deployed app: open a story editor on a real phone (camera input, pinch,
       keyboard over the canvas), and run streamer mode once over https (the cookie is Secure).
-- [ ] **Supabase project** (free tier). Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
+- [x] **Supabase + Vercel**: done by the user on 28 Nov (production URL above).
+- [ ] ~~**Supabase project** (free tier).~~ Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
       connection string `DATABASE_URL` (Connect → Transaction pooler) into `.env.local` to test the cloud drivers
       locally first, then into Vercel. The app creates its tables and buckets itself.
 - [ ] **Vercel project**: import the repository, Root Directory `app`, env variables from the README table
