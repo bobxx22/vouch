@@ -2,18 +2,29 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { clsx } from "clsx";
-import { Clock, HandCoins, Heart, MessageCircle, Send, Volume2, VolumeX } from "lucide-react";
+import {
+  Clock,
+  Disc3,
+  HandCoins,
+  Heart,
+  Lock,
+  MessageCircle,
+  Send,
+  ShieldCheck,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { AuctionBars, FundingFigure, PostBackdrop } from "@/components/post/post-bits";
+import { AuctionBars, FundingFigure, KindMark, PostBackdrop } from "@/components/post/post-bits";
 import { PostMenu } from "@/components/post/post-menu";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
 import { AppLink as Link, useAppNavigate } from "@/components/ui/sensitive";
-import { formatCount, handleOf, percentOf, timeAgo } from "@/lib/client/format";
+import { formatCount, formatUsd, handleOf, percentOf, timeAgo } from "@/lib/client/format";
 import { useT } from "@/lib/client/i18n";
 import { useReduceMotion } from "@/lib/client/prefs";
 import { maskIfStreamer, useStreamer } from "@/lib/client/streamer";
@@ -34,8 +45,8 @@ type CardProps = {
 };
 
 /**
- * One post of the card view, in the order people read a social feed: who and when, the
- * title, the picture (or the start of the words, like a text post), the actions, the money.
+ * One post of the card view: who, what kind and when, the title, the picture (or the start
+ * of the words, like a text post), then the money with its terms, and the actions last.
  * The whole card fits on one screen, on a phone and on a computer: a picture is never taller
  * than a little over half of the window, and a picture of another shape is fitted on a
  * blurred copy of itself instead of being cropped.
@@ -90,16 +101,14 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
           <Avatar author={post.author} size={36} />
           <span className="min-w-0">
             <span className="block truncate text-[14px] font-medium">{handleOf(post.author)}</span>
-            <span className="block truncate text-[12px] text-muted">
-              {t.post.kinds[post.kind]} · {timeAgo(post.createdTs)}
+            {/* The kind leads, in its colour: what sort of post this is comes before when. */}
+            <span className="flex min-w-0 items-center gap-1 text-[12px] text-muted">
+              <KindMark kind={post.kind} className="font-medium text-ink/85" />
+              <span aria-hidden>·</span>
+              <span className="truncate">{timeAgo(post.createdTs)}</span>
             </span>
           </span>
         </Link>
-        <span className="eyebrow flex shrink-0 items-center gap-1.5 text-faint">
-          <Clock className="size-3.5" aria-hidden />
-          <span className="sr-only">{t.feed.closesIn}</span>
-          <Countdown to={post.deadlineTs} />
-        </span>
         <PostMenu post={post} onShare={onShare} className="-mr-2 sm:mr-0" />
       </header>
 
@@ -133,7 +142,24 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
       ) : null}
 
       <div className="sm:px-4">
-        <div className="@container -ml-2.5 flex items-center gap-0.5 pt-1.5">
+        {/* The money, as the largest type on the card; it opens the post. What it is for comes
+            first, then how far it got and on what terms, and only then the social actions. */}
+        <Link href={href} className="mt-4 block rounded-lg" aria-label={t.feed.openPost(maskIfStreamer(post.title))}>
+          <FundingFigure post={post} size="md" />
+          {post.kind === "auction" ? (
+            <AuctionBars post={post} rows={2} phoneRows={2} />
+          ) : (
+            <Progress
+              className="mt-3"
+              percent={percentOf(post.raisedAmount, post.goalAmount)}
+              tone={focused ? "gradient" : "muted"}
+              label={t.post.funded}
+            />
+          )}
+        </Link>
+        <Terms post={post} />
+
+        <div className="@container -ml-2.5 mt-1 flex items-center gap-0.5">
           <button
             type="button"
             onClick={() => onLike(post, !liked)}
@@ -179,21 +205,6 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
           </Button>
         </div>
 
-        {/* The money, as the largest type on the card; it opens the post. */}
-        <Link href={href} className="mt-2 block rounded-lg" aria-label={t.feed.openPost(maskIfStreamer(post.title))}>
-          <FundingFigure post={post} size="md" />
-          {post.kind === "auction" ? (
-            <AuctionBars post={post} rows={2} phoneRows={2} />
-          ) : (
-            <Progress
-              className="mt-3"
-              percent={percentOf(post.raisedAmount, post.goalAmount)}
-              tone={focused ? "gradient" : "muted"}
-              label={t.post.funded}
-            />
-          )}
-        </Link>
-
         {media ? <Caption post={post} lines={2} withHandle /> : null}
 
         {post.comments > 0 ? (
@@ -208,6 +219,42 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
     </article>
   );
 });
+
+/**
+ * The terms of a post in one line of small print under its money: what protects the
+ * supporters (a bond, all-or-nothing, a verifiable wheel), how many there are, and the time
+ * left, which is a property of the money more than of the author.
+ */
+function Terms({ post }: { post: PostDto }) {
+  const t = useT();
+  const bond = BigInt(post.bondAmount || "0");
+  const term =
+    post.kind === "promise" && bond > 0n
+      ? { icon: <Lock className="size-3.5 shrink-0 text-kind-promise" aria-hidden />, label: t.feed.bond(formatUsd(bond, { compact: true })) }
+      : post.kind === "ask" && post.fundingMode === "allOrNothing"
+        ? { icon: <ShieldCheck className="size-3.5 shrink-0 text-kind-ask" aria-hidden />, label: t.create.allOrNothing }
+        : post.kind === "auction" && post.auction
+          ? { icon: <Disc3 className="size-3.5 shrink-0 text-kind-auction" aria-hidden />, label: t.auction.modes[post.auction.mode].name }
+          : null;
+  return (
+    <div className="mt-2.5 flex items-start gap-3 text-[13px] text-muted">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        {term ? (
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-ink/85">
+            {term.icon}
+            <span className="truncate">{term.label}</span>
+          </span>
+        ) : null}
+        <span className="nums whitespace-nowrap">{t.feed.backers(post.supporterCount)}</span>
+      </span>
+      <span className="eyebrow ml-auto flex shrink-0 items-center gap-1.5 pt-px text-faint">
+        <Clock className="size-3.5" aria-hidden />
+        <span className="sr-only">{t.feed.closesIn}</span>
+        <Countdown to={post.deadlineTs} />
+      </span>
+    </div>
+  );
+}
 
 /** The description: a few lines, and "more" to read the rest in place. */
 function Caption({ post, lines, withHandle }: { post: PostDto; lines: 2 | 4; withHandle: boolean }) {

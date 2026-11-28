@@ -319,7 +319,9 @@ function MoneyPanel({
 
   return (
     <aside
-      className="overflow-hidden rounded-2xl border border-line bg-section [--cell-bg:var(--color-section)] lg:sticky lg:top-20"
+      // On wide screens the wallet floats in the top-right corner: the panel starts below it,
+      // as the feed's right column does, instead of sliding under it.
+      className="overflow-hidden rounded-2xl border border-line bg-section [--cell-bg:var(--color-section)] lg:sticky lg:top-20 lg:mt-14"
       aria-label={t.post.fundingAria}
     >
       <div className="p-5">

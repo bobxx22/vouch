@@ -31,6 +31,12 @@
   --color-danger: #ff5c7a;
   --color-warn: #ffc24b;
 
+  /* The three kinds of post, one stop of the brand gradient each, softened so that they read
+     at icon size. Used for the kind's icon only, never for text blocks or controls. */
+  --color-kind-ask: #c4a1ff;
+  --color-kind-promise: #55e9ab;
+  --color-kind-auction: #f38bff;
+
   /* One family for Latin and Cyrillic, and its mono companion for labels and addresses. */
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;

@@ -55,7 +55,7 @@ export function SelectMenu<T extends string>({
         </span>
       )}
       <ChevronDown
-        className={clsx("size-3.5 shrink-0", compactOnPhones && "max-[359px]:hidden")}
+        className={clsx("size-3.5 shrink-0", compactOnPhones && "max-[419px]:hidden")}
         aria-hidden
       />
       <select

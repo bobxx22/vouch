@@ -26,6 +26,7 @@ import { normalizeSearch, SEARCH_MAX_CHARS } from "@/lib/shared/search";
 import type { PostDto } from "@/lib/shared/types";
 
 import { CompactList, CompactSkeleton } from "./compact-list";
+import { FeedHero } from "./feed-hero";
 import { FeedCardSkeleton, FeedList, NextPage } from "./feed-list";
 import { useFeedPosition } from "./position";
 import { PeopleResults, SearchField, SearchQueryProvider } from "./search";
@@ -238,6 +239,11 @@ export function Feed() {
 
   return (
     <div>
+      {/* What Vouch is, for someone who just arrived: only on the open feed, not on a search
+          or on the people one follows. */}
+      {searching || tab !== "explore" ? null : (
+        <FeedHero kind={kind} onKind={(value) => changeFilters({ kind: value })} />
+      )}
       <StoryTray />
       <TryCard />
 
@@ -252,7 +258,7 @@ export function Feed() {
                 label={value === "posts" ? t.feed.scopePosts : t.feed.scopePeople}
                 selected={scope === value}
                 onSelect={() => changeFilters({ scope: value })}
-                className="text-lg min-[360px]:text-xl min-[390px]:text-[22px] lg:text-[28px]"
+                className="text-lg min-[375px]:text-xl min-[420px]:text-[22px] lg:text-[28px]"
               />
             ))}
           </div>
@@ -265,7 +271,7 @@ export function Feed() {
                 selected={tab === value}
                 onSelect={() => changeFilters({ tab: value })}
                 // Sized so that the scope and the three controls share a 320px screen.
-                className="text-lg min-[360px]:text-xl min-[390px]:text-[22px] lg:text-[28px]"
+                className="text-lg min-[375px]:text-xl min-[420px]:text-[22px] lg:text-[28px]"
               />
             ))}
           </div>

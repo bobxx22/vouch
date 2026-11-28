@@ -141,6 +141,22 @@ export const en = {
     noPeopleTitle: (query: string) => `Nobody matches “${query}”.`,
     noPeopleBody: "People are found by @username and by name.",
     followersShort: (count: number) => plural(count, "follower", "followers"),
+    hero: {
+      aria: "What Vouch is",
+      claim: "Support people,",
+      claimLight: "not promises.",
+      lead: "Ask for help, put a bond behind a promise, or let your audience spin a wheel. Every dollar sits in on-chain escrow on Solana, and every spin is provably fair.",
+      close: "Hide this introduction",
+      kindsAria: "Show one kind of post",
+      kinds: {
+        ask: "Say what you need",
+        promise: "Bonded until it is done",
+        auction: "A provably fair wheel",
+      },
+    },
+    bond: (amount: string) => `${amount} bond`,
+    backers: (count: number) => `${count} ${plural(count, "supporter", "supporters")}`,
+    timeLeft: "Time left",
   },
 
   post: {
@@ -395,6 +411,7 @@ export const en = {
     },
     go: "Go",
     viewTx: "Transaction",
+    next: "Next",
   },
 
   sidebar: {

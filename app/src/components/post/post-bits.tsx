@@ -14,19 +14,38 @@ import { auctionPot, statusLabel } from "@/lib/client/posts";
 import { useStreamer } from "@/lib/client/streamer";
 import type { PostDto } from "@/lib/shared/types";
 
-const KIND_ICON = {
+export const KIND_ICON = {
   ask: HandCoins,
   promise: Handshake,
   auction: Disc3,
 } as const;
 
+/** Colour of a kind's icon: one stop of the brand gradient each (see `--color-kind-*`). */
+export const KIND_TEXT: Record<PostDto["kind"], string> = {
+  ask: "text-kind-ask",
+  promise: "text-kind-promise",
+  auction: "text-kind-auction",
+};
+
 export function KindTag({ kind, onMedia = false }: { kind: PostDto["kind"]; onMedia?: boolean }) {
   const t = useT();
   const Icon = KIND_ICON[kind];
   return (
-    <Tag onMedia={onMedia} icon={<Icon className="size-3.5 shrink-0" aria-hidden />}>
+    <Tag onMedia={onMedia} icon={<Icon className={clsx("size-3.5 shrink-0", KIND_TEXT[kind])} aria-hidden />}>
       {t.post.kinds[kind]}
     </Tag>
+  );
+}
+
+/** The kind as a coloured icon and its name, for a line of small print ("Promise · 2d ago"). */
+export function KindMark({ kind, className }: { kind: PostDto["kind"]; className?: string }) {
+  const t = useT();
+  const Icon = KIND_ICON[kind];
+  return (
+    <span className={clsx("inline-flex min-w-0 items-center gap-1", className)}>
+      <Icon className={clsx("size-3.5 shrink-0", KIND_TEXT[kind])} aria-hidden />
+      <span className="truncate">{t.post.kinds[kind]}</span>
+    </span>
   );
 }
 

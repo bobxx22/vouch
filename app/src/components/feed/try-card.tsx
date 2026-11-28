@@ -2,7 +2,7 @@
 
 import { useConnect } from "@solana/kit-plugin-wallet/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, ChevronUp, ExternalLink, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronUp, ExternalLink, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
@@ -18,18 +18,24 @@ import { useStreamer } from "@/lib/client/streamer";
 import { ONBOARDING_STEPS } from "@/lib/shared/onboarding";
 import { explorerTxUrl, IS_TEST_NETWORK } from "@/lib/solana/deployment";
 
-/** "collapsed" or "closed"; nothing means open. Kept in this browser only. */
+/**
+ * "open", "collapsed" or "closed"; kept in this browser only. With nothing saved the card is
+ * folded to its one-line form (the progress and the next step with its button), so the feed
+ * starts on the first screen; the whole list is one tap away.
+ */
 const STATE_KEY = "vouch.try-card";
 /** Set once the demo wallet was connected for a first visit, so it never happens twice. */
 const AUTOCONNECT_KEY = "vouch.try-autoconnected";
 const listeners = new Set<() => void>();
 
 function readState(): string {
+  let saved: string | null = null;
   try {
-    return window.localStorage.getItem(STATE_KEY) ?? "";
+    saved = window.localStorage.getItem(STATE_KEY);
   } catch {
-    return "";
+    // Without storage the defaults apply.
   }
+  return saved || "collapsed";
 }
 
 function writeState(value: string): void {
@@ -128,6 +134,8 @@ export function TryCard() {
   const completed = (address ? 1 : 0) + (usdc > 0n ? 1 : 0) + onChainDone;
   if (completed === total) return null;
   const collapsed = state === "collapsed";
+  // The first step still to do, for the folded card: its words and its one action.
+  const nextOnChain = ONBOARDING_STEPS.find((step) => !done || done[step] === null);
 
   const connectDemo = async () => {
     const demo = wallets.find((wallet) => wallet.name === DEMO_WALLET_NAME);
@@ -158,23 +166,56 @@ export function TryCard() {
     }
   };
 
+  const nextStep = !address
+    ? {
+        label: c.wallet,
+        action: (
+          <Button size="sm" loading={connecting} onClick={() => void connectDemo()}>
+            {c.useDemo}
+          </Button>
+        ),
+      }
+    : usdc === 0n
+      ? {
+          label: c.funds,
+          action: (
+            <Button size="sm" variant="secondary" loading={funding} onClick={() => void getFunds()}>
+              {c.getFunds}
+            </Button>
+          ),
+        }
+      : nextOnChain
+        ? {
+            label: c.steps[nextOnChain],
+            action: (
+              <Link
+                href={targets.data?.[nextOnChain] ?? "/"}
+                className="pressable inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line-strong px-4 text-[13px] font-medium text-ink transition-colors duration-200 hover:border-white/50"
+              >
+                {c.go}
+                <ArrowRight className="size-3.5" aria-hidden />
+              </Link>
+            ),
+          }
+        : null;
+
   return (
     <section
       aria-label={c.title}
-      className="relative mt-4 overflow-hidden rounded-2xl border border-line-strong bg-section lg:mt-6"
+      className="relative mt-4 overflow-hidden rounded-2xl border border-line-strong bg-section lg:mt-5"
     >
       {/* The one gradient of this card: a hairline along its top edge. */}
       <div className="bg-gradient-brand absolute inset-x-0 top-0 h-px" aria-hidden />
       <div className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-5">
         <div className="min-w-0">
-          <h2 className="display text-[20px] sm:text-[22px]">{c.title}</h2>
+          <h2 className="display text-[18px] sm:text-[22px]">{c.title}</h2>
           {collapsed ? null : <p className="mt-1 text-[13px] leading-snug text-muted">{c.body}</p>}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="-mt-1 -mr-2 flex shrink-0 items-center gap-0.5">
           <span className="nums mr-1 text-[12px] text-muted">{c.progress(completed, total)}</span>
           <button
             type="button"
-            onClick={() => writeState(collapsed ? "" : "collapsed")}
+            onClick={() => writeState(collapsed ? "open" : "collapsed")}
             aria-label={collapsed ? c.expand : c.collapse}
             aria-expanded={!collapsed}
             className="pressable flex size-8 items-center justify-center rounded-md text-muted hover:bg-white/6 hover:text-ink"
@@ -193,7 +234,26 @@ export function TryCard() {
       </div>
 
       {collapsed ? (
-        <div className="h-4" />
+        <div className="px-4 pt-3 pb-4 sm:px-5">
+          {/* One segment per step, green when it is done: the colour of state. */}
+          <div className="flex gap-1" aria-hidden>
+            {Array.from({ length: total }, (_, index) => (
+              <span
+                key={index}
+                className={index < completed ? "h-1 flex-1 rounded-full bg-green" : "h-1 flex-1 rounded-full bg-white/12"}
+              />
+            ))}
+          </div>
+          {nextStep ? (
+            <div className="mt-3 flex min-h-9 items-center gap-3">
+              <p className="min-w-0 flex-1 text-[14px] leading-snug">
+                <span className="text-muted">{c.next}: </span>
+                <span className="font-medium">{nextStep.label}</span>
+              </p>
+              {nextStep.action}
+            </div>
+          ) : null}
+        </div>
       ) : (
         <ol className="mt-3 border-t border-line px-4 sm:px-5">
           <Step number={1} done={Boolean(address)} label={address ? c.walletDone : c.wallet}>
