@@ -23,8 +23,17 @@ export interface Database {
 
 async function connectPostgres(url: string): Promise<Database> {
   const { default: postgres } = await import("postgres");
-  // Supabase's transaction pooler does not support prepared statements.
-  const sql = postgres(url, { prepare: false, max: 5, idle_timeout: 20, onnotice: () => {} });
+  // Supabase's transaction pooler does not support prepared statements. Every serverless
+  // instance holds its own pool and the pooler counts clients across all of them (200 on the
+  // free plan), so each instance keeps two connections at most and lets idle ones go quickly.
+  const sql = postgres(url, {
+    prepare: false,
+    max: 2,
+    idle_timeout: 5,
+    max_lifetime: 60 * 5,
+    connect_timeout: 10,
+    onnotice: () => {},
+  });
   return {
     driver: "postgres",
     async query<T extends Row>(text: string, params: unknown[] = []) {
