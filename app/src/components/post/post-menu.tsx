@@ -2,7 +2,17 @@
 
 import { clsx } from "clsx";
 import { Bookmark, BookmarkCheck, EyeOff, Flag, Link2, MoreHorizontal, Send, UserX } from "lucide-react";
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -19,6 +29,17 @@ import type { PostDto } from "@/lib/shared/types";
 /** Wide screens with a mouse get a dropdown; phones and tablets a bottom sheet. */
 const DROPDOWN_QUERY = "(min-width: 768px) and (pointer: fine)";
 
+/** Room kept between the dropdown and the window's edges, and between it and its button. */
+const EDGE = 8;
+const GAP = 4;
+
+const TRIGGER = {
+  /** In a row of text: a quiet round button. */
+  plain: "size-9 rounded-full text-muted hover:bg-white/6 hover:text-ink",
+  /** On a picture, beside its tags: shaped like one, with a hit area larger than it looks. */
+  tag: "on-media h-6 w-8 rounded-sm text-ink/85 after:absolute after:-inset-2 hover:text-white",
+} as const;
+
 type Item = { id: string; icon: ReactNode; label: string; danger?: boolean; run: () => void };
 
 /**
@@ -28,10 +49,12 @@ type Item = { id: string; icon: ReactNode; label: string; danger?: boolean; run:
 export function PostMenu({
   post,
   onShare,
+  appearance = "plain",
   className,
 }: {
   post: PostDto;
   onShare: (post: PostDto) => void;
+  appearance?: keyof typeof TRIGGER;
   className?: string;
 }) {
   const t = useT();
@@ -44,7 +67,6 @@ export function PostMenu({
   const [reporting, setReporting] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const [alignStart, setAlignStart] = useState(false);
   const menuId = useId();
   const own = address === post.author.wallet;
 
@@ -111,17 +133,65 @@ export function PostMenu({
         ]),
   ];
 
+  // Back on the button before the action runs: a sheet the action opens returns the focus there.
+  // A bottom sheet hands the focus back by itself.
   const choose = (item: Item) => {
-    close(false);
+    close(dropdown);
     item.run();
   };
 
-  // A dropdown near the right edge opens towards the left (the usual case: the button is there).
+  /**
+   * Puts the dropdown against its button: right edges together, or left edges when that would
+   * leave the page's content (it would cover the navigation rail); below the button, or above it
+   * when there is more room there; never past an edge of the window. False when the button is
+   * out of sight.
+   */
+  const place = useCallback((): boolean => {
+    const trigger = button.current;
+    const menu = panel.current;
+    if (!trigger || !menu) return false;
+    const rect = trigger.getBoundingClientRect();
+    const viewWidth = document.documentElement.clientWidth;
+    const viewHeight = window.innerHeight;
+    if (rect.bottom < 0 || rect.top > viewHeight) return false;
+    const content = trigger.closest("main")?.getBoundingClientRect();
+    const minLeft = Math.max(EDGE, (content?.left ?? 0) + EDGE);
+    const maxRight = Math.min(viewWidth, content?.right ?? viewWidth) - EDGE;
+    const width = menu.offsetWidth;
+    const height = menu.offsetHeight;
+    let left = rect.right - width;
+    if (left < minLeft) left = rect.left;
+    left = Math.max(Math.min(left, maxRight - width), EDGE);
+    const below = viewHeight - rect.bottom - GAP - EDGE;
+    const above = rect.top - GAP - EDGE;
+    const top = height <= below || below >= above ? rect.bottom + GAP : rect.top - GAP - height;
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(Math.min(Math.max(top, EDGE), viewHeight - height - EDGE))}px`;
+    return true;
+  }, []);
+
+  // The dropdown is drawn at the end of the page, so that no card's edge can cut it, and follows
+  // its button while the page scrolls; it closes when the button scrolls out of sight. Like any
+  // menu, it opens with the focus on its first item.
   useLayoutEffect(() => {
-    if (!open || !dropdown || !button.current) return;
-    const rect = button.current.getBoundingClientRect();
-    setAlignStart(rect.right - 256 < 16);
-  }, [open, dropdown]);
+    if (!open || !dropdown) return;
+    place();
+    panel.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus({ preventScroll: true });
+    let frame = 0;
+    const follow = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!place()) setOpen(false);
+      });
+    };
+    window.addEventListener("scroll", follow, { capture: true, passive: true });
+    window.addEventListener("resize", follow);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", follow, { capture: true });
+      window.removeEventListener("resize", follow);
+    };
+  }, [open, dropdown, place]);
 
   useEffect(() => {
     if (!open || !dropdown) return;
@@ -141,10 +211,21 @@ export function PostMenu({
     };
   }, [open, dropdown]);
 
-  // The first item takes the focus when the dropdown opens from the keyboard.
-  useEffect(() => {
-    if (open && dropdown) panel.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
-  }, [open, dropdown]);
+  // Arrows, Home and End move between the items. Tab leaves the menu as if from its button: the
+  // focus goes back there first, and the key then moves it on as usual.
+  const onMenuKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const list = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=menuitem]"));
+    const index = list.findIndex((item) => item === document.activeElement);
+    const go = (next: number) => {
+      event.preventDefault();
+      list[(next + list.length) % list.length]?.focus();
+    };
+    if (event.key === "ArrowDown") go(index + 1);
+    else if (event.key === "ArrowUp") go(index <= 0 ? list.length - 1 : index - 1);
+    else if (event.key === "Home") go(0);
+    else if (event.key === "End") go(list.length - 1);
+    else if (event.key === "Tab") close(true);
+  };
 
   const list = (
     <ul className="flex flex-col" role={dropdown ? "menu" : undefined} aria-label={m.open}>
@@ -153,6 +234,7 @@ export function PostMenu({
           <button
             type="button"
             role={dropdown ? "menuitem" : undefined}
+            tabIndex={dropdown ? -1 : undefined}
             onClick={() => choose(item)}
             className={clsx(
               "pressable flex w-full items-center gap-3 text-left font-medium focus-visible:-outline-offset-2",
@@ -171,7 +253,7 @@ export function PostMenu({
   );
 
   return (
-    <span className={clsx("relative inline-flex", className)}>
+    <span className={clsx("inline-flex", className)}>
       <button
         ref={button}
         type="button"
@@ -180,22 +262,23 @@ export function PostMenu({
         aria-expanded={open}
         aria-controls={open && dropdown ? menuId : undefined}
         onClick={() => setOpen((value) => !value)}
-        className="pressable flex size-9 items-center justify-center rounded-full text-muted hover:bg-white/6 hover:text-ink"
+        className={clsx("pressable relative flex items-center justify-center", TRIGGER[appearance])}
       >
-        <MoreHorizontal className="size-5" aria-hidden />
+        <MoreHorizontal className={appearance === "tag" ? "size-4" : "size-5"} aria-hidden />
       </button>
       {dropdown ? (
         open ? (
-          <div
-            ref={panel}
-            id={menuId}
-            className={clsx(
-              "absolute top-full z-30 mt-1 w-64 rounded-xl border border-line-strong bg-elev p-1.5 shadow-[0_24px_60px_rgb(0_0_0/0.6)]",
-              alignStart ? "left-0" : "right-0",
-            )}
-          >
-            {list}
-          </div>
+          createPortal(
+            <div
+              ref={panel}
+              id={menuId}
+              onKeyDown={onMenuKey}
+              className="fixed top-0 left-0 z-40 max-h-[calc(100dvh-16px)] w-max max-w-[min(20rem,calc(100vw-16px))] min-w-64 overflow-y-auto rounded-xl border border-line-strong bg-elev p-1.5 shadow-[0_24px_60px_rgb(0_0_0/0.6)]"
+            >
+              {list}
+            </div>,
+            document.body,
+          )
         ) : null
       ) : (
         <Sheet open={open} onOpenChange={setOpen} title={m.title}>

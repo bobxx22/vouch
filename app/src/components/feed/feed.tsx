@@ -448,13 +448,11 @@ export function Feed() {
             <>
               <ul className={GRID}>
                 {posts.map((post) => (
-                  <li key={post.address} data-post={post.address} className="relative">
-                    <PostTile post={post} inFeed />
-                    {/* Beside the tile's link, not inside it: a button inside a link is not allowed. */}
-                    <PostMenu
+                  <li key={post.address} data-post={post.address}>
+                    <PostTile
                       post={post}
-                      onShare={setSharing}
-                      className="on-media absolute right-2 bottom-2 rounded-full"
+                      inFeed
+                      menu={<PostMenu post={post} onShare={setSharing} appearance="tag" />}
                     />
                   </li>
                 ))}

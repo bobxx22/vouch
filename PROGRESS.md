@@ -18,6 +18,13 @@ can resume after an interruption: read this file first, then `git status` and `g
   post refetch in under 0.3 s). Production fixes found on the way: JSON parameters double-encoded by
   the Postgres driver, a deadlock of concurrent cold starts on the schema, the pooler's connection
   limit. 182 tests.
+- **28 Nov, 12:45 UTC: Grid "…" fixed.** The menu button of a grid tile hung under the tile (its
+  wrapper forced `relative` over the `absolute` it was given), which also made the cell taller than
+  the card. Now it sits in the tile's top-right corner in line with the tags (shown on hover or
+  keyboard focus with a mouse, always on touch screens), the cell is exactly the card, and the
+  dropdown of every view is drawn at the end of the page and placed against its button inside the
+  content area and the window (flips above near the bottom, follows scrolling). Keyboard: Enter opens
+  with the first item focused, arrows / Home / End move, Esc closes back to the button, Tab moves on.
 - **Earlier on 28 Nov (afternoon): settings page and profile reputation.** Done and committed:
   `/settings` with sections, search and phone subpages (replaces the settings sheet); the profile's
   reputation line (received, followers, reliability, track record, each with an explanation);
@@ -436,6 +443,12 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
     does not connect (local development keeps polling).
 88. **Two database connections per serverless instance**, idle ones closed after 5 s: the pooler
     counts clients across all instances (200 on the free plan).
+
+89. **One floating layer for the post menu.** The dropdown is portalled to `body` and positioned
+    from its button's rectangle (fixed coordinates, recomputed on scroll and resize) instead of
+    sitting inside the card: a card's `overflow: hidden` cannot cut it, and the same code places it
+    in Cards, Compact and Grid. No positioning library: a menu of six items needs two flips and a
+    clamp.
 
 ## Plan
 
