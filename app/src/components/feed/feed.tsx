@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, GalleryHorizontalEnd, Grid2x2, RotateCcw } from "lucide-react";
+import { clsx } from "clsx";
+import { ArrowDownUp, ArrowLeft, ArrowRight, GalleryHorizontalEnd, Grid2x2, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -10,9 +11,10 @@ import { PostTile } from "@/components/post/post-tile";
 import { StoryTray } from "@/components/stories/story-tray";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
 import { Countdown, EmptyState, Skeleton } from "@/components/ui/misc";
 import { Segmented } from "@/components/ui/segmented";
+import { SelectMenu } from "@/components/ui/select-menu";
+import { TitleTab } from "@/components/ui/title-tabs";
 import { formatCount, handleOf, nameOf } from "@/lib/client/format";
 import { useEnsureSession, useSession } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
@@ -35,7 +37,7 @@ const SORTS = [
   { value: "funded", label: "almostFunded" },
 ] as const;
 
-const GRID = "grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4";
+const GRID = "grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4";
 
 export function Feed() {
   const router = useRouter();
@@ -95,6 +97,32 @@ export function Feed() {
     },
   ] as const;
 
+  /*
+   * The order and the layout: two small boxes that stay out of the way. On phones they sit
+   * next to the scope, with the order reduced to its icon; on wide screens they close the
+   * row of kinds. The same pair is rendered in both places and CSS shows one.
+   */
+  const controls = (className: string) => (
+    <div className={clsx("shrink-0 items-center gap-2", className)}>
+      <SelectMenu
+        label={t.feed.sort}
+        name="sort"
+        value={sort}
+        options={SORTS.map((option) => ({ value: option.value, label: t.feed[option.label] }))}
+        onChange={(value) => resetFilters(() => setSort(value))}
+        icon={<ArrowDownUp className="size-3.5 shrink-0" aria-hidden />}
+        compactOnPhones
+      />
+      <Segmented
+        compact
+        label={t.feed.layout}
+        value={layout}
+        options={layouts}
+        onChange={(value) => setPref("feed", value)}
+      />
+    </div>
+  );
+
   const signInPrompt = (
     <EmptyState
       title={t.feed.followTitle}
@@ -107,8 +135,8 @@ export function Feed() {
     <EmptyState
       title={t.feed.emptyTitle}
       action={
-        <Link href="/create">
-          <Button>{t.common.createPost}</Button>
+        <Link href="/create" className="rounded-full">
+          <Button tabIndex={-1}>{t.common.createPost}</Button>
         </Link>
       }
     >
@@ -121,67 +149,57 @@ export function Feed() {
     // On phones the deck is sized so that stories, filters, the card and its two buttons fit
     // on one screen: the viewport minus everything else on the page (`--feed-chrome`), which
     // is taller when the story row is showing.
-    <div className="[--feed-chrome:21.5rem] has-[[data-story-tray]]:[--feed-chrome:27.75rem]">
+    <div className="[--feed-chrome:21rem] has-[[data-story-tray]]:[--feed-chrome:27.5rem]">
       <StoryTray />
 
-      <div className="mt-3 flex items-end justify-between gap-3 lg:mt-4">
-        {/* Tighter and a size smaller below 360px, where the two tabs and the layout switch
-            share 288px. */}
-        <div className="flex gap-3 min-[360px]:gap-6" role="tablist" aria-label={t.feed.tabs}>
+      {/* The scope reads as the page title: the chosen one in the title weight, the other light. */}
+      <div className="mt-4 flex items-center justify-between gap-3 lg:mt-6">
+        <div className="flex items-baseline gap-4 min-[360px]:gap-5" role="tablist" aria-label={t.feed.tabs}>
           {(["explore", "following"] as const).map((value) => (
-            <button
+            <TitleTab
               key={value}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              onClick={() => resetFilters(() => setTab(value))}
-              className={
-                tab === value
-                  ? "display relative border-b-2 border-white pb-1.5 text-lg text-ink outline-none min-[360px]:text-xl after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] focus-visible:border-purple lg:text-2xl"
-                  : "display relative border-b-2 border-transparent pb-1.5 text-lg text-faint outline-none min-[360px]:text-xl after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:text-muted focus-visible:border-purple focus-visible:text-ink lg:text-2xl"
-              }
-            >
-              {value === "explore" ? t.feed.explore : t.feed.following}
-            </button>
+              label={value === "explore" ? t.feed.explore : t.feed.following}
+              selected={tab === value}
+              onSelect={() => resetFilters(() => setTab(value))}
+              // Sized so that the scope and the two controls share a 320px screen.
+              className="text-lg min-[360px]:text-xl min-[390px]:text-[22px] lg:text-[28px]"
+            />
           ))}
         </div>
-        <Segmented
-          compact
-          label={t.feed.layout}
-          value={layout}
-          options={layouts}
-          onChange={(value) => setPref("feed", value)}
-        />
+        {controls("flex lg:hidden")}
       </div>
 
-      <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-4 lg:px-0">
-        {KINDS.map((option) => (
-          <Chip
-            key={option.value}
-            selected={kind === option.value}
-            onClick={() => resetFilters(() => setKind(option.value))}
-          >
-            {t.feed[option.label]}
-          </Chip>
-        ))}
-        <span className="mx-1 w-px shrink-0 self-stretch bg-line" aria-hidden />
-        {SORTS.map((option) => (
-          <Chip
-            key={option.value}
-            selected={sort === option.value}
-            onClick={() => resetFilters(() => setSort(option.value))}
-          >
-            {t.feed[option.label]}
-          </Chip>
-        ))}
+      {/* Kinds are underlined tabs on a hairline; the chosen one is marked in green, the colour of state. */}
+      <div className="mt-3 flex items-end justify-between gap-4 border-b border-line lg:mt-5">
+        <div role="group" aria-label={t.feed.kind} className="flex min-w-0 gap-4 min-[360px]:gap-5 lg:gap-7">
+          {KINDS.map((option) => {
+            const selected = kind === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => resetFilters(() => setKind(option.value))}
+                className={clsx(
+                  "relative -mb-px shrink-0 rounded-t-sm border-b-2 pt-1 pb-2.5 text-[14px] font-medium whitespace-nowrap transition-colors duration-200 lg:pb-3",
+                  "after:absolute after:-inset-x-2 after:-top-1.5 after:bottom-0 after:content-['']",
+                  selected ? "border-green text-ink" : "border-transparent text-muted hover:text-ink",
+                )}
+              >
+                {t.feed[option.label]}
+              </button>
+            );
+          })}
+        </div>
+        {controls("mb-2 hidden lg:flex")}
       </div>
 
       {layout === "grid" ? (
-        <section aria-label={t.feed.posts} className="mt-4 lg:mt-5">
+        <section aria-label={t.feed.posts} className="mt-4 lg:mt-6">
           {feed.isLoading ? (
             <div className={GRID}>
               {Array.from({ length: 6 }, (_, index) => (
-                <Skeleton key={index} className="aspect-[4/5]" />
+                <Skeleton key={index} className="aspect-[10/13] sm:aspect-[4/5]" />
               ))}
             </div>
           ) : needsSignIn ? (
@@ -199,12 +217,12 @@ export function Feed() {
           )}
         </section>
       ) : (
-        <div className="mt-4 grid grid-cols-1 gap-8 lg:mt-5 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
+        <div className="mt-4 grid grid-cols-1 gap-10 lg:mt-6 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
           {/* Above the details column: a card dragged to the right must pass over it, not under. */}
           <section aria-label={t.feed.posts} className="relative z-10">
             <div className="relative h-[clamp(330px,calc(100dvh-var(--feed-chrome)),620px)] lg:h-[min(64dvh,620px)] lg:min-h-[440px]">
               {feed.isLoading ? (
-                <Skeleton className="size-full" />
+                <Skeleton className="size-full rounded-2xl" />
               ) : needsSignIn ? (
                 signInPrompt
               ) : (feed.data?.length ?? 0) === 0 ? (
@@ -235,8 +253,9 @@ export function Feed() {
               )}
             </div>
 
+            {/* The one loud control of the screen is "Support"; skipping is an outline next to it. */}
             {top && !feed.isLoading ? (
-              <div className="mt-3 flex items-center gap-3 lg:mt-4">
+              <div className="mt-4 flex items-center gap-2.5">
                 <Button
                   variant="secondary"
                   aria-label={t.feed.skipAria}
@@ -245,15 +264,12 @@ export function Feed() {
                 >
                   {t.common.skip}
                 </Button>
-                <Button className="min-w-0 flex-1" onClick={() => setSupporting(top)}>
+                <Button className="min-w-0 flex-1" arrow onClick={() => setSupporting(top)}>
                   <span className="truncate">{t.common.support}</span>
-                  <ArrowRight className="size-4 shrink-0" aria-hidden />
                 </Button>
               </div>
             ) : null}
-            <p className="mt-3 hidden text-[12px] text-faint lg:block">
-              {t.feed.keysHint}
-            </p>
+            <p className="mt-3 hidden text-[12px] text-faint lg:block">{t.feed.keysHint}</p>
           </section>
 
           {top ? <FeedAside post={top} /> : null}
@@ -275,46 +291,53 @@ function FeedAside({ post }: { post: PostDto }) {
   const t = useT();
   return (
     <aside className="hidden min-w-0 lg:block" aria-label={t.feed.about}>
-      <Link href={`/u/${post.author.username ?? post.author.wallet}`} className="flex items-center gap-3 outline-none">
-        <Avatar author={post.author} size={48} />
+      <Link
+        href={`/u/${post.author.username ?? post.author.wallet}`}
+        className="inline-flex max-w-full items-center gap-3 rounded-lg"
+      >
+        <Avatar author={post.author} size={44} />
         <span className="min-w-0">
-          <span className="block truncate text-[17px] font-semibold">{nameOf(post.author)}</span>
+          <span className="block truncate text-[16px] font-medium">{nameOf(post.author)}</span>
           <span className="block truncate text-[13px] text-muted">{handleOf(post.author)}</span>
         </span>
       </Link>
 
-      <h2 className="display mt-6 text-4xl text-balance wrap-anywhere">{post.title}</h2>
+      <h2 className="display mt-7 text-[40px] text-balance wrap-anywhere">{post.title}</h2>
       {post.content?.description ? (
-        <p className="mt-4 line-clamp-6 text-[16px] leading-relaxed wrap-anywhere whitespace-pre-line text-muted">
+        <p className="mt-4 line-clamp-6 max-w-[60ch] text-[16px] leading-relaxed wrap-anywhere whitespace-pre-line text-muted">
           {post.content.description}
         </p>
       ) : null}
 
-      <dl className="mt-6 grid grid-cols-3 gap-px bg-line">
-        <div className="bg-bg py-3 pr-3">
-          <dt className="text-[12px] text-muted">{t.feed.kind}</dt>
-          <dd className="mt-1 font-semibold">{t.post.kinds[post.kind]}</dd>
+      {/* Facts in one hairline grid: labels whisper, values speak. */}
+      <dl className="cells mt-7 grid-cols-3 border-y border-line">
+        <div className="py-4 pr-4">
+          <dt className="eyebrow text-faint">{t.feed.kind}</dt>
+          <dd className="mt-2 text-[17px] font-medium">{t.post.kinds[post.kind]}</dd>
         </div>
-        <div className="bg-bg px-3 py-3">
-          <dt className="text-[12px] text-muted">{t.feed.closesIn}</dt>
-          <dd className="mt-1 font-semibold">
+        <div className="px-4 py-4">
+          <dt className="eyebrow text-faint">{t.feed.closesIn}</dt>
+          <dd className="mt-2 text-[17px] font-medium">
             <Countdown to={post.deadlineTs} />
           </dd>
         </div>
-        <div className="bg-bg py-3 pl-3">
-          <dt className="text-[12px] text-muted">{t.feed.supporters}</dt>
-          <dd className="nums mt-1 font-semibold">{formatCount(post.supporterCount)}</dd>
+        <div className="py-4 pl-4">
+          <dt className="eyebrow text-faint">{t.feed.supporters}</dt>
+          <dd className="nums mt-2 text-[17px] font-medium">{formatCount(post.supporterCount)}</dd>
         </div>
       </dl>
 
-      <div className="mt-6 border-l-2 border-green pl-4">
-        <p className="text-[13px] font-semibold">{t.common.theMoney}</p>
-        <p className="mt-1 text-[14px] leading-relaxed text-muted">{moneyRule(t, post)}</p>
+      <div className="mt-7 max-w-[60ch]">
+        <p className="eyebrow flex items-center gap-2 text-faint">
+          <span className="size-1.5 rounded-full bg-green" aria-hidden />
+          {t.common.theMoney}
+        </p>
+        <p className="mt-2 text-[14px] leading-relaxed text-muted">{moneyRule(t, post)}</p>
       </div>
 
       <Link
         href={`/p/${post.address}`}
-        className="mt-6 inline-flex items-center gap-1.5 text-[15px] font-semibold underline decoration-white/30 underline-offset-4 outline-none hover:decoration-white focus-visible:decoration-white"
+        className="mt-7 inline-flex items-center gap-1.5 rounded-sm text-[15px] font-medium text-ink underline decoration-line-strong underline-offset-[6px] transition-colors duration-200 hover:decoration-white"
       >
         {t.feed.openFull}
         <ArrowRight className="size-4" aria-hidden />

@@ -134,7 +134,7 @@ const SwipeCard = forwardRef<DeckHandle, CardProps>(function SwipeCard(
       transition={{ type: "spring", duration: 0.35, bounce: 0 }}
     >
       <PostCard post={post} emphasis />
-      <SwipeStamp opacity={supportOpacity} side="left" tone="green">
+      <SwipeStamp opacity={supportOpacity} side="left" tone="action">
         {t.common.support}
       </SwipeStamp>
       <SwipeStamp opacity={skipOpacity} side="right" tone="neutral">
@@ -152,7 +152,7 @@ function SwipeStamp({
 }: {
   opacity: ReturnType<typeof useTransform<number, number>>;
   side: "left" | "right";
-  tone: "green" | "neutral";
+  tone: "action" | "neutral";
   children: string;
 }) {
   return (
@@ -160,9 +160,10 @@ function SwipeStamp({
       aria-hidden
       style={{ opacity }}
       className={clsx(
-        "slant display pointer-events-none absolute top-16 flex h-12 items-center px-6 text-xl [--slant-h:3rem]",
+        "pointer-events-none absolute top-16 flex h-11 items-center rounded-full px-5 text-[17px] font-medium tracking-[-0.01em]",
         side === "left" ? "left-5" : "right-5",
-        tone === "green" ? "bg-green text-black" : "bg-white text-black",
+        // What letting go will do: the action in white, the dismissal on a dark backing.
+        tone === "action" ? "bg-white text-black" : "on-media text-ink",
       )}
     >
       {children}

@@ -11,6 +11,12 @@ can resume after an interruption: read this file first, then `git status` and `g
   wheel sound, wallet and session, download / delete my data), feed grid, wheel sound, English + Russian
   with a language switch, a "Dimmed" theme. Verified in the browser at 1280 px, 375 px and 320 px in both
   languages; `pnpm typecheck`, `lint`, `test` (76) and `build` pass. Pushed on 27 Nov.
+- **Branch `redesign-solana` (27 Nov, late; local only, not merged, not pushed):** an alternative visual
+  layer drawn after solana.com: black stage, hairline grids, one white pill per screen, mono labels, Geist,
+  round avatars. Tokens, shared components and class names only; no logic, API, program or transaction
+  code. Every screen checked at 1280 / 375 / 320 px, in both themes and both languages, with worst-case
+  data; `pnpm typecheck`, `lint`, `test` (76) and `build` pass. `main` is untouched. See decisions 47–53,
+  `docs/design-system.md` and "Manual actions" for how to compare and merge.
 - **Verified in the browser on devnet (26 Nov):** faucet, username, all three kinds of posts, contributions,
   claim, refund (failed, cancelled, broken promise with bond share), cancel, the whole promise flow (proof with
   hash check, approval, dispute, arbiter ruling), all three auction modes (elimination and single spin against
@@ -207,6 +213,33 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
     step lighter. All text pairs stay above 5:1. Hard-coded surface colours (scrims, wheel, hover states)
     were turned into tokens first, so the theme is one block of variable overrides.
 
+47. **The look comes from the site, not from the brand kit.** The first version took the kit literally
+    (purple, green, gradient, parallelogram) and put the slant and a fill on every control; nothing stood
+    out. For the redesign the computed styles of solana.com were measured (home, `/ecosystem`, and
+    `/wallets`, whose directory is the closest thing there to a product screen) and written down in
+    `docs/design-system.md` before any code changed. The site has no slanted control at all, its primary
+    button is a white pill, and its labels are mono uppercase.
+48. **Geist and Geist Mono, for both scripts** (replaces decision 44 on the branch). The site's typeface is
+    commercial; Geist names it among its influences, has the same plain Swiss construction and ships Latin
+    and Cyrillic in one family, so the second font and the hand-made Latin stand-in are gone. Headings are
+    500 with −0.03em, the second half of a headline may be 300, nothing is bold.
+49. **Budgets instead of taste.** One white primary per screen; green means state (selected, live,
+    settled), never a button; the gradient has four homes (story ring and lock, the funding bar of the post
+    in focus, the wheel with its "Spin" button, the mark); the slant has two (the mark, the cut end of the
+    funding bar). Anything else that wants one of them has to take it from that list.
+50. **The order of the feed is a native `<select>` under a styled label.** One compact control instead of
+    three buttons, with the keyboard, the screen reader and a phone's own picker for free, and no zoom on
+    iOS because the real control stays at 16px. A custom menu would look better open and is easy to swap in.
+51. **Dimmed re-derived on the new greys** (replaces the values in decision 46): bg `#14141a`, section
+    `#191920`, elev `#20202a` / `#292934` / `#343441`, muted `#b6b6c4`, faint `#9c9ca8`, hairlines at 14% and
+    26%. Still at least 4.5:1 for text on every surface.
+52. **Preview cards follow the app.** The pictures of Blinks and link previews were the only place still
+    showing the slanted block, so they were redrawn with the same glow, pill and round avatar. Drawing
+    only; the routes and the numbers they read are unchanged.
+53. **Grid tiles are size containers.** What a tile shows depends on its own width, not on the screen:
+    below 164px the time left gives way and the title keeps two lines; from 208px it gets three. Found by
+    the stress pass at 320px, where two tiles share the screen.
+
 ## Plan
 
 | Phase | Scope | State |
@@ -218,6 +251,7 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
 | 4 | Stories with supporter gating, full promise flow UI, Blinks (Solana Actions) | done; Blinks verified by simulation, not yet through a Blink client |
 | 5 | Seed data, README, architecture doc, demo script, CI, security and UI stress passes | done locally |
 | 5 | Supabase + Vercel deployment, tests on real wallets and phones, demo video, submission | waiting for accounts (see below) |
+| 5 | Visual redesign after solana.com (branch `redesign-solana`) | done on the branch; waiting for a decision to merge |
 
 Cut so far: packaging for the dApp Store (TWA). Everything else in the original scope is in.
 
@@ -229,6 +263,10 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - [x] **Push** of the review fixes of 26 Nov (evening) and the hackathon work of 27 Nov: done 27 Nov
       (29 commits), CI green.
 - [x] **Top up devnet SOL**: done by the user on 26 Nov, deployer now holds 12.18 SOL (a program upgrade is possible again).
+- [ ] **Decide on the redesign.** Compare: `git switch main` and `git switch redesign-solana` (the dev server
+      picks the change up; reload the page). To keep it: `git switch main`, `git merge --no-ff redesign-solana`,
+      `git push`. To drop it: stay on `main`; the branch can be deleted with `git branch -D redesign-solana`.
+      The branch has not been pushed. If it is merged, record the demo video on the new look.
 - [ ] **Supabase project** (free tier). Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
       connection string `DATABASE_URL` (Connect → Transaction pooler) into `.env.local` to test the cloud drivers
       locally first, then into Vercel. The app creates its tables and buckets itself.
@@ -345,3 +383,31 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   and today's work. Checked before the push: no key, `.env` file or local note is tracked, and nothing in the
   diff looks like a secret. CI on the pushed head is green (run 45954985719): 60 program tests, 76 app tests,
   the committed IDL matches the build.
+- **27 Nov, 23:15** — Visual redesign on the branch `redesign-solana` (`main` untouched, nothing
+  pushed; `git log main..redesign-solana` lists the steps). Before any code: solana.com measured at 1280 px and 375 px (home,
+  `/ecosystem`, `/wallets`) and written up in `docs/design-system.md`; two directions weighed, the
+  monochrome one taken (the other kept a gradient primary and glass cards, closer to the old loudness).
+  Order of work: tokens and type → shared components → shell → feed and cards → post page, promise
+  timeline, wheel → stories → profile → create → faucet → settings and wallet → preview cards. After
+  each step `pnpm typecheck`, `lint`, `test` (76) and `build`, then the browser at 1280 px and 375 px,
+  Dark and Dimmed, English and Russian.
+  - What changed for the eye: every parallelogram control is gone (pills for actions, small radii for
+    data, round avatars); one white primary per screen instead of several green ones; the feed's seven
+    filter buttons are underlined tabs, one sort menu and an icon pair; "Add story" is a dashed ring in
+    the story row; the devnet badge is a mono label with a dot and the wallet button an outline; labels
+    are mono uppercase; headings are Geist 500 with a light second half where there is one.
+  - Found on the way: writing `-webkit-backdrop-filter` next to `backdrop-filter` made the build keep
+    the prefixed one alone, so the sticky bar had no blur in Chromium (the old stylesheet had the same
+    pair in an unused utility); a stylesheet edit was again not picked up by the dev server until the
+    file was touched from the shell; mono uppercase tags are wide enough to push a long title out of a
+    140px tile (decision 53); a light word is narrower than a medium one, so title tabs shifted their
+    neighbours until each reserved the width of its heavier state.
+  - Final passes: worst-case data on every screen at 375 and 320 px in Russian (one break, fixed; one
+    limit kept: a feed tile with a wrapped status tag can still clip its last line below 360 px, which
+    only fixtures can produce because the live feed lists open posts only); an interface-guidelines pass
+    (skip link, colours for the native menu, a hover state in the tab bar); a motion pass (nothing new
+    moves except colour on hover; the funding bar is two transforms; press feedback and reduced motion
+    as before). Not changed, noted: the rail still animates when toggled with `[`, and the feed's
+    filters are not in the URL.
+  - Screenshots of every screen before and after are in `shots.local/` (not in git).
+  Deployer balance unchanged: 11.90 SOL (the redesign sent no transaction).

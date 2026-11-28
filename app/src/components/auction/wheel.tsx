@@ -400,7 +400,14 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
         >
           <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full">
             {/* Surfaces come from the theme, so the wheel sits right on either background. */}
-            <circle cx={CENTER} cy={CENTER} r={RADIUS + 8} fill="var(--color-elev)" />
+            <circle
+              cx={CENTER}
+              cy={CENTER}
+              r={RADIUS + 8}
+              fill="var(--color-elev)"
+              stroke="var(--color-line-strong)"
+              strokeWidth={1}
+            />
             {slices.length === 0 ? (
               <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="var(--color-elev-2)" />
             ) : slices.length === 1 ? (
@@ -434,7 +441,8 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
                           textAnchor="middle"
                           dominantBaseline="central"
                           fontSize={slice.span > 28 ? 17 : 14}
-                          fontWeight={700}
+                          fontWeight={600}
+                          letterSpacing="-0.01em"
                           fill={hit ? "#000000" : color.ink}
                         >
                           {truncate(options[slice.index]?.label ?? "", slice.span > 28 ? 16 : 12)}
@@ -459,7 +467,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.35, ease: SPIN_EASE }}
               >
-                <div className="text-[11px] font-bold text-muted">{w.winner}</div>
+                <div className="eyebrow text-[10px] text-green">{w.winner}</div>
                 <div
                   className="display line-clamp-2 leading-tight wrap-anywhere"
                   style={{ fontSize: hubLabelSize(truncate(winner.label, 24)) }}
@@ -470,7 +478,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
             ) : (
               <>
                 <div className="stat text-xl">{hubTop}</div>
-                <div className="text-[11px] font-semibold text-muted">{hubBottom}</div>
+                <div className="text-[11px] font-medium text-muted">{hubBottom}</div>
               </>
             )}
           </div>
@@ -523,7 +531,7 @@ function SoundToggle() {
         // Switching it on is a click, which is what lets the browser start audio.
         if (!on) wheelSound.unlock();
       }}
-      className="pressable inline-flex size-9 items-center justify-center text-muted outline-none hover:text-ink focus-visible:shadow-[inset_0_0_0_2px_#fff]"
+      className="pressable inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-white/6 hover:text-ink"
     >
       {on ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
     </button>

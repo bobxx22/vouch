@@ -23,9 +23,10 @@ type SegmentedProps<T extends string> = {
 /**
  * A choice between a few options that are all visible at once.
  *
- * It is a radio group: one tab stop, arrow keys move the choice. The chosen option is white
- * on black like a selected chip, so the state never rests on colour alone. Options are
- * finger-sized on phones and tighter from the tablet width up.
+ * It is a radio group: one tab stop, arrow keys move the choice. The options share one quiet
+ * track and the chosen one is a raised pill inside it, so the state is a shape as well as a
+ * colour. Options are finger-sized on phones and tighter from the tablet width up; the
+ * compact form is a small pair of icons whose touch area reaches past its outline.
  */
 export function Segmented<T extends string>({
   label,
@@ -52,7 +53,15 @@ export function Segmented<T extends string>({
   };
 
   return (
-    <div role="radiogroup" aria-label={label} className={clsx("flex gap-1", className)}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={clsx(
+        "border border-line bg-section p-0.5",
+        compact ? "inline-flex shrink-0 gap-0.5 rounded-[10px]" : "flex gap-0.5 rounded-full",
+        className,
+      )}
+    >
       {options.map((option, index) => {
         const selected = option.value === value;
         return (
@@ -69,15 +78,14 @@ export function Segmented<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={clsx(
-              "slant pressable inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold whitespace-nowrap outline-none",
+              "pressable relative inline-flex items-center justify-center gap-1.5 text-[13px] font-medium whitespace-nowrap",
               compact
-                ? "h-9 w-10 shrink-0 [--slant-h:2.25rem] min-[360px]:w-11"
-                : "h-11 min-w-0 flex-1 px-3 [--slant-h:2.75rem] sm:h-9 sm:[--slant-h:2.25rem]",
-              // The slant clips outlines, so focus is drawn inside the shape: purple on the
-              // white (selected) fill, white on the dark one.
+                ? // 32px to look at, 44px to touch.
+                  "size-8 shrink-0 rounded-lg after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']"
+                : "h-10 min-w-0 flex-1 rounded-full px-3 sm:h-8",
               selected
-                ? "bg-white text-black focus-visible:shadow-[inset_0_0_0_3px_var(--color-purple)]"
-                : "bg-elev-2 text-muted hover:text-ink focus-visible:shadow-[inset_0_0_0_2px_#fff]",
+                ? "bg-elev-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
+                : "text-muted hover:text-ink",
             )}
           >
             {option.icon}

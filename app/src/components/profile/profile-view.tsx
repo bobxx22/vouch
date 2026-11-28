@@ -2,7 +2,6 @@
 
 import { address as toAddress } from "@solana/kit";
 import { useQueryClient } from "@tanstack/react-query";
-import { clsx } from "clsx";
 import {
   HandCoins,
   Link2,
@@ -26,6 +25,7 @@ import { StoryViewer } from "@/components/stories/story-viewer";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { AddressPill, EmptyState, Skeleton } from "@/components/ui/misc";
+import { TitleTab } from "@/components/ui/title-tabs";
 import { api, ApiClientError } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
 import { formatCount, formatUsd, handleOf, nameOf } from "@/lib/client/format";
@@ -107,7 +107,7 @@ function ProfileSkeleton() {
   return (
     <div>
       <div className="flex items-center gap-5">
-        <Skeleton className="size-24" />
+        <Skeleton className="size-24 shrink-0 rounded-full" />
         <div className="flex-1">
           <Skeleton className="h-9 w-56 max-w-full" />
           <Skeleton className="mt-3 h-4 w-40" />
@@ -182,7 +182,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
             type="button"
             onClick={() => setStoriesOpen(true)}
             aria-label={t.profile.openStories(handleOf(profile))}
-            className="pressable shrink-0 self-start outline-none"
+            className="pressable shrink-0 self-start rounded-full"
           >
             {avatar}
           </button>
@@ -191,17 +191,17 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
         )}
 
         <div className="min-w-0 flex-1">
-          <h1 className="display text-[34px] wrap-anywhere sm:text-5xl">{nameOf(profile)}</h1>
+          <h1 className="display text-[34px] wrap-anywhere sm:text-[52px]">{nameOf(profile)}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             {/* Without a display name the heading already is the @username. */}
             {profile.username && profile.displayName ? (
-              <span className="text-[15px] font-semibold text-muted">@{profile.username}</span>
+              <span className="text-[15px] font-medium text-muted">@{profile.username}</span>
             ) : null}
             <AddressPill value={profile.wallet} />
           </div>
 
           {profile.bio ? (
-            <p className="mt-4 max-w-xl text-[16px] leading-relaxed wrap-anywhere whitespace-pre-line text-ink/90">
+            <p className="mt-4 max-w-xl text-[16px] leading-relaxed wrap-anywhere whitespace-pre-line text-ink/85">
               {profile.bio}
             </p>
           ) : null}
@@ -218,7 +218,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
                     title={link}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    className="flex max-w-full items-center gap-1.5 text-[14px] font-medium text-purple-soft outline-none"
+                    className="flex max-w-full items-center gap-1.5 rounded-sm text-[14px] font-medium text-purple-soft"
                   >
                     <Link2 className="size-3.5 shrink-0" aria-hidden />
                     <span className="truncate underline decoration-purple-soft/40 underline-offset-4 hover:decoration-purple-soft">
@@ -230,11 +230,12 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
             </ul>
           ) : null}
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          {/* On phones the row is tightened, and sharing is its icon, so the three fit one line. */}
+          <div className="mt-5 flex flex-wrap gap-2 max-sm:[&>button]:px-5">
             {isOwn ? (
               <>
                 <Button
-                  variant="light"
+                  variant="secondary"
                   icon={<Plus className="size-4" aria-hidden />}
                   onClick={() => setComposing(true)}
                 >
@@ -254,7 +255,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
                   {t.profile.sendTip}
                 </Button>
                 <Button
-                  variant={following ? "secondary" : "light"}
+                  variant="secondary"
                   loading={followBusy}
                   icon={
                     following ? (
@@ -270,19 +271,21 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
                 </Button>
               </>
             )}
+            {/* Sharing and settings are text: the row has one filled action at most. */}
             <Button
-              variant="secondary"
+              variant="ghost"
               aria-label={t.profile.shareAria}
               icon={<Share2 className="size-4" aria-hidden />}
+              className="max-sm:!px-3.5"
               onClick={() => setShareOpen(true)}
             >
-              {t.common.share}
+              <span className="max-sm:sr-only">{t.common.share}</span>
             </Button>
             {isOwn ? (
               // On wide screens Settings is in the left rail; phones reach it from here.
               <Button
-                variant="secondary"
-                className="lg:hidden"
+                variant="ghost"
+                className="!px-3.5 lg:hidden"
                 aria-label={t.common.settings}
                 icon={<Settings className="size-4" aria-hidden />}
                 onClick={openSettings}
@@ -293,11 +296,10 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
       </header>
 
       {/* Reputation, read from the on-chain profile */}
-      <dl className="mt-8 grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
+      <dl className="cells mt-8 grid-cols-2 border-y border-line sm:grid-cols-4">
         <Figure
           value={formatUsd(profile.totalReceived, { compact: true })}
           label={t.profile.received}
-          accent={storyCount === 0}
         />
         <Figure
           value={formatCount(profile.followers)}
@@ -314,17 +316,20 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
       </dl>
 
       {!isOwn && supportTotal > 0n ? (
-        <p className="mt-4 border-l-2 border-green pl-4 text-[14px] leading-relaxed text-muted">
-          {t.profile.supported(
-            handleOf(profile),
-            <span className="nums font-semibold text-ink">{formatUsd(supportTotal)}</span>,
-          )}
+        <p className="mt-5 flex gap-2.5 text-[14px] leading-relaxed text-muted">
+          <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-green" aria-hidden />
+          <span>
+            {t.profile.supported(
+              handleOf(profile),
+              <span className="nums font-medium text-ink">{formatUsd(supportTotal)}</span>,
+            )}
+          </span>
         </p>
       ) : null}
 
       {isOwn && !profile.onChain ? (
-        <section className="mt-8 border border-line bg-section p-5 sm:p-6">
-          <h2 className="display text-2xl">{t.profile.claimTitle}</h2>
+        <section className="mt-8 rounded-2xl border border-line bg-section p-5 sm:p-7">
+          <h2 className="display text-[26px]">{t.profile.claimTitle}</h2>
           <p className="mt-2 mb-5 max-w-lg text-[15px] leading-relaxed text-muted">
             {t.profile.claimBody}
           </p>
@@ -332,32 +337,25 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
         </section>
       ) : null}
 
-      <div className="mt-10 flex gap-6" role="tablist" aria-label={t.profile.sections}>
+      <div className="mt-10 flex items-baseline gap-5" role="tablist" aria-label={t.profile.sections}>
         {(isOwn ? (["posts", "backing"] as const) : (["posts"] as const)).map((value) => (
-          <button
+          // The same two-weight tabs as the feed: the open section in the title weight.
+          <TitleTab
             key={value}
-            type="button"
-            role="tab"
-            aria-selected={tab === value}
-            onClick={() => setTab(value)}
-            className={clsx(
-              "display border-b-2 pb-1.5 text-2xl outline-none",
-              tab === value
-                ? "border-white text-ink"
-                : "border-transparent text-faint hover:text-muted focus-visible:text-ink",
-            )}
-          >
-            {value === "posts" ? t.profile.posts : t.profile.backing}
-          </button>
+            label={value === "posts" ? t.profile.posts : t.profile.backing}
+            selected={tab === value}
+            onSelect={() => setTab(value)}
+            className="text-[22px] lg:text-[26px]"
+          />
         ))}
       </div>
 
       <div className="mt-5">
         {tab === "posts" ? (
           posts.isLoading ? (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <Skeleton className="aspect-[4/5]" />
-              <Skeleton className="aspect-[4/5]" />
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+              <Skeleton className="aspect-[10/13] sm:aspect-[4/5]" />
+              <Skeleton className="aspect-[10/13] sm:aspect-[4/5]" />
               <Skeleton className="hidden aspect-[4/5] sm:block" />
             </div>
           ) : (posts.data?.length ?? 0) === 0 ? (
@@ -374,7 +372,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
               {isOwn ? t.profile.ownEmptyBody : t.profile.emptyBody(handleOf(profile))}
             </EmptyState>
           ) : (
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
               {posts.data!.map((post) => (
                 <li key={post.address}>
                   <PostTile post={post} />
@@ -412,11 +410,12 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
   );
 }
 
-function Figure({ value, label, accent = false }: { value: string; label: string; accent?: boolean }) {
+/** One reputation figure: the number speaks, the caption explains it. */
+function Figure({ value, label }: { value: string; label: string }) {
   return (
-    <div className="bg-bg px-1 py-4 sm:px-4 sm:first:pl-0">
-      <dd className={clsx("stat truncate text-[34px]", accent && "text-gradient")}>{value}</dd>
-      <dt className="mt-1.5 text-[12px] leading-snug text-muted">{label}</dt>
+    <div className="px-1 py-5 sm:px-5 sm:first:pl-0">
+      <dd className="stat truncate text-[34px]">{value}</dd>
+      <dt className="mt-2 text-[13px] leading-snug text-muted">{label}</dt>
     </div>
   );
 }
@@ -470,18 +469,19 @@ function Backing({ wallet }: { wallet: string }) {
           key={post.address}
           className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line py-4 first:border-t"
         >
-          <Link href={`/p/${post.address}`} className="min-w-0 flex-1 basis-56 outline-none">
+          <Link href={`/p/${post.address}`} className="min-w-0 flex-1 basis-56 rounded-lg">
             <span className="flex flex-wrap items-center gap-1.5">
               <KindTag kind={post.kind} />
               <StatusTag post={post} />
             </span>
-            <span className="mt-2 block truncate font-semibold">{post.title}</span>
+            <span className="mt-2 block truncate font-medium">{post.title}</span>
             <span className="block truncate text-[13px] text-muted">{handleOf(post.author)}</span>
           </Link>
           <span className="stat text-2xl">{formatUsd(amount)}</span>
           {isRefundable(post) ? (
             <Button
               size="sm"
+              variant="secondary"
               loading={tx.pending && refunding === post.address}
               disabled={tx.pending && refunding !== post.address}
               onClick={() => void takeRefund(post, amount)}

@@ -143,7 +143,7 @@ export function Stat({
       >
         {value}
       </div>
-      <div className="mt-1 truncate text-[12px] text-muted">{label}</div>
+      <div className="mt-1.5 truncate text-[12px] text-muted">{label}</div>
     </div>
   );
 }
@@ -163,7 +163,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 border border-line bg-section px-6 py-10">
+    <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-section px-6 py-10">
       <h2 className="display text-2xl">{title}</h2>
       {children ? <p className="max-w-md text-[15px] leading-relaxed text-muted">{children}</p> : null}
       {action ? <div className="mt-2">{action}</div> : null}
@@ -171,8 +171,10 @@ export function EmptyState({
   );
 }
 
+/** Placeholder block. It has the radius of a card unless the caller gives it a shape of its own. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={clsx("animate-pulse bg-white/8", className)} aria-hidden />;
+  const shaped = /(^|\s)rounded-/.test(className ?? "");
+  return <div className={clsx("animate-pulse bg-white/6", !shaped && "rounded-xl", className)} aria-hidden />;
 }
 
 /** Field wrapper with a real label and room for a hint or an error below. */
@@ -191,7 +193,7 @@ export function Field({
 }) {
   return (
     <div>
-      <label htmlFor={htmlFor} className="mb-2 block text-[13px] font-semibold text-ink">
+      <label htmlFor={htmlFor} className="mb-2 block text-[13px] font-medium text-ink">
         {label}
       </label>
       {children}
@@ -206,5 +208,6 @@ export function Field({
   );
 }
 
+/** Text fields: a faint fill, a hairline, a small radius. Focus brightens the border. */
 export const inputClass =
-  "block w-full min-w-0 border border-line-strong bg-bg px-4 py-3 text-ink placeholder:text-faint outline-none focus:border-white";
+  "block w-full min-w-0 rounded-lg border border-line-strong bg-white/4 px-4 py-3 text-ink placeholder:text-faint outline-none transition-colors duration-200 focus:border-white/70";

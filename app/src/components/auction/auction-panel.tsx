@@ -4,7 +4,7 @@ import { address as toAddress } from "@solana/kit";
 import { useQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { BadgeCheck, Plus, TriangleAlert } from "lucide-react";
-import { type CSSProperties, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { AddressPill, ExplorerLink, inputClass } from "@/components/ui/misc";
@@ -153,8 +153,8 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
   const pastDeadline = now > 0 && now >= post.deadlineTs;
 
   return (
-    <section aria-label={a.aria} className="border border-line bg-section">
-      <div className="grid grid-cols-1 gap-8 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-6">
+    <section aria-label={a.aria} className="overflow-hidden rounded-2xl border border-line bg-section">
+      <div className="grid grid-cols-1 gap-8 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10 md:p-7">
         {usesWheel ? (
           <Wheel
             options={options}
@@ -166,7 +166,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
         ) : null}
 
         <div className={clsx("min-w-0", !usesWheel && "md:col-span-2")}>
-          <h2 className="display text-2xl">{a.modes[auction.mode].name}</h2>
+          <h2 className="display text-[26px]">{a.modes[auction.mode].name}</h2>
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
             {settled
               ? usesWheel
@@ -204,27 +204,23 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                     isOut && "opacity-55",
                   )}
                 >
+                  {/* The option's colour on the wheel, as a key. */}
                   <span
-                    className="slant h-7 w-5 shrink-0"
-                    style={
-                      {
-                        background: amount > 0n ? color.fill : "rgb(255 255 255 / 0.15)",
-                        "--slant-h": "1.75rem",
-                      } as CSSProperties
-                    }
+                    className="h-8 w-1 shrink-0 rounded-full"
+                    style={{ background: amount > 0n ? color.fill : "rgb(255 255 255 / 0.15)" }}
                     aria-hidden
                   />
                   <span className="min-w-[8.5rem] flex-1">
                     {/* A label is at most 32 bytes: two lines always hold it in full. */}
                     <span
                       className={clsx(
-                        "line-clamp-2 leading-snug font-semibold wrap-anywhere",
+                        "line-clamp-2 leading-snug font-medium wrap-anywhere",
                         isOut && "line-through",
                       )}
                     >
                       {option.label}
                     </span>
-                    <span className="block text-[12px] text-muted">
+                    <span className={clsx("mt-0.5 block text-[12px]", isWinner ? "text-green" : "text-muted")}>
                       {isWinner
                         ? a.winner
                         : settled && revealing && !isOut
@@ -301,7 +297,8 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
 
               {usesWheel && backed >= 2 ? (
                 <>
-                  <Button size="lg" loading={tx.pending} onClick={spin}>
+                  {/* The one button that wears the gradient: the moment the wheel starts. */}
+                  <Button size="lg" variant="gradient" loading={tx.pending} onClick={spin}>
                     {a.spin}
                   </Button>
                   <p className="mt-3 text-[13px] leading-snug text-muted">{a.spinNote}</p>
@@ -325,7 +322,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
 
           {waiting ? (
             <div className="mt-5 border-t border-line pt-5">
-              <p className="text-[14px] font-semibold">{a.waiting}</p>
+              <p className="text-[14px] font-medium">{a.waiting}</p>
               {canRetry && isCreator ? (
                 <div className="mt-3">
                   <Button variant="secondary" loading={tx.pending} onClick={spin}>
@@ -345,15 +342,15 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
       </div>
 
       {settled && verification && !revealing ? (
-        <div className="border-t border-line p-5 md:p-6">
+        <div className="border-t border-line p-5 md:p-7">
           <div className="flex items-start gap-3">
             {verification.matches ? (
-              <BadgeCheck className="mt-0.5 size-6 shrink-0 text-green" aria-hidden />
+              <BadgeCheck className="mt-0.5 size-5 shrink-0 text-green" aria-hidden />
             ) : (
-              <TriangleAlert className="mt-0.5 size-6 shrink-0 text-danger" aria-hidden />
+              <TriangleAlert className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />
             )}
             <div className="min-w-0">
-              <h3 className="font-bold">
+              <h3 className="text-[17px] font-medium">
                 {verification.matches
                   ? hasRandomness
                     ? a.fairTitle
@@ -367,13 +364,13 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
           </div>
 
           {hasRandomness ? (
-            <dl className="mt-5 grid grid-cols-1 gap-4 text-[13px] sm:grid-cols-2">
+            <dl className="mt-6 grid grid-cols-1 gap-5 text-[13px] sm:grid-cols-2">
               <div className="min-w-0">
-                <dt className="text-muted">{a.randomness}</dt>
-                <dd className="mt-1 font-mono break-all text-ink">{auction.randomness}</dd>
+                <dt className="eyebrow text-faint">{a.randomness}</dt>
+                <dd className="mt-2 font-mono break-all text-ink/90">{auction.randomness}</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-muted">{a.deliveredIn}</dt>
+                <dt className="eyebrow text-faint">{a.deliveredIn}</dt>
                 <dd className="mt-1">
                   {callbackTx ? (
                     <AddressPill value={callbackTx} kind="tx" />
@@ -389,7 +386,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
 
           {hasRandomness && verification.local.rounds.length > 0 ? (
             <details className="mt-5">
-              <summary className="cursor-pointer text-[13px] font-semibold underline decoration-white/30 underline-offset-4">
+              <summary className="w-fit cursor-pointer rounded-sm text-[13px] font-medium underline decoration-line-strong underline-offset-4 hover:decoration-white">
                 {a.showDraws}
               </summary>
               <p className="mt-3 text-[13px] leading-relaxed text-muted">

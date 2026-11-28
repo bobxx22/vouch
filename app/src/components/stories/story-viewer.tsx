@@ -331,21 +331,21 @@ function Player({
         type="button"
         onClick={previous}
         aria-label={t.stories.previous}
-        className="pressable absolute left-[max(1rem,calc(50%-19rem))] z-10 hidden size-11 items-center justify-center bg-white/10 text-ink outline-none hover:bg-white/20 focus-visible:bg-white/25 md:flex"
+        className="pressable absolute left-[max(1rem,calc(50%-19rem))] z-10 hidden size-11 items-center justify-center rounded-full border border-line-strong text-ink hover:bg-white/10 md:flex"
       >
-        <ChevronLeft className="size-6" aria-hidden />
+        <ChevronLeft className="size-5" aria-hidden />
       </button>
       <button
         type="button"
         onClick={next}
         aria-label={t.stories.next}
-        className="pressable absolute right-[max(1rem,calc(50%-19rem))] z-10 hidden size-11 items-center justify-center bg-white/10 text-ink outline-none hover:bg-white/20 focus-visible:bg-white/25 md:flex"
+        className="pressable absolute right-[max(1rem,calc(50%-19rem))] z-10 hidden size-11 items-center justify-center rounded-full border border-line-strong text-ink hover:bg-white/10 md:flex"
       >
-        <ChevronRight className="size-6" aria-hidden />
+        <ChevronRight className="size-5" aria-hidden />
       </button>
 
       <motion.div
-        className="relative h-dvh w-full touch-none overflow-hidden bg-section md:h-[min(92dvh,860px)] md:w-auto md:aspect-[9/16]"
+        className="relative h-dvh w-full touch-none overflow-hidden bg-section md:h-[min(92dvh,860px)] md:w-auto md:aspect-[9/16] md:rounded-2xl"
         style={{ y, scale }}
         drag="y"
         dragListener={false}
@@ -443,7 +443,7 @@ function Player({
         <div className="pt-safe pointer-events-none absolute inset-x-0 top-0 px-3">
           <div className="mt-2.5 flex gap-1" aria-hidden>
             {(list ?? []).map((entry, position) => (
-              <div key={entry.id} className="h-[3px] flex-1 overflow-hidden bg-white/30">
+              <div key={entry.id} className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/30">
                 {position < index ? (
                   <div className="size-full bg-white" />
                 ) : position === index ? (
@@ -457,11 +457,11 @@ function Player({
             <Link
               href={`/u/${creator.username ?? creator.wallet}`}
               onClick={close}
-              className="pointer-events-auto flex min-w-[6.5rem] shrink items-center gap-2.5 outline-none"
+              className="pointer-events-auto flex min-w-[6.5rem] shrink items-center gap-2.5 rounded-lg"
             >
               <Avatar author={creator} size={34} />
               <span className="min-w-0">
-                <span className="block truncate text-[14px] font-semibold drop-shadow">
+                <span className="block truncate text-[14px] font-medium drop-shadow">
                   {handleOf(creator)}
                 </span>
                 {story ? (
@@ -475,9 +475,10 @@ function Player({
               // The label can be long ("Supporters $1,000,000+"); it is the part that gives
               // way, so the author stays readable and the buttons stay on screen.
               <Tag
-                tone={story.unlocked ? "green" : "light"}
+                tone={story.unlocked ? "green" : "neutral"}
                 icon={<Lock className="size-3 shrink-0" aria-hidden />}
                 yields
+                onMedia
               >
                 {accessLabel(t, story)}
               </Tag>
@@ -509,8 +510,9 @@ function Player({
           <div className="pb-safe absolute inset-x-0 bottom-0 px-5">
             {/* A size container, so the threshold can be set as large as its digits allow. */}
             <div className="pb-6 [container-type:inline-size]">
+              {/* The lock wears the gradient of the story ring: what waits behind it is a story. */}
               <span
-                className="slant bg-gradient-brand inline-flex size-11 items-center justify-center text-black [--slant-h:2.75rem]"
+                className="inline-flex size-11 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--color-purple),var(--color-green))] text-black"
                 aria-hidden
               >
                 <Lock className="size-5" />
@@ -518,11 +520,9 @@ function Player({
 
               {story.access === "supporters" ? (
                 <>
-                  <p className="mt-4 text-[13px] font-semibold text-white/80">
-                    {t.stories.supportersOnly}
-                  </p>
+                  <p className="eyebrow mt-5 text-white/75">{t.stories.supportersOnly}</p>
                   <p
-                    className="stat mt-1 text-[64px]"
+                    className="stat mt-2 text-[64px]"
                     style={figureSize(formatUsd(story.minSupport), 64, 96, 28)}
                   >
                     {formatUsd(story.minSupport)}
@@ -539,7 +539,7 @@ function Player({
                       />
                       <p className="mt-2 text-[13px] text-white/80">
                         {t.stories.youAreAt(
-                          <span className="nums font-semibold text-ink">{formatUsd(supportTotal)}</span>,
+                          <span className="nums font-medium text-ink">{formatUsd(supportTotal)}</span>,
                         )}
                       </p>
                     </div>
@@ -550,7 +550,7 @@ function Player({
                         {t.stories.tipToUnlock(formatUsd(missing > 0n ? missing : threshold))}
                       </Button>
                     ) : (
-                      <Button full size="lg" variant="light" loading={busy} onClick={() => void signIn()}>
+                      <Button full size="lg" loading={busy} onClick={() => void signIn()}>
                         {wallet ? t.stories.signInToCheck : t.common.connectWallet}
                       </Button>
                     )}
@@ -582,7 +582,7 @@ function Player({
                         </Button>
                       </Link>
                     ) : (
-                      <Button full size="lg" variant="light" loading={busy} onClick={() => void signIn()}>
+                      <Button full size="lg" loading={busy} onClick={() => void signIn()}>
                         {wallet ? t.stories.signInToCheck : t.common.connectWallet}
                       </Button>
                     )}
@@ -624,7 +624,7 @@ function IconButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="pressable flex size-11 items-center justify-center text-ink outline-none drop-shadow focus-visible:bg-white/20"
+      className="pressable flex size-11 items-center justify-center rounded-full text-ink drop-shadow hover:bg-white/12"
     >
       {children}
     </button>

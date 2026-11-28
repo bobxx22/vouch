@@ -118,11 +118,11 @@ export function TipSheet({
         </div>
       }
     >
-      <label htmlFor="tip-amount" className="mb-2 block text-[13px] font-semibold">
+      <label htmlFor="tip-amount" className="mb-2 block text-[13px] font-medium">
         {t.common.amount}
       </label>
-      <div className="flex items-center border border-line-strong bg-bg focus-within:border-white">
-        <span className="stat pl-4 text-4xl text-muted" aria-hidden>
+      <div className="flex items-center rounded-xl border border-line-strong bg-white/4 transition-colors duration-200 focus-within:border-white/70">
+        <span className="stat pl-4 text-4xl font-normal text-faint" aria-hidden>
           $
         </span>
         <input
@@ -135,7 +135,7 @@ export function TipSheet({
           className="stat w-full min-w-0 bg-transparent px-2 py-3 outline-none"
           style={{ fontSize: 36 } as CSSProperties}
         />
-        <span className="pr-4 text-[13px] text-muted">USDC</span>
+        <span className="eyebrow pr-4 text-faint">USDC</span>
       </div>
       <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
         {QUICK_AMOUNTS.map((value) => (
@@ -150,9 +150,12 @@ export function TipSheet({
         ) : null}
       </div>
 
-      <div className="mt-6 border-l-2 border-green pl-4">
-        <p className="text-[13px] font-semibold">{t.common.yourMoney}</p>
-        <p className="mt-1 text-[14px] leading-relaxed text-muted">{t.tip.rule(handleOf(creator))}</p>
+      <div className="mt-6 border-t border-line pt-5">
+        <p className="eyebrow flex items-center gap-2 text-faint">
+          <span className="size-1.5 shrink-0 rounded-full bg-green" aria-hidden />
+          {t.common.yourMoney}
+        </p>
+        <p className="mt-2 text-[14px] leading-relaxed text-muted">{t.tip.rule(handleOf(creator))}</p>
       </div>
     </Sheet>
   );

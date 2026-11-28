@@ -51,8 +51,13 @@ export function ShareSheet({ open, onOpenChange, title, path, action, actionLabe
             {local ? (
               <p className="mt-2 text-[13px] leading-relaxed text-warn">{t.shareSheet.localNote}</p>
             ) : (
-              <a href={blink} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block">
-                <Button variant="secondary" size="sm" icon={<ExternalLink className="size-4" aria-hidden />}>
+              <a href={blink} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-full">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  tabIndex={-1}
+                  icon={<ExternalLink className="size-4" aria-hidden />}
+                >
                   {t.shareSheet.preview}
                 </Button>
               </a>
@@ -83,18 +88,18 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 
   return (
     <div>
-      <p className="mb-2 text-[13px] font-semibold">{label}</p>
+      <p className="eyebrow mb-2.5 text-faint">{label}</p>
       <div className="flex items-stretch gap-2">
         <input
           readOnly
           value={value}
           aria-label={label}
           onFocus={(event) => event.currentTarget.select()}
-          className="min-w-0 flex-1 border border-line-strong bg-bg px-3 py-3 font-mono text-[13px] text-muted outline-none focus:border-white"
+          className="min-w-0 flex-1 rounded-lg border border-line-strong bg-white/4 px-3 py-3 font-mono text-[13px] text-muted outline-none transition-colors duration-200 focus:border-white/70"
           style={{ fontSize: 13 }}
         />
         <Button
-          variant="light"
+          variant="secondary"
           onClick={() => void copy()}
           icon={copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
         >

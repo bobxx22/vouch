@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock, Plus } from "lucide-react";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 
 import { Avatar } from "@/components/ui/avatar";
 import { handleOf } from "@/lib/client/format";
@@ -13,9 +13,14 @@ import type { AuthorDto } from "@/lib/shared/types";
 import { StoryComposer } from "./story-composer";
 import { StoryViewer } from "./story-viewer";
 
+/** One entry of the row: a ring and a name under it. Every entry has the same footprint. */
+const ITEM = "pressable group relative flex w-[74px] flex-col items-center gap-2 rounded-xl py-1";
+const NAME = "w-full truncate text-center text-[12px] text-muted transition-colors duration-200";
+
 /**
  * Row of creators with active stories, above the feed. A gradient ring means there is
- * something new; the lock marks creators with supporter-only stories.
+ * something new; the lock marks creators with supporter-only stories. Adding a story is the
+ * first ring of the same row: dashed, with a plus where the picture would be.
  */
 export function StoryTray() {
   const { address: wallet } = useWallet();
@@ -32,23 +37,15 @@ export function StoryTray() {
 
   return (
     <section aria-label={t.stories.tray} data-story-tray>
-      <ul className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
+      <ul className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 lg:mx-0 lg:gap-2.5 lg:px-1">
         {wallet ? (
           <li className="shrink-0">
-            <button
-              type="button"
-              onClick={() => setComposing(true)}
-              className="pressable group flex w-[76px] flex-col items-center gap-1.5 py-1 outline-none"
-            >
-              <span
-                className="slant flex size-[66px] items-center justify-center bg-elev-2 text-ink group-hover:bg-elev-3 group-focus-visible:bg-white group-focus-visible:text-black"
-                style={{ "--slant-h": "66px" } as CSSProperties}
-              >
-                <Plus className="size-6" aria-hidden />
+            <button type="button" onClick={() => setComposing(true)} className={ITEM}>
+              {/* Same outer size as an avatar with its ring (56 + ring + gap). */}
+              <span className="flex size-[66px] items-center justify-center rounded-full border border-dashed border-white/30 text-muted transition-colors duration-200 group-hover:border-white/60 group-hover:text-ink">
+                <Plus className="size-5" aria-hidden />
               </span>
-              <span className="w-full truncate text-center text-[12px] font-semibold text-muted">
-                {t.stories.addStory}
-              </span>
+              <span className={`${NAME} group-hover:text-ink`}>{t.stories.addStory}</span>
             </button>
           </li>
         ) : null}
@@ -61,20 +58,20 @@ export function StoryTray() {
                 type="button"
                 onClick={() => setViewing({ creators: items.map((entry) => entry.author), index })}
                 aria-label={t.stories.trayAria(handleOf(item.author), item.hasUnseen, item.hasLocked)}
-                className="pressable group relative flex w-[76px] flex-col items-center gap-1.5 py-1 outline-none"
+                className={ITEM}
               >
                 <span className="relative">
                   <Avatar author={item.author} size={56} ring={item.hasUnseen ? "new" : "seen"} />
                   {item.hasLocked ? (
                     <span
-                      className="slant absolute -right-1 -bottom-1 flex h-5 w-6 items-center justify-center bg-white text-black [--slant-h:1.25rem]"
+                      className="absolute -right-0.5 -bottom-0.5 flex size-[22px] items-center justify-center rounded-full bg-elev-3 text-ink ring-2 ring-bg"
                       aria-hidden
                     >
                       <Lock className="size-3" />
                     </span>
                   ) : null}
                 </span>
-                <span className="w-full truncate text-center text-[12px] font-semibold text-muted group-hover:text-ink group-focus-visible:text-ink">
+                <span className={`${NAME} group-hover:text-ink`}>
                   {own ? t.stories.you : handleOf(item.author)}
                 </span>
               </button>

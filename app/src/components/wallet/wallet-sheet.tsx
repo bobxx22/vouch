@@ -80,7 +80,7 @@ export function WalletSheet({
 
         {connected && connected.wallet.accounts.length > 1 ? (
           <div className="mt-4">
-            <p className="mb-2 text-[13px] font-semibold">{t.wallet.account}</p>
+            <p className="eyebrow mb-2.5 text-faint">{t.wallet.account}</p>
             <div className="flex gap-2" role="radiogroup" aria-label={t.wallet.account}>
               {connected.wallet.accounts.map((account, index) => {
                 const selected = account.address === address;
@@ -93,11 +93,13 @@ export function WalletSheet({
                     onClick={() => selectAccount(account)}
                     className={
                       selected
-                        ? "pressable flex-1 border border-white bg-white px-3 py-2 text-left text-black outline-none"
-                        : "pressable flex-1 border border-line-strong px-3 py-2 text-left outline-none hover:border-white/60 focus-visible:border-white"
+                        ? "pressable min-w-0 flex-1 rounded-lg border border-white bg-white px-3 py-2 text-left text-black"
+                        : "pressable min-w-0 flex-1 rounded-lg border border-line-strong bg-white/4 px-3 py-2 text-left hover:border-white/40"
                     }
                   >
-                    <span className="block text-[13px] font-bold">{account.label ?? t.wallet.accountNumber(index + 1)}</span>
+                    <span className="block truncate text-[13px] font-medium">
+                      {account.label ?? t.wallet.accountNumber(index + 1)}
+                    </span>
                     <span className="block font-mono text-[12px] opacity-70">
                       {shortAddress(account.address, 3)}
                     </span>
@@ -111,16 +113,16 @@ export function WalletSheet({
           </div>
         ) : null}
 
-        <dl className="mt-5 grid grid-cols-2 gap-px bg-line">
+        <dl className="cells mt-5 grid-cols-2 border-y border-line [--cell-bg:var(--color-elev)]">
           {[
             { label: t.common.usdcDevnet, value: balances.data ? formatUsd(balances.data.usdc) : "—" },
             { label: t.common.solForFees, value: balances.data ? formatSol(balances.data.sol) : "—" },
           ].map((balance, index) => (
-            <div key={balance.label} className={index === 0 ? "bg-elev py-4 pr-4" : "bg-elev py-4 pl-4"}>
+            <div key={balance.label} className={index === 0 ? "py-4 pr-4" : "py-4 pl-4"}>
               {/* A size container: a long balance gets smaller instead of leaving its cell. */}
               <div className="[container-type:inline-size]">
-                <dt className="text-[12px] text-muted">{balance.label}</dt>
-                <dd className="stat mt-1 text-3xl" style={figureSize(balance.value, 30, 96, 18)}>
+                <dt className="eyebrow text-faint">{balance.label}</dt>
+                <dd className="stat mt-2 text-3xl" style={figureSize(balance.value, 30, 96, 18)}>
                   {balance.value}
                 </dd>
               </div>
@@ -148,7 +150,7 @@ export function WalletSheet({
               <Settings className="size-5" aria-hidden />
             </span>
             <span className="flex-1">
-              <span className="block font-semibold">{t.common.settings}</span>
+              <span className="block font-medium">{t.common.settings}</span>
               <span className="block text-[13px] text-muted">{t.wallet.settingsHint}</span>
             </span>
             <ChevronRight className="size-5 text-muted" aria-hidden />
@@ -189,7 +191,7 @@ export function WalletSheet({
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="pressable flex items-center justify-between border-b border-line py-4 font-semibold"
+                  className="pressable flex items-center justify-between border-b border-line py-4 font-medium focus-visible:-outline-offset-2"
                 >
                   {t.wallet.get(link.name)}
                   <ChevronRight className="size-5 text-muted" aria-hidden />
@@ -206,11 +208,11 @@ export function WalletSheet({
                 type="button"
                 disabled={connecting}
                 onClick={() => onConnect(wallet)}
-                className="pressable flex w-full items-center gap-4 border-b border-line py-4 text-left outline-none focus-visible:bg-white/5 disabled:opacity-50"
+                className="pressable flex w-full items-center gap-4 border-b border-line py-4 text-left focus-visible:-outline-offset-2 disabled:opacity-50"
               >
-                <img src={wallet.icon} alt="" width={36} height={36} className="size-9" />
+                <img src={wallet.icon} alt="" width={36} height={36} className="size-9 rounded-lg" />
                 <span className="flex-1">
-                  <span className="block text-[17px] font-semibold">{wallet.name}</span>
+                  <span className="block text-[17px] font-medium">{wallet.name}</span>
                   {wallet.name === DEMO_WALLET_NAME ? (
                     <span className="block text-[13px] text-muted">
                       {t.wallet.demoHint}
@@ -228,7 +230,7 @@ export function WalletSheet({
 }
 
 const SHEET_ROW =
-  "pressable flex w-full items-center gap-4 border-b border-line py-4 text-left outline-none focus-visible:bg-white/5";
+  "pressable flex w-full items-center gap-4 border-b border-line py-4 text-left focus-visible:-outline-offset-2";
 
 function SheetLink({
   href,
@@ -247,7 +249,7 @@ function SheetLink({
     <Link href={href} onClick={onNavigate} className={SHEET_ROW}>
       <span className="text-muted">{icon}</span>
       <span className="flex-1">
-        <span className="block font-semibold">{label}</span>
+        <span className="block font-medium">{label}</span>
         <span className="block text-[13px] text-muted">{hint}</span>
       </span>
       <ChevronRight className="size-5 text-muted" aria-hidden />
