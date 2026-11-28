@@ -7,6 +7,11 @@ can resume after an interruption: read this file first, then `git status` and `g
 
 - **Current phase:** 5 — everything is built and verified locally on devnet; the work of 28 Nov is
   committed but not pushed yet; what is left needs accounts (Vercel, Supabase) and a phone.
+- **In progress (28 Nov, afternoon): settings page and profile reputation.** Done and committed:
+  `/settings` with sections, search and phone subpages (replaces the settings sheet); the profile's
+  reputation line (received, followers, reliability, track record, each with an explanation).
+  Next, in this order: Your data (+ close the account) and Your activity, Help, block list,
+  notifications, display currency, app lock (passkey / PIN). Cut from the end if time runs out.
 - **Built on 28 Nov (morning):** the feed as a list of full cards with cursor pagination (the new
   default; swipe and grid remain), a full-screen story editor (canvas, text, stickers, gestures, baked
   photos, gated JSON layers), search for fundraisers and people, and streamer mode (masked identities,
@@ -347,6 +352,18 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
     @handles, amounts and profile links (`findLeaks`, unit-tested). Run on the feed, a profile, a post,
     the story tray and player, the wallet panel and Settings: it found a full address in the wallet
     button's label and post titles with amounts in two labels; all fixed, each screen now reports zero.
+
+73. **Settings is a page, not a sheet** (28 Nov). `/settings/<section>`, one address per section,
+    prerendered from `SETTINGS_SECTIONS` (`lib/shared/settings.ts`), which lists only sections that
+    work. Wide screens: sections on the left, the open one on the right (`/settings` shows Account).
+    Phones: `/settings` is the list, each section a page with a way back. A search over the labels
+    of every setting leads to `/settings/<section>#<row>` and marks the row. Entry points: the rail,
+    the wallet panel, a menu icon at the top right of one's own profile, the streamer indicator.
+    The section route is blocking (`instant = false`) so an unknown section is a real 404.
+74. **Reputation, two figures.** Reliability = kept / (kept + broken) promises, "New" while none is
+    judged; Track record = asks funded + promises kept + auctions held. Both from the `Profile`
+    account the program writes; formulas in `lib/shared/reputation.ts` and `docs/architecture.md`.
+    Each figure explains itself in a popover (mouse, 768 px and up) or a bottom sheet (touch).
 
 ## Plan
 
