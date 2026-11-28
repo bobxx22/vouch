@@ -387,6 +387,22 @@ export const ru: Dictionary = {
     },
   },
 
+  solanaPay: {
+    button: "Оплатить с телефона",
+    titlePost: "Оплатить с телефона",
+    titleProfile: (handle) => `Чаевые ${handle} с телефона`,
+    description: (network) =>
+      network
+        ? `QR Solana Pay. Отсканируйте его в Phantom или Solflare на телефоне, переключив кошелёк на ${network}.`
+        : "QR Solana Pay. Отсканируйте его в Phantom или Solflare на телефоне.",
+    qrAria: (amount) => `QR-код Solana Pay на ${amount}`,
+    step1: "Откройте кошелёк и его сканер QR.",
+    step2: (amount) => `Отсканируйте: кошелёк запросит у Vouch транзакцию на ${amount}.`,
+    step3: "Подтвердите. Платёж засчитается в вашу поддержку автора, как оплата в приложении.",
+    copy: "Скопировать ссылку Solana Pay",
+    note: "В QR — запрос транзакции: кошелёк получает транзакцию от этого приложения, собранную тем же кодом, что кнопка в приложении и Blink.",
+  },
+
   tryCard: {
     title: "Попробуйте Vouch за 30 секунд",
     body: "Тестовые деньги в Solana devnet. Каждый шаг отмечается сам, когда его транзакция подтверждена в блокчейне.",

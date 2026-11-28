@@ -357,6 +357,22 @@ export const en = {
     },
   },
 
+  solanaPay: {
+    button: "Pay with phone",
+    titlePost: "Pay with your phone",
+    titleProfile: (handle: string) => `Tip ${handle} from your phone`,
+    description: (network: string | null) =>
+      network
+        ? `A Solana Pay QR. Scan it with Phantom or Solflare on your phone, switched to ${network}.`
+        : "A Solana Pay QR. Scan it with Phantom or Solflare on your phone.",
+    qrAria: (amount: string) => `Solana Pay QR code for ${amount}`,
+    step1: "Open the wallet app and its QR scanner.",
+    step2: (amount: string) => `Scan: the wallet asks Vouch for the transaction of ${amount}.`,
+    step3: "Approve it. It counts towards your support of this creator, like a payment in the app.",
+    copy: "Copy the Solana Pay link",
+    note: "The QR holds a transaction request: the wallet fetches the transaction from this app, built by the same code as the button in the app and the Blink.",
+  },
+
   tryCard: {
     title: "Try Vouch in 30 seconds",
     body: "Test money on Solana devnet. Each step checks itself off when its transaction is confirmed on-chain.",

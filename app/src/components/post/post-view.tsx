@@ -4,6 +4,8 @@
 import { address as toAddress } from "@solana/kit";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, Share2, Users } from "lucide-react";
+
+import { PayWithPhone } from "./pay-with-phone";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -408,6 +410,7 @@ function MoneyPanel({
           <Share2 className="size-4" aria-hidden />
           {t.common.share}
         </button>
+        <PayWithPhone target={{ kind: "post", post }} appearance="row" />
         <ExplorerLink value={post.address}>{t.post.postAccount}</ExplorerLink>
         {vault.data ? <ExplorerLink value={vault.data}>{t.post.escrowVault}</ExplorerLink> : null}
       </div>

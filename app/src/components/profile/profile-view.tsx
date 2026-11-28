@@ -47,6 +47,8 @@ import { useStreamer } from "@/lib/client/streamer";
 import type { PostDto, ProfileDto } from "@/lib/shared/types";
 import { refund } from "@/lib/solana/actions";
 
+import { PayWithPhone } from "@/components/post/pay-with-phone";
+
 import { BlockSheet } from "./block-sheet";
 import { ClaimUsername } from "./claim-username";
 import { EditProfileSheet } from "./edit-profile-sheet";
@@ -348,6 +350,12 @@ function Profile({
             >
               <span className="max-sm:sr-only">{t.common.share}</span>
             </Button>
+            {!isOwn && profile.onChain && profile.username && !profile.closed && !blocked ? (
+              <PayWithPhone
+                target={{ kind: "profile", username: profile.username, handle: handleOf(profile) }}
+                className="max-sm:!px-3.5"
+              />
+            ) : null}
             {isOwn ? null : (
               <Button
                 variant="ghost"
