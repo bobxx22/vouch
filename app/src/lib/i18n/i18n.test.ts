@@ -76,6 +76,7 @@ describe("dictionaries", () => {
       "shareSheet.blink",
       "claim.placeholder",
       "editor.gradients.solana",
+      "sidebar.links.github",
     ]);
     const english = new Map(leaves(en).map((leaf) => [leaf.path, leaf.value]));
     const untranslated = leaves(ru)
