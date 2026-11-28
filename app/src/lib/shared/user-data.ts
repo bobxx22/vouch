@@ -74,6 +74,18 @@ export type UserDataExport = {
   storyViews: { story: string; at: string }[];
   /** Accounts this wallet blocked. */
   blocks: { wallet: string; since: string }[];
+  /** Notifications this wallet received. */
+  notifications: {
+    kind: string;
+    actor: string | null;
+    post: string | null;
+    amount: string | null;
+    detail: unknown;
+    at: string;
+    readAt: string | null;
+  }[];
+  /** Kinds of notification this wallet switched off. */
+  mutedNotifications: string[];
   files: {
     key: string;
     contentType: string;

@@ -19,6 +19,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
 import { useUi } from "@/app/providers";
+import { UNREAD_POLL_MS } from "@/lib/shared/notifications";
 import { buildSignInMessage } from "@/lib/shared/siws";
 import { explorerTxUrl } from "@/lib/solana/deployment";
 import { usdcAta } from "@/lib/solana/pdas";
@@ -185,6 +186,23 @@ export function useMe() {
   });
 }
 
+/**
+ * Unread notifications of the signed-in wallet, polled while the app is open. Zero (and no
+ * request) without a session for the connected wallet.
+ */
+export function useUnreadCount(): number {
+  const { wallet } = useSession();
+  const { address: connected } = useWallet();
+  const query = useQuery({
+    queryKey: ["notifications", "count", wallet],
+    queryFn: api.unreadCount,
+    enabled: Boolean(wallet) && wallet === connected,
+    refetchInterval: UNREAD_POLL_MS,
+    staleTime: 10_000,
+  });
+  return query.data?.unread ?? 0;
+}
+
 /** Public profile of the connected wallet (on-chain username and counters). No session needed. */
 export function useMyProfile() {
   const { address: connected } = useWallet();
@@ -268,6 +286,9 @@ export function useTx() {
         // Signed by the wallet, then sent and confirmed through the app's own RPC route.
         const result = await sendAndConfirm(client, instructions);
         const signature = result.context.signature;
+        // The people this transaction concerns hear about it. The server reads the
+        // transaction from the chain itself; a failed report only costs a notification.
+        void api.reportTx(signature).catch(() => undefined);
         toast.success(options.success, {
           id,
           description: options.successDescription ?? getT().common.confirmedOnDevnet,

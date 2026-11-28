@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
  * route handlers and a real embedded database; the chain is a stand-in.
  */
 
-const { jar, usernames, dataDir, posts, moneyCalls } = vi.hoisted(() => {
+const { jar, usernames, dataDir, posts, moneyCalls, fakeTx, backers, deferred } = vi.hoisted(() => {
   /* eslint-disable @typescript-eslint/no-require-imports */
   const fs = require("node:fs") as typeof import("node:fs");
   const os = require("node:os") as typeof import("node:os");
@@ -42,6 +42,12 @@ const { jar, usernames, dataDir, posts, moneyCalls } = vi.hoisted(() => {
     posts: new Map<string, { title: string; creator: string }>(),
     /** Which wallets the on-chain history was asked for. */
     moneyCalls: [] as string[],
+    /** Transactions on the stand-in chain, by signature. */
+    fakeTx: new Map<string, { signature: string; blockTime: number; events: unknown[] }>(),
+    /** Current contributors of each post. */
+    backers: new Map<string, string[]>(),
+    /** Work a route scheduled with `after()`, run at once in these tests. */
+    deferred: [] as Promise<unknown>[],
     jar: {
       values,
       get: (name: string) => (values.has(name) ? { name, value: values.get(name)! } : undefined),
@@ -52,6 +58,10 @@ const { jar, usernames, dataDir, posts, moneyCalls } = vi.hoisted(() => {
 });
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (work: () => unknown) => void deferred.push(Promise.resolve().then(work)),
+}));
 vi.mock("next/headers", () => ({ cookies: async () => jar }));
 vi.mock("@/lib/server/chain", () => ({
   getProfile: async (wallet: string) =>
@@ -71,8 +81,11 @@ vi.mock("@/lib/server/chain", () => ({
   invalidateChainCache: () => undefined,
   getPost: async (address: string) =>
     posts.has(address) ? { address, post: { creator: posts.get(address)!.creator } } : undefined,
+  listContributions: async (post: string) =>
+    (backers.get(post) ?? []).map((supporter) => ({ address: `c-${supporter}`, data: { supporter } })),
 }));
 vi.mock("@/lib/server/tx-events", () => ({
+  transactionEvents: async (signature: string) => fakeTx.get(signature) ?? null,
   walletMoneyEvents: async (wallet: string) => {
     moneyCalls.push(wallet);
     return [
@@ -95,6 +108,14 @@ vi.mock("@/lib/server/tx-events", () => ({
 }));
 
 import { POST as blockRoute } from "@/app/api/blocks/route";
+import { GET as countRoute } from "@/app/api/notifications/count/route";
+import { POST as readRoute } from "@/app/api/notifications/read/route";
+import { GET as notificationsRoute } from "@/app/api/notifications/route";
+import {
+  GET as notificationSettingsRoute,
+  PUT as saveNotificationSettingsRoute,
+} from "@/app/api/notifications/settings/route";
+import { POST as reportTxRoute } from "@/app/api/notifications/tx/route";
 import { DELETE as closeAccountRoute, POST as reopenAccountRoute } from "@/app/api/me/account/route";
 import { GET as myBlocksRoute } from "@/app/api/me/blocks/route";
 import { GET as activityRoute } from "@/app/api/me/activity/route";
@@ -109,6 +130,7 @@ import { query } from "@/lib/server/db";
 import { getProfileDto, searchPeople } from "@/lib/server/profiles";
 import { completeSignIn, issueChallenge } from "@/lib/server/session";
 import { buildSignInMessage } from "@/lib/shared/siws";
+import type { NotificationDto } from "@/lib/shared/notifications";
 import type { ActivityDto, MoneyEntryDto } from "@/lib/shared/types";
 
 const SESSION_COOKIE = "vouch_session";
@@ -461,5 +483,198 @@ describe("blocking", () => {
     browseAs(bob);
     expect((await follow(alice)).status).toBe(200);
     expect((await comment(POST_OF_ALICE, "thanks for unblocking")).status).toBe(200);
+  });
+});
+
+describe("notifications", () => {
+  /** Lets the work routes scheduled with `after()` finish. */
+  const settle = async () => {
+    await Promise.all(deferred.splice(0));
+  };
+  const inbox = async (wallet: TestWallet | null) => {
+    browseAs(wallet);
+    return notificationsRoute(request("/api/notifications"));
+  };
+  const itemsOf = async (wallet: TestWallet) =>
+    (await (await inbox(wallet)).json()) as { items: NotificationDto[]; unread: number };
+  const unread = async (wallet: TestWallet) => {
+    browseAs(wallet);
+    return ((await (await countRoute()).json()) as { unread: number }).unread;
+  };
+  const report = (signature: string, headers: Record<string, string> = {}) =>
+    reportTxRoute(request("/api/notifications/tx", { method: "POST", body: { signature }, headers }));
+  /** A string the route accepts as a signature (base58, 88 characters). */
+  const signature = (tag: string) => `${tag}${"Q".repeat(88 - tag.length)}`;
+
+  beforeAll(async () => {
+    // Work the earlier tests scheduled must land before the slate is wiped.
+    await Promise.all(deferred.splice(0));
+    await query("delete from notifications");
+    await query("delete from follows");
+  });
+
+  it("tells a creator about a comment on their post, and nobody else", async () => {
+    browseAs(bob);
+    const response = await addCommentRoute(
+      request(`/api/posts/${POST_OF_ALICE}/comments`, {
+        method: "POST",
+        body: { body: "great ask, count me in" },
+      }),
+      params({ address: POST_OF_ALICE }),
+    );
+    expect(response.status).toBe(200);
+    await settle();
+    const { items } = await itemsOf(alice);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      kind: "comment",
+      post: POST_OF_ALICE,
+      text: "great ask, count me in",
+      read: false,
+    });
+    expect(items[0]!.actor?.wallet).toBe(bob.address);
+    expect((await itemsOf(bob)).items).toEqual([]);
+  });
+
+  it("tells about a new follower once, however often they follow again", async () => {
+    browseAs(carol);
+    const follow = (on: boolean) =>
+      followRoute(request("/api/follow", { method: "POST", body: { wallet: alice.address, follow: on } }));
+    expect((await follow(true)).status).toBe(200);
+    await follow(false);
+    await follow(true);
+    await settle();
+    const kinds = (await itemsOf(alice)).items.map((item) => item.kind);
+    expect(kinds.filter((kind) => kind === "follower")).toHaveLength(1);
+  });
+
+  it("serves only the signed-in wallet's own notifications", async () => {
+    expect((await inbox(null)).status).toBe(401);
+    browseAs(alice);
+    const crossSite = await notificationsRoute(
+      request("/api/notifications", { headers: { "sec-fetch-site": "cross-site" } }),
+    );
+    expect(crossSite.status).toBe(403);
+    expect((await itemsOf(carol)).items).toEqual([]);
+    browseAs(null);
+    expect(((await (await countRoute()).json()) as { unread: number }).unread).toBe(0);
+  });
+
+  it("notifies a creator about a contribution read from the chain, once", async () => {
+    const sig = signature("contribute");
+    fakeTx.set(sig, {
+      signature: sig,
+      blockTime: 1_764_300_000,
+      events: [
+        {
+          kind: "contributed",
+          post: POST_OF_ALICE,
+          creator: alice.address,
+          supporter: bob.address,
+          amount: 7_000_000n,
+          optionIndex: 255,
+        },
+      ],
+    });
+    browseAs(null);
+    const first = await report(sig);
+    expect(first.status).toBe(200);
+    expect(((await first.json()) as { notified: number }).notified).toBe(1);
+    expect(((await (await report(sig)).json()) as { notified: number }).notified).toBe(0);
+    const contribution = (await itemsOf(alice)).items.find((item) => item.kind === "contribution");
+    expect(contribution).toMatchObject({ amount: "7000000", post: POST_OF_ALICE, postTitle: "Alice's ask" });
+    expect(contribution!.actor?.wallet).toBe(bob.address);
+  });
+
+  it("refuses malformed and cross-site reports, and ignores unknown transactions", async () => {
+    browseAs(null);
+    expect((await report("not-a-signature")).status).toBe(400);
+    expect((await report(signature("crosssite"), { origin: "https://evil.example" })).status).toBe(403);
+    const unknown = await report(signature("unknown"));
+    expect(((await unknown.json()) as { notified: number }).notified).toBe(0);
+  });
+
+  it("tells every backer that a proof arrived", async () => {
+    backers.set(POST_OF_BOB, [alice.address, carol.address]);
+    const sig = signature("proof");
+    fakeTx.set(sig, {
+      signature: sig,
+      blockTime: 1_764_300_100,
+      events: [{ kind: "proofSubmitted", post: POST_OF_BOB, reviewDeadlineTs: 1_764_400_000 }],
+    });
+    expect(((await (await report(sig)).json()) as { notified: number }).notified).toBe(2);
+    for (const wallet of [alice, carol]) {
+      const proof = (await itemsOf(wallet)).items.find((item) => item.kind === "promise");
+      expect(proof).toMatchObject({ event: "proofSubmitted", post: POST_OF_BOB });
+      expect(proof!.actor?.wallet).toBe(bob.address);
+    }
+    expect((await itemsOf(bob)).items.some((item) => item.kind === "promise")).toBe(false);
+  });
+
+  it("marks only the reader's own notifications as read", async () => {
+    const carols = (await itemsOf(carol)).items.map((item) => item.id);
+    browseAs(alice);
+    const response = await readRoute(
+      request("/api/notifications/read", { method: "POST", body: { ids: carols } }),
+    );
+    expect(response.status).toBe(200);
+    expect(await unread(carol)).toBe(carols.length);
+
+    const before = await unread(alice);
+    expect(before).toBeGreaterThan(1);
+    const [firstOfAlice] = (await itemsOf(alice)).items;
+    browseAs(alice);
+    await readRoute(request("/api/notifications/read", { method: "POST", body: { ids: [firstOfAlice!.id] } }));
+    expect(await unread(alice)).toBe(before - 1);
+    browseAs(alice);
+    await readRoute(request("/api/notifications/read", { method: "POST", body: { all: true } }));
+    expect(await unread(alice)).toBe(0);
+    expect(await unread(carol)).toBe(carols.length);
+  });
+
+  it("collects nothing of a kind that is switched off, and hides what was collected", async () => {
+    browseAs(alice);
+    const invalid = await saveNotificationSettingsRoute(
+      request("/api/notifications/settings", { method: "PUT", body: { muted: ["everything"] } }),
+    );
+    expect(invalid.status).toBe(400);
+    const saved = await saveNotificationSettingsRoute(
+      request("/api/notifications/settings", { method: "PUT", body: { muted: ["comment"] } }),
+    );
+    expect(((await saved.json()) as { muted: string[] }).muted).toEqual(["comment"]);
+    browseAs(alice);
+    const settings = await notificationSettingsRoute(request("/api/notifications/settings"));
+    expect(((await settings.json()) as { muted: string[] }).muted).toEqual(["comment"]);
+
+    browseAs(bob);
+    await addCommentRoute(
+      request(`/api/posts/${POST_OF_ALICE}/comments`, { method: "POST", body: { body: "one more" } }),
+      params({ address: POST_OF_ALICE }),
+    );
+    await settle();
+    expect(await count("notifications", "recipient = $1 and kind = 'comment'", [alice.address])).toBe(1);
+    expect((await itemsOf(alice)).items.some((item) => item.kind === "comment")).toBe(false);
+
+    browseAs(alice);
+    await saveNotificationSettingsRoute(
+      request("/api/notifications/settings", { method: "PUT", body: { muted: [] } }),
+    );
+    expect((await itemsOf(alice)).items.some((item) => item.kind === "comment")).toBe(true);
+  });
+
+  it("delivers nothing from someone the recipient blocked", async () => {
+    browseAs(alice);
+    await blockRoute(request("/api/blocks", { method: "POST", body: { wallet: carol.address, block: true } }));
+    const sig = signature("tip");
+    fakeTx.set(sig, {
+      signature: sig,
+      blockTime: 1_764_300_200,
+      events: [{ kind: "tipped", creator: alice.address, supporter: carol.address, amount: 1_000_000n }],
+    });
+    expect(((await (await report(sig)).json()) as { notified: number }).notified).toBe(0);
+    // Carol's earlier follow is hidden from Alice as well.
+    expect((await itemsOf(alice)).items.some((item) => item.actor?.wallet === carol.address)).toBe(false);
+    browseAs(alice);
+    await blockRoute(request("/api/blocks", { method: "POST", body: { wallet: carol.address, block: false } }));
   });
 });

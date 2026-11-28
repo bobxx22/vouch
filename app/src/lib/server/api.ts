@@ -2,6 +2,7 @@ import "server-only";
 
 import { type Address, isAddress } from "@solana/kit";
 import { unstable_rethrow } from "next/navigation";
+import { after } from "next/server";
 import type { ZodType } from "zod";
 
 import { allow, clientKey } from "./rate-limit";
@@ -118,4 +119,18 @@ export function assertSameOrigin(request: Request): void {
 export function assertNotCrossSite(request: Request): void {
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin" && site !== "none") fail(403, "Cross-site request blocked.");
+}
+
+/**
+ * Work that should not hold up the answer (notifications): run after the response has gone
+ * out. Outside a request (scripts, tests that call a handler directly) it simply starts now.
+ * Its failures are swallowed: they must never turn a successful request into an error.
+ */
+export function later(work: () => Promise<unknown>): void {
+  const run = () => work().catch((error: unknown) => console.error("[later]", error));
+  try {
+    after(run);
+  } catch {
+    void run();
+  }
 }

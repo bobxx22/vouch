@@ -6,6 +6,7 @@ import { AccountSettings } from "./account";
 import { ActivitySettings } from "./activity";
 import { DataSettings } from "./data";
 import { HelpSettings } from "./help";
+import { NotificationSettings } from "./notifications";
 import { PreferencesSettings } from "./preferences";
 import { PrivacySettings } from "./privacy";
 
@@ -14,6 +15,8 @@ export function SettingsSectionView({ id }: { id: SettingsSectionId }) {
   switch (id) {
     case "account":
       return <AccountSettings />;
+    case "notifications":
+      return <NotificationSettings />;
     case "privacy":
       return <PrivacySettings />;
     case "preferences":

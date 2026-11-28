@@ -1,4 +1,4 @@
-import { Database, EyeOff, History, LifeBuoy, SlidersHorizontal, UserRound } from "lucide-react";
+import { Bell, Database, EyeOff, History, LifeBuoy, SlidersHorizontal, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Dictionary } from "@/lib/i18n";
@@ -8,6 +8,7 @@ import { SETTINGS_SECTIONS, type SettingsSectionId } from "@/lib/shared/settings
 /** The icon of each section, the same in the navigation and in the list on phones. */
 export const SECTION_ICONS: Record<SettingsSectionId, (className: string) => ReactNode> = {
   account: (className) => <UserRound className={className} aria-hidden />,
+  notifications: (className) => <Bell className={className} aria-hidden />,
   privacy: (className) => <EyeOff className={className} aria-hidden />,
   preferences: (className) => <SlidersHorizontal className={className} aria-hidden />,
   activity: (className) => <History className={className} aria-hidden />,
@@ -37,6 +38,8 @@ export function settingsIndex(t: Dictionary): SettingEntry[] {
     { section: "account", anchor: "wallet", label: n.wallet, keywords: `${s.viewOnExplorer} address` },
     { section: "account", anchor: "session", label: n.session, keywords: `${s.signOut} ${t.common.signIn} logout` },
     { section: "account", anchor: "disconnect", label: n.disconnect, keywords: t.wallet.disconnect },
+    { section: "notifications", anchor: "inbox", label: t.notifications.inbox, keywords: `${t.notifications.markAllRead} alerts` },
+    { section: "notifications", anchor: "kinds", label: t.notifications.switches, keywords: Object.values(t.notifications.kinds).map((kind) => kind.label).join(" ") },
     { section: "privacy", anchor: "streamer", label: n.streamer, keywords: `${t.streamer.section} stream obs twitch` },
     { section: "privacy", anchor: "blocked", label: n.blocked, keywords: `${t.blocking.unblockShort} block ban` },
     { section: "preferences", anchor: "language", label: n.language, keywords: "english русский locale" },

@@ -6,14 +6,17 @@ import {
   parseAddress,
   readBody,
   requireWallet,
+  later,
   route,
 } from "@/lib/server/api";
+
 import { assertOpen } from "@/lib/server/accounts";
 import { blockedBy, hasBlocked } from "@/lib/server/blocks";
 import { getPost } from "@/lib/server/chain";
 import { getSessionWallet } from "@/lib/server/session";
 import { query, queryOne } from "@/lib/server/db";
 import { loadAuthors } from "@/lib/server/mappers";
+import { notifyComment } from "@/lib/server/notifications";
 import type { CommentDto } from "@/lib/shared/types";
 
 type CommentRow = {
@@ -72,6 +75,8 @@ export const POST = route(
       "insert into comments (post, wallet, body) values ($1, $2, $3) returning id, post, wallet, body, created_at",
       [post, wallet, body],
     );
+    // The creator hears about it after the answer has gone out.
+    later(() => notifyComment(wallet, post, String(rows[0]!.id), body));
     return Response.json({ comment: (await toDtos(rows))[0] });
   },
 );

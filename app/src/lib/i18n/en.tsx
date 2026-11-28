@@ -1021,6 +1021,12 @@ export const en = {
         hint: "Profile, wallet and session",
         description: "How you appear to others, and the wallet this browser is connected with.",
       },
+      notifications: {
+        title: "Notifications",
+        hint: "Inbox, and what to tell you about",
+        description:
+          "Money that reached you, comments, followers, promises and wheels you are part of, new stories.",
+      },
       privacy: {
         title: "Privacy and safety",
         hint: "Streamer mode, blocked accounts",
@@ -1201,6 +1207,59 @@ export const en = {
     mint: "Test USDC mint",
     sourceCode: "Source code",
     license: "Open source under the MIT license.",
+  },
+
+  notifications: {
+    bell: (count: number) =>
+      count === 0 ? "Notifications" : `Notifications, ${count} unread`,
+    inbox: "Inbox",
+    unread: "Unread",
+    unreadCount: (count: number) =>
+      count === 0 ? "All caught up" : `${count} unread`,
+    markAllRead: "Mark all as read",
+    empty:
+      "Nothing yet. When someone backs your post, tips you, comments or follows you, when a promise or a wheel you are part of moves, or when someone you follow posts a story, it shows up here.",
+    loadMore: "Show older",
+    signIn: "Notifications belong to your wallet. Sign in to see them; it is free and sends no transaction.",
+    switches: "What to tell you about",
+    switchesHint: "A kind you switch off is neither collected nor shown.",
+    saveFailed: "Not saved",
+    kinds: {
+      contribution: {
+        label: "Contributions to your posts",
+        hint: "Someone backed your ask, your promise or an option of your wheel.",
+      },
+      tip: { label: "Tips", hint: "Someone tipped you." },
+      comment: { label: "Comments on your posts", hint: "With the first words of the comment." },
+      follower: { label: "New followers", hint: "Once per person." },
+      promise: {
+        label: "Promises",
+        hint: "Proofs to check on promises you backed; approvals, disputes and rulings on yours.",
+      },
+      wheel: { label: "Wheel auctions", hint: "Spins and results of wheels you created or backed." },
+      story: { label: "Stories", hint: "New stories from people you follow." },
+    },
+    text: {
+      someone: "Someone",
+      aPost: "a post",
+      contribution: (actor: string, amount: string, title: string) =>
+        `${actor} backed “${title}” with ${amount}`,
+      tip: (actor: string, amount: string) => `${actor} tipped you ${amount}`,
+      comment: (actor: string, title: string) => `${actor} commented on “${title}”`,
+      follower: (actor: string) => `${actor} started following you`,
+      proofSubmitted: (actor: string, title: string) =>
+        `${actor} submitted a proof for “${title}”. Check it before the review window ends.`,
+      proofApproved: (actor: string, title: string) => `${actor} approved your proof for “${title}”`,
+      promiseDisputed: (actor: string, title: string) => `${actor} disputed your proof for “${title}”`,
+      ruledKept: (title: string) => `The arbiter ruled that “${title}” was kept`,
+      ruledBroken: (title: string) =>
+        `The arbiter ruled that “${title}” was broken: supporters can take their money back`,
+      spinning: (title: string) => `The wheel is spinning on “${title}”`,
+      settled: (title: string, winner: string | null) =>
+        winner ? `The wheel stopped on “${title}”: ${winner} won` : `The wheel stopped on “${title}”`,
+      story: (actor: string, gated: boolean) =>
+        gated ? `${actor} posted a locked story` : `${actor} posted a story`,
+    },
   },
 
   blocking: {

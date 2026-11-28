@@ -7,6 +7,7 @@
  */
 export const SETTINGS_SECTIONS = [
   "account",
+  "notifications",
   "privacy",
   "preferences",
   "activity",

@@ -7,11 +7,13 @@ import {
   parseAddress,
   readBody,
   requireWallet,
+  later,
   route,
 } from "@/lib/server/api";
 import { getPost, resolveUsername } from "@/lib/server/chain";
 import { queryOne } from "@/lib/server/db";
 import { getMediaRow } from "@/lib/server/media";
+import { notifyStory } from "@/lib/server/notifications";
 import { getSessionWallet } from "@/lib/server/session";
 import { isValidKey } from "@/lib/server/storage";
 import { createStory, listStories, storyTray } from "@/lib/server/stories";
@@ -109,5 +111,7 @@ export const POST = route(async (request: Request) => {
     minSupport: story.access === "supporters" ? story.minSupport : "0",
     post: story.access === "post_donors" ? story.post : undefined,
   });
+  // Followers hear about it after the answer has gone out.
+  later(() => notifyStory(creator, id, story.access));
   return Response.json({ id });
 });

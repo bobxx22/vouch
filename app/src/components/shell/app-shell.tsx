@@ -15,6 +15,7 @@ import { type ReactNode, Suspense, useEffect } from "react";
 
 import { WalletButton } from "@/components/wallet/wallet-button";
 
+import { NotificationBell } from "./notification-bell";
 import { StreamerIndicator } from "./streamer";
 import { AppLink as Link } from "@/components/ui/sensitive";
 import { useMyProfile, useWallet } from "@/lib/client/hooks";
@@ -369,6 +370,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
           <div className="flex min-w-0 items-center gap-2">
             <StreamerIndicator />
+            <NotificationBell />
             <WalletButton />
           </div>
         </div>

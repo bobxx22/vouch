@@ -12,6 +12,7 @@ import type {
   SupporterDto,
 } from "@/lib/shared/types";
 import type { StoryOverlay } from "@/lib/shared/story-overlay";
+import type { NotificationDto, NotificationKind } from "@/lib/shared/notifications";
 import type { DeletionSummary } from "@/lib/shared/user-data";
 
 import type { FixtureMode } from "./fixtures";
@@ -232,6 +233,21 @@ export const api = {
     send<{ closed: true; deleted: DeletionSummary }>("DELETE", "/api/me/account", { confirm }),
   reopenAccount: () => send<{ closed: false }>("POST", "/api/me/account"),
   activity: () => get<{ activity: ActivityDto }>("/api/me/activity"),
+
+  // -- notifications ---------------------------------------------------------
+
+  notifications: (before?: string | null) =>
+    get<{ items: NotificationDto[]; unread: number; nextBefore: string | null }>(
+      `/api/notifications${before ? `?${new URLSearchParams({ before })}` : ""}`,
+    ),
+  unreadCount: () => get<{ unread: number }>("/api/notifications/count"),
+  markRead: (target: { all: true } | { ids: string[] }) =>
+    send<{ unread: number }>("POST", "/api/notifications/read", target),
+  notificationSettings: () => get<{ muted: NotificationKind[] }>("/api/notifications/settings"),
+  saveNotificationSettings: (muted: NotificationKind[]) =>
+    send<{ muted: NotificationKind[] }>("PUT", "/api/notifications/settings", { muted }),
+  /** "This transaction confirmed": the server reads it from the chain and notifies whom it concerns. */
+  reportTx: (signature: string) => send<{ notified: number }>("POST", "/api/notifications/tx", { signature }),
   moneyHistory: () => get<{ entries: MoneyEntryDto[] }>("/api/me/history"),
 
   // -- faucet and uploads ----------------------------------------------------

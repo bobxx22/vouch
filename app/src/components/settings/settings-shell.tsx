@@ -6,6 +6,7 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
 
 import { AppLink as Link } from "@/components/ui/sensitive";
+import { useUnreadCount } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 import {
   DEFAULT_SETTINGS_SECTION,
@@ -45,6 +46,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
 
 function SettingsNav({ open }: { open: SettingsSectionId | null }) {
   const t = useT();
+  const unread = useUnreadCount();
   const [query, setQuery] = useState("");
   const inputId = useId();
   const index = useMemo(() => settingsIndex(t), [t]);
@@ -152,6 +154,9 @@ function SettingsNav({ open }: { open: SettingsSectionId | null }) {
                         {section.hint}
                       </span>
                     </span>
+                    {id === "notifications" && unread > 0 ? (
+                      <UnreadBadge count={unread} label={t.notifications.unreadCount(unread)} />
+                    ) : null}
                     <ChevronRight className="size-5 shrink-0 text-muted lg:hidden" aria-hidden />
                   </Link>
                 </li>
@@ -161,6 +166,18 @@ function SettingsNav({ open }: { open: SettingsSectionId | null }) {
         </nav>
       )}
     </div>
+  );
+}
+
+/** The count of unread notifications: a small green pill (green is the colour of state). */
+export function UnreadBadge({ count, label }: { count: number; label: string }) {
+  return (
+    <span
+      aria-label={label}
+      className="nums inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-green px-1.5 text-[11px] font-semibold text-black"
+    >
+      {count > 99 ? "99+" : count}
+    </span>
   );
 }
 

@@ -62,6 +62,7 @@ export function SettingsRow({
   hint,
   children,
   wide = false,
+  inline = false,
 }: {
   id?: string;
   label: string;
@@ -69,21 +70,28 @@ export function SettingsRow({
   children?: ReactNode;
   /** The control gets the full width under the text, also on wide screens. */
   wide?: boolean;
+  /** A small control (a switch) stays beside the text, also on phones. */
+  inline?: boolean;
 }) {
   return (
     <div
       id={id}
       data-setting={id ? "" : undefined}
       className={clsx(
-        "flex scroll-mt-24 flex-col gap-3 border-b border-line py-4",
-        !wide && "sm:flex-row sm:items-center sm:justify-between sm:gap-6",
+        "flex scroll-mt-24 border-b border-line py-4",
+        inline
+          ? "flex-row items-center justify-between gap-4 sm:gap-6"
+          : "flex-col gap-3",
+        !wide && !inline && "sm:flex-row sm:items-center sm:justify-between sm:gap-6",
       )}
     >
       <div className="min-w-0">
         <p className="text-[15px] font-medium wrap-anywhere">{label}</p>
         {hint ? <div className="mt-0.5 text-[13px] leading-snug text-muted">{hint}</div> : null}
       </div>
-      {children ? <div className={clsx("shrink-0", !wide && "sm:w-60")}>{children}</div> : null}
+      {children ? (
+        <div className={clsx("shrink-0", !wide && !inline && "sm:w-60")}>{children}</div>
+      ) : null}
     </div>
   );
 }

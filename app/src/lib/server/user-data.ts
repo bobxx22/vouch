@@ -54,6 +54,8 @@ export async function exportUserData(wallet: Address): Promise<UserDataExport> {
     disputeNotes,
     faucetGrants,
     blocks,
+    notifications,
+    notificationSettings,
   ] = await Promise.all([
     queryOne<{
       username: string | null;
@@ -141,6 +143,19 @@ export async function exportUserData(wallet: Address): Promise<UserDataExport> {
       "select blocked, created_at from blocks where blocker = $1 order by created_at",
       [wallet],
     ),
+    query<{
+      kind: string;
+      actor: string | null;
+      post: string | null;
+      amount: string | number | bigint | null;
+      detail: unknown;
+      created_at: Timestamp;
+      read_at: Timestamp | null;
+    }>(
+      "select kind, actor, post, amount, detail, created_at, read_at from notifications where recipient = $1 order by id",
+      [wallet],
+    ),
+    query<{ muted: unknown }>("select muted from notification_settings where wallet = $1", [wallet]),
   ]);
 
   const linkExpiry = new Date(Date.now() + PRIVATE_LINK_TTL_SECS * 1000).toISOString();
@@ -222,6 +237,20 @@ export async function exportUserData(wallet: Address): Promise<UserDataExport> {
     })),
     storyViews: storyViews.map((row) => ({ story: row.story_id, at: iso(row.viewed_at) })),
     blocks: blocks.map((row) => ({ wallet: row.blocked, since: iso(row.created_at) })),
+    notifications: notifications.map((row) => ({
+      kind: row.kind,
+      actor: row.actor,
+      post: row.post,
+      amount: row.amount === null ? null : BigInt(row.amount).toString(),
+      detail: typeof row.detail === "string" ? (JSON.parse(row.detail) as unknown) : row.detail,
+      at: iso(row.created_at),
+      readAt: row.read_at ? iso(row.read_at) : null,
+    })),
+    mutedNotifications: (() => {
+      const muted = notificationSettings[0]?.muted;
+      const parsed = typeof muted === "string" ? (JSON.parse(muted) as unknown) : muted;
+      return Array.isArray(parsed) ? parsed.filter((kind): kind is string => typeof kind === "string") : [];
+    })(),
     files,
     posts: posts.map((row) => ({
       contentHash: row.content_hash,
@@ -296,6 +325,14 @@ const DELETE_ROWS_SQL = /* sql */ `
     gone_follows as (delete from follows where follower = $1 returning 1),
     gone_profile as (delete from profiles where wallet = $1 returning 1),
     gone_blocks as (delete from blocks where blocker = $1 returning 1),
+    -- Notifications this wallet received, its switches, and the off-chain events it caused
+    -- (its comments, follows and stories are gone, so news of them goes too).
+    gone_notifications as (
+      delete from notifications
+      where recipient = $1 or (actor = $1 and kind in ('comment', 'follower', 'story'))
+      returning 1
+    ),
+    gone_notification_settings as (delete from notification_settings where wallet = $1 returning 1),
     gone_files as (
       delete from media
       where owner = $1 and key in (select jsonb_array_elements_text($2::jsonb))
@@ -309,7 +346,9 @@ const DELETE_ROWS_SQL = /* sql */ `
     (select count(*) from gone_stories)::int as stories,
     (select count(*) from gone_views)::int as story_views,
     (select count(*) from gone_files)::int as files,
-    (select count(*) from gone_blocks)::int as blocks`;
+    (select count(*) from gone_blocks)::int as blocks,
+    (select count(*) from gone_notifications)::int as notifications,
+    (select count(*) from gone_notification_settings)::int as notification_settings`;
 
 /**
  * Deletes the off-chain data of one wallet: profile details and avatar, comments, likes, the

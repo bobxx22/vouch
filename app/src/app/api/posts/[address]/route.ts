@@ -1,8 +1,9 @@
 import { isAddress } from "@solana/kit";
 
-import { fail, parseAddress, route } from "@/lib/server/api";
+import { fail, later, parseAddress, route } from "@/lib/server/api";
 import { getContribution } from "@/lib/server/chain";
 import { query } from "@/lib/server/db";
+import { noticeSettledWheel } from "@/lib/server/notifications";
 import { getPostDto } from "@/lib/server/posts";
 import { getSessionWallet } from "@/lib/server/session";
 
@@ -14,6 +15,8 @@ export const GET = route(async (request: Request, ctx: RouteContext<"/api/posts/
   const address = parseAddress((await ctx.params).address, "post address");
   const post = await getPostDto(address);
   if (!post) fail(404, "This post does not exist on-chain.");
+  // A wheel that stopped notifies its creator and backers once, whoever reads it first.
+  later(() => noticeSettledWheel(post));
 
   const viewer = new URL(request.url).searchParams.get("viewer");
   const [sessionWallet, contribution] = await Promise.all([

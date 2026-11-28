@@ -245,4 +245,31 @@ alter table closed_accounts enable row level security;`,
 create index if not exists blocks_blocked_idx on blocks (blocked);
 alter table blocks enable row level security;`,
   },
+  {
+    // Notifications (see lib/server/notifications.ts) and the kinds each wallet switched off.
+    // `dedupe` names the event, so the same event never reaches anyone twice.
+    id: "2026-11-28-notifications",
+    sql: `create table if not exists notifications (
+  id          bigserial primary key,
+  recipient   text not null,
+  kind        text not null,
+  actor       text,
+  post        text,
+  amount      bigint,
+  detail      jsonb not null default '{}'::jsonb,
+  dedupe      text not null,
+  created_at  timestamptz not null default now(),
+  read_at     timestamptz,
+  unique (recipient, dedupe)
+);
+create index if not exists notifications_recipient_idx on notifications (recipient, id desc);
+create index if not exists notifications_dedupe_idx on notifications (dedupe);
+create table if not exists notification_settings (
+  wallet      text primary key,
+  muted       jsonb not null default '[]'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+alter table notifications enable row level security;
+alter table notification_settings enable row level security;`,
+  },
 ];
