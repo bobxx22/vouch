@@ -14,9 +14,10 @@ import type { ProfileDto } from "@/lib/shared/types";
 import { profilePda } from "@/lib/solana/pdas";
 
 /**
- * The small line of figures under a profile's name: money received and followers, then the
- * two reputation figures (see `lib/shared/reputation.ts`). Each one opens an explanation of
- * what it is, how it is counted and where it is read from.
+ * The figures of a profile, as large numbers with a caption each (numbers are the loudest
+ * type of the interface): money received and followers, then the two reputation figures (see
+ * `lib/shared/reputation.ts`). Each one opens an explanation of what it is, how it is counted
+ * and where it is read from.
  */
 export function ProfileMetrics({ profile }: { profile: ProfileDto }) {
   const t = useT();
@@ -47,19 +48,14 @@ export function ProfileMetrics({ profile }: { profile: ProfileDto }) {
 
   return (
     <div
-      className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1.5 text-[14px]"
+      className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 min-[520px]:flex min-[520px]:flex-wrap min-[520px]:gap-x-9"
       role="group"
       aria-label={r.aria}
     >
       <Explainer
         label={r.explainAria(r.received.title)}
         title={r.received.title}
-        trigger={
-          <>
-            <Value>{received}</Value>
-            <Label>{r.receivedLabel}</Label>
-          </>
-        }
+        trigger={<Metric value={received} label={r.receivedLabel} />}
       >
         <Explanation
           value={formatUsd(profile.totalReceived)}
@@ -73,12 +69,7 @@ export function ProfileMetrics({ profile }: { profile: ProfileDto }) {
       <Explainer
         label={r.explainAria(r.followers.title)}
         title={r.followers.title}
-        trigger={
-          <>
-            <Value>{followers}</Value>
-            <Label>{r.followersLabel(profile.followers)}</Label>
-          </>
-        }
+        trigger={<Metric value={followers} label={r.followersLabel(profile.followers)} />}
       >
         <Explanation
           value={followers}
@@ -91,13 +82,7 @@ export function ProfileMetrics({ profile }: { profile: ProfileDto }) {
       <Explainer
         label={r.explainAria(r.reliability.title)}
         title={r.reliability.title}
-        trigger={
-          <>
-            <Label>{r.reliability.title}</Label>
-            <Value>{reliabilityValue}</Value>
-            <span className="text-faint">{reliabilityCaption}</span>
-          </>
-        }
+        trigger={<Metric value={reliabilityValue} label={r.reliability.title} caption={reliabilityCaption} />}
       >
         <Explanation
           value={reliabilityValue}
@@ -112,11 +97,7 @@ export function ProfileMetrics({ profile }: { profile: ProfileDto }) {
         label={r.explainAria(r.trackRecord.title)}
         title={r.trackRecord.title}
         trigger={
-          <>
-            <Label>{r.trackRecord.title}</Label>
-            <Value>{formatCount(record.total)}</Value>
-            <span className="text-faint">{r.completed(record.total)}</span>
-          </>
+          <Metric value={formatCount(record.total)} label={r.trackRecord.title} caption={r.completed(record.total)} />
         }
       >
         <Explanation
@@ -131,12 +112,15 @@ export function ProfileMetrics({ profile }: { profile: ProfileDto }) {
   );
 }
 
-function Value({ children }: { children: ReactNode }) {
-  return <span className="nums font-medium whitespace-nowrap text-ink">{children}</span>;
-}
-
-function Label({ children }: { children: ReactNode }) {
-  return <span className="whitespace-nowrap text-muted">{children}</span>;
+/** One figure: the number, what it is, and a line of detail under it when there is one. */
+function Metric({ value, label, caption }: { value: ReactNode; label: string; caption?: string }) {
+  return (
+    <span className="flex min-w-0 flex-col items-start py-0.5">
+      <span className="stat text-[26px] whitespace-nowrap text-ink sm:text-[30px]">{value}</span>
+      <span className="mt-1.5 text-[13px] leading-snug font-medium text-muted">{label}</span>
+      {caption ? <span className="text-[12px] leading-snug text-faint">{caption}</span> : null}
+    </span>
+  );
 }
 
 function Explanation({

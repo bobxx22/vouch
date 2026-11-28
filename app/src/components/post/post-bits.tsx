@@ -70,7 +70,7 @@ export function StatusTag({ post, onMedia = false }: { post: PostDto; onMedia?: 
  * Light of a kind, used only for the generated backdrop of posts without media: where the
  * glow sits and how strong it is. Green is kept weaker, because green also means "state".
  */
-const KIND_GLOW: Record<PostDto["kind"], { colour: string; strength: number }> = {
+export const KIND_GLOW: Record<PostDto["kind"], { colour: string; strength: number }> = {
   ask: { colour: "153 69 255", strength: 0.62 },
   promise: { colour: "20 241 149", strength: 0.4 },
   auction: { colour: "220 31 255", strength: 0.5 },

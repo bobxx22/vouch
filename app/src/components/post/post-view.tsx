@@ -50,7 +50,7 @@ import { vaultPda } from "@/lib/solana/pdas";
 import { useStreamer } from "@/lib/client/streamer";
 
 import { ContributeSheet } from "./contribute-sheet";
-import { FundingFigure, KindTag, StatusTag } from "./post-bits";
+import { FundingFigure, KIND_GLOW, KindTag, StatusTag } from "./post-bits";
 
 /**
  * A post page. The address comes from the route, or from `address` when the page is shown under
@@ -122,8 +122,21 @@ export function PostView({ address }: { address?: string } = {}) {
     setContributeOpen(true);
   };
 
+  const glow = KIND_GLOW[post.kind];
+
   return (
-    <article>
+    <article className="relative isolate">
+      {/* The colour of the kind, as a soft light behind the title (the same glow a post
+          without a picture wears in the grid), so a page says what it is before it is read. */}
+      {media ? null : (
+        <div
+          className="pointer-events-none absolute -top-24 -left-28 -z-10 h-[460px] w-[min(760px,100vw)] max-sm:-left-4"
+          style={{
+            background: `radial-gradient(closest-side, rgb(${glow.colour} / ${glow.strength * 0.42}) 0%, rgb(${glow.colour} / ${glow.strength * 0.12}) 55%, transparent 100%)`,
+          }}
+          aria-hidden
+        />
+      )}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="min-w-0">
           {media ? (

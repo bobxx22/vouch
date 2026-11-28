@@ -1,5 +1,6 @@
 "use client";
 
+import { clsx } from "clsx";
 import { address as toAddress } from "@solana/kit";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -294,7 +295,8 @@ function Profile({
             </ul>
           ) : null}
 
-          {/* On phones the row is tightened, and sharing is its icon, so the three fit one line. */}
+          {/* On phones the two actions share the row equally; the icon actions of someone
+              else's profile move up beside the picture, where the row has no room for them. */}
           <div className="mt-5 flex flex-wrap gap-2 max-sm:[&>button]:px-5">
             {isOwn && profile.closed ? (
               // A closed account writes nothing off-chain until it is reopened.
@@ -320,11 +322,16 @@ function Profile({
               </>
             ) : profile.closed || blocked ? null : (
               <>
-                <Button icon={<HandCoins className="size-4" aria-hidden />} onClick={() => setTipOpen(true)}>
+                <Button
+                  icon={<HandCoins className="size-4" aria-hidden />}
+                  className="max-sm:flex-1"
+                  onClick={() => setTipOpen(true)}
+                >
                   {t.profile.sendTip}
                 </Button>
                 <Button
                   variant="secondary"
+                  className="max-sm:flex-1"
                   loading={followBusy}
                   icon={
                     following ? (
@@ -341,30 +348,37 @@ function Profile({
               </>
             )}
             {/* Sharing and settings are text: the row has one filled action at most. */}
-            <Button
-              variant="ghost"
-              aria-label={t.profile.shareAria}
-              icon={<Share2 className="size-4" aria-hidden />}
-              className="max-sm:!px-3.5"
-              onClick={() => setShareOpen(true)}
+            <div
+              className={clsx(
+                "flex gap-1 sm:gap-2",
+                !isOwn && "max-sm:absolute max-sm:top-0 max-sm:right-0 max-sm:-mr-2",
+              )}
             >
-              <span className="max-sm:sr-only">{t.common.share}</span>
-            </Button>
-            {!isOwn && profile.onChain && profile.username && !profile.closed && !blocked ? (
-              <PayWithPhone
-                target={{ kind: "profile", username: profile.username, handle: handleOf(profile) }}
-                className="max-sm:!px-3.5"
-              />
-            ) : null}
-            {isOwn ? null : (
               <Button
                 variant="ghost"
-                aria-label={t.blocking.more(handleOf(profile))}
-                icon={<Ellipsis className="size-4" aria-hidden />}
-                className="!px-3.5"
-                onClick={() => setMoreOpen(true)}
-              />
-            )}
+                aria-label={t.profile.shareAria}
+                icon={<Share2 className="size-4" aria-hidden />}
+                className="max-sm:!px-3.5"
+                onClick={() => setShareOpen(true)}
+              >
+                <span className="max-sm:sr-only">{t.common.share}</span>
+              </Button>
+              {!isOwn && profile.onChain && profile.username && !profile.closed && !blocked ? (
+                <PayWithPhone
+                  target={{ kind: "profile", username: profile.username, handle: handleOf(profile) }}
+                  className="max-sm:!px-3.5"
+                />
+              ) : null}
+              {isOwn ? null : (
+                <Button
+                  variant="ghost"
+                  aria-label={t.blocking.more(handleOf(profile))}
+                  icon={<Ellipsis className="size-4" aria-hidden />}
+                  className="!px-3.5"
+                  onClick={() => setMoreOpen(true)}
+                />
+              )}
+            </div>
           </div>
 
           {blocked ? (

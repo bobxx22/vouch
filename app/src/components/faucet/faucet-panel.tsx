@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { useUi } from "@/app/providers";
 import { Button } from "@/components/ui/button";
+import { ShaderBackdrop } from "@/components/ui/shader-backdrop";
 import { figureSize } from "@/components/ui/figure";
 import { AddressPill } from "@/components/ui/misc";
 import { isStreamer } from "@/lib/client/streamer";
@@ -83,7 +84,13 @@ export function FaucetPanel() {
   const canSelfClaim = (balances.data?.sol ?? 0n) >= MIN_SOL_TO_SELF_CLAIM;
 
   return (
-    <div className="mx-auto max-w-2xl py-4 lg:py-10">
+    <div className="relative isolate mx-auto max-w-2xl py-4 lg:py-10">
+      {/* The light of the page: a live aurora behind the claim and the balances, fading into
+          the stage below (CSS light without WebGPU or with reduced motion). */}
+      <ShaderBackdrop
+        scene="aurora"
+        className="-z-10 -mx-4 -mt-5 h-[460px] [mask-image:radial-gradient(120%_90%_at_50%_0%,black_30%,transparent_72%)] sm:-mx-24 sm:h-[540px] lg:-mt-10"
+      />
       {/* A two-weight headline: the claim in the title weight, its second half light. */}
       <h1 className="display text-[44px] wrap-anywhere sm:text-[64px]">
         {fc.headline}

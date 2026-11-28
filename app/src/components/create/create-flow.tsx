@@ -38,9 +38,9 @@ const HOUR = 3600;
 const DAY = 86_400;
 
 const KINDS: { kind: Kind; icon: ReactNode }[] = [
-  { kind: "ask", icon: <HandCoins className="size-5" aria-hidden /> },
-  { kind: "promise", icon: <Handshake className="size-5" aria-hidden /> },
-  { kind: "auction", icon: <Disc3 className="size-5" aria-hidden /> },
+  { kind: "ask", icon: <HandCoins className="size-5 text-kind-ask" aria-hidden /> },
+  { kind: "promise", icon: <Handshake className="size-5 text-kind-promise" aria-hidden /> },
+  { kind: "auction", icon: <Disc3 className="size-5 text-kind-auction" aria-hidden /> },
 ];
 
 // Time windows in seconds; the chips name them in the language on screen.

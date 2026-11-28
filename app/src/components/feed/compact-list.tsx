@@ -2,9 +2,10 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { clsx } from "clsx";
-import { Clock, Disc3, HandCoins, Handshake, MessageCircle } from "lucide-react";
+import { Clock, HandCoins, MessageCircle } from "lucide-react";
 import { memo, useState } from "react";
 
+import { KIND_ICON, KindMark } from "@/components/post/post-bits";
 import { PostMenu } from "@/components/post/post-menu";
 import { Button } from "@/components/ui/button";
 import { Countdown, Skeleton } from "@/components/ui/misc";
@@ -19,13 +20,14 @@ import type { PostDto } from "@/lib/shared/types";
 import { NextPage } from "./feed-list";
 import { Highlight } from "./search";
 
-const KIND_ICON = { ask: HandCoins, promise: Handshake, auction: Disc3 } as const;
-
-/** The tint of each kind's thumbnail when a post has no picture. */
+/**
+ * The tint of each kind's thumbnail when a post has no picture: the same colour of the kind
+ * as its glow in the grid and on the post page (asks purple, promises green, auctions magenta).
+ */
 const KIND_TINT = {
-  ask: "from-[#14f195]/25 to-[#14f195]/5 text-green",
-  promise: "from-[#9945ff]/35 to-[#9945ff]/5 text-purple-soft",
-  auction: "from-[#dc1fff]/30 to-[#dc1fff]/5 text-[#f0a6ff]",
+  ask: "from-[#9945ff]/35 to-[#9945ff]/5 text-kind-ask",
+  promise: "from-[#14f195]/25 to-[#14f195]/5 text-kind-promise",
+  auction: "from-[#dc1fff]/30 to-[#dc1fff]/5 text-kind-auction",
 } as const;
 
 type Props = {
@@ -110,15 +112,17 @@ const CompactRow = memo(function CompactRow({
           </h2>
           <PostMenu post={post} onShare={onShare} className="-mt-1.5 -mr-2" />
         </div>
-        <p className="mt-0.5 truncate text-[12px] text-muted">
+        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] text-muted">
           <Link
             href={`/u/${post.author.username ?? post.author.wallet}`}
-            className="rounded-sm hover:text-ink"
+            className="min-w-0 truncate rounded-sm hover:text-ink"
           >
             {handleOf(post.author)}
           </Link>
-          {" · "}
-          {t.post.kinds[post.kind]} · {timeAgo(post.createdTs)}
+          <span aria-hidden>·</span>
+          <KindMark kind={post.kind} className="shrink-0 text-ink/80" />
+          <span aria-hidden>·</span>
+          <span className="shrink-0">{timeAgo(post.createdTs)}</span>
         </p>
 
         <div className="mt-2 flex items-center gap-3">
