@@ -96,6 +96,14 @@ html[data-i18n="pending"] body {
 }
 
 /*
+ * Streamer mode is applied before anything is shown: until the app has switched masking on,
+ * the page stays out of sight (the start-up script sets the first attribute, the app the second).
+ */
+html[data-streamer="on"]:not([data-streamer-ready]) body {
+  visibility: hidden;
+}
+
+/*
  * Reduced motion follows the system setting unless the person chose a side in Settings:
  * `data-motion="reduce"` turns it on, `data-motion="full"` turns it off. Redefining the two
  * built-in variants keeps every `motion-reduce:` / `motion-safe:` class in step with that.

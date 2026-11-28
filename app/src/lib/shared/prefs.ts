@@ -26,6 +26,8 @@ export const PREF_CHOICES = {
   locale: ["en", "ru"],
   /** Surfaces: the near-black stage, or the same palette a step lighter. */
   theme: ["dark", "dimmed"],
+  /** Streamer mode: hide everything that identifies an account (see lib/client/streamer.ts). */
+  streamer: ["off", "on"],
 } as const;
 
 export type Prefs = {
@@ -45,7 +47,10 @@ export const DEFAULT_PREFS: Prefs = Object.fromEntries(
  * only while it differs from the default, so the markup the server sends is always valid
  * for someone who never changed anything.
  */
-export const MIRRORED_PREFS = ["sidebar", "motion", "theme"] as const satisfies readonly PrefKey[];
+export const MIRRORED_PREFS = ["sidebar", "motion", "theme", "streamer"] as const satisfies readonly PrefKey[];
+
+/** What the tab title and the link-preview tags say while streamer mode is on. */
+export const STREAMER_TITLE = "Vouch";
 
 /** Reads a stored value. Anything unknown, outdated or corrupt falls back to the default. */
 export function parsePrefs(raw: string | null | undefined): Prefs {
@@ -90,6 +95,27 @@ export function prefsBootScript(): string {
     `for(var k in m)if(m[k].indexOf(p[k])>0)d.setAttribute("data-"+k,p[k]);` +
     `if(l.indexOf(p.locale)>0){d.lang=p.locale;d.setAttribute("data-i18n","pending");` +
     `setTimeout(function(){d.removeAttribute("data-i18n")},${LOCALE_REVEAL_TIMEOUT_MS})}` +
+    streamerBootScript() +
     `}catch(e){}})()`
+  );
+}
+
+/**
+ * Streamer mode before the first paint: the page stays hidden until the app has switched
+ * masking on (CSS keys on `data-streamer-ready`), and the tab title and link-preview tags,
+ * which the server fills with the name of a profile or post, are made neutral as soon as they
+ * appear, also when they are streamed in later. The timer is the same safety net as for the
+ * language; it is safe here because nothing personal is rendered without the app.
+ */
+function streamerBootScript(): string {
+  const title = JSON.stringify(STREAMER_TITLE);
+  return (
+    `if(p.streamer==="on"){` +
+    `var n=function(){if(d.getAttribute("data-streamer")!=="on")return;` +
+    `if(document.title!==${title})document.title=${title};` +
+    `var t=document.querySelectorAll('meta[property^="og:"],meta[name^="twitter:"],meta[name="description"]');` +
+    `for(var i=0;i<t.length;i++)if(t[i].getAttribute("content")!==${title})t[i].setAttribute("content",${title})};` +
+    `n();new MutationObserver(n).observe(d,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["content"]});` +
+    `setTimeout(function(){d.setAttribute("data-streamer-ready","")},${LOCALE_REVEAL_TIMEOUT_MS})}`
   );
 }

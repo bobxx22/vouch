@@ -10,12 +10,14 @@ import {
   Settings,
   UserRound,
 } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense, useEffect } from "react";
 
 import { useUi } from "@/app/providers";
 import { WalletButton } from "@/components/wallet/wallet-button";
+
+import { StreamerIndicator } from "./streamer";
+import { AppLink as Link } from "@/components/ui/sensitive";
 import { useMyProfile, useWallet } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 import { getPrefs, setPref, usePrefs } from "@/lib/client/prefs";
@@ -347,7 +349,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="size-1.5 rounded-full bg-green" aria-hidden />
             devnet
           </span>
-          <WalletButton />
+          <div className="flex min-w-0 items-center gap-2">
+            <StreamerIndicator />
+            <WalletButton />
+          </div>
         </div>
       </header>
 

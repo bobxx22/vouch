@@ -3,13 +3,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { Search, X } from "lucide-react";
-import Link from "next/link";
 import { createContext, type ReactNode, type RefObject, useContext, useMemo } from "react";
 
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
+import { AppLink as Link } from "@/components/ui/sensitive";
 import { api } from "@/lib/client/api";
-import { formatCount } from "@/lib/client/format";
+import { formatCount, handleOf } from "@/lib/client/format";
+import { MASK, maskIfStreamer, useStreamer } from "@/lib/client/streamer";
 import { useT } from "@/lib/client/i18n";
 import { matchRanges, normalizeSearch, SEARCH_MAX_CHARS } from "@/lib/shared/search";
 import type { PersonDto } from "@/lib/shared/types";
@@ -32,8 +33,11 @@ export function useSearchQuery(): string {
 }
 
 /** A text with every occurrence of the active query marked. */
-export function Highlight({ text }: { text: string }) {
+export function Highlight({ text: raw }: { text: string }) {
   const query = useSearchQuery();
+  // Streamer mode: addresses, @handles and amounts in the text are replaced first.
+  const streamer = useStreamer();
+  const text = streamer ? maskIfStreamer(raw) : raw;
   const parts = useMemo(() => {
     const ranges = query ? matchRanges(text, query) : [];
     if (ranges.length === 0) return null;
@@ -167,6 +171,7 @@ export function PeopleResults({ query }: { query: string }) {
 
 function PersonRow({ person }: { person: PersonDto }) {
   const t = useT();
+  const streamer = useStreamer();
   return (
     <Link
       href={`/u/${person.username ?? person.wallet}`}
@@ -175,7 +180,9 @@ function PersonRow({ person }: { person: PersonDto }) {
       <Avatar author={person} size={48} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium">
-          {person.username ? (
+          {streamer ? (
+            handleOf(person)
+          ) : person.username ? (
             <>
               @<Highlight text={person.username} />
             </>
@@ -184,13 +191,13 @@ function PersonRow({ person }: { person: PersonDto }) {
           )}
         </span>
         <span className="block truncate text-[13px] text-muted">
-          {person.displayName ? <Highlight text={person.displayName} /> : null}
-          {person.displayName && person.bio ? " · " : null}
-          {person.bio}
+          {person.displayName && !streamer ? <Highlight text={person.displayName} /> : null}
+          {person.displayName && !streamer && person.bio ? " · " : null}
+          {person.bio && !streamer ? person.bio : null}
         </span>
       </span>
       <span className="shrink-0 text-right">
-        <span className="stat block text-[17px]">{formatCount(person.followers)}</span>
+        <span className="stat block text-[17px]">{streamer ? MASK : formatCount(person.followers)}</span>
         <span className="eyebrow block text-faint">{t.feed.followersShort(person.followers)}</span>
       </span>
     </Link>

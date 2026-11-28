@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { useOrigin } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
+import { useStreamer } from "@/lib/client/streamer";
 
 type Props = {
   open: boolean;
@@ -32,6 +33,7 @@ function blinkUrl(actionUrl: string): string {
 export function ShareSheet({ open, onOpenChange, title, path, action, actionLabel }: Props) {
   const origin = useOrigin();
   const t = useT();
+  const streamer = useStreamer();
 
   const pageUrl = `${origin}${path}`;
   const blink = action ? blinkUrl(`${origin}${action}`) : null;
@@ -39,6 +41,9 @@ export function ShareSheet({ open, onOpenChange, title, path, action, actionLabe
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={title}>
+      {streamer ? (
+        <p className="text-[15px] leading-relaxed text-muted">{t.streamer.shareHidden}</p>
+      ) : (
       <div className="flex flex-col gap-6">
         <CopyRow label={t.shareSheet.link} value={pageUrl} />
 
@@ -65,6 +70,7 @@ export function ShareSheet({ open, onOpenChange, title, path, action, actionLabe
           </div>
         ) : null}
       </div>
+      )}
     </Sheet>
   );
 }

@@ -304,6 +304,45 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
 66. **A feed whose first page fails says so** (with a retry) instead of looking finished; found when
     the search ran against a server that had not applied its migration yet.
 
+67. **Streamer mode replaces, it does not blur.** Names and @usernames become "You" or a stand-in that
+    stays the same for the same wallet ("Creator #2", "Supporter #5", "Member #3"); avatars a neutral
+    disc without the initial; addresses, balances and every dollar or SOL amount `•••`; bios, profile
+    links, Explorer links, signatures, the share sheet's links and the profile form are not rendered;
+    pictures and videos of posts and stories give way to the generated backdrop or a notice. The real
+    value is not in the page at all (no attribute, no tooltip, no aria-label). One primitive
+    (`Sensitive`, plus `SafeText` for free text) and the formatting helpers (`handleOf`, `formatUsd`,
+    `shortAddress`, ...) carry it, so most screens needed no change of their own.
+68. **What stays on screen.** The content of a post (title, description, the funding percentage, the
+    countdown, the kind) stays, because it is what is being shown on stream; addresses, @handles and
+    amounts inside that text are masked (`maskText`), and the raised and goal amounts are hidden like
+    every other amount, because an exact figure can be matched to a transaction. Post supporter
+    counts and likes stay (they describe the post, not a person); followers do not.
+69. **Pseudonyms for the address bar.** With the mode on, every link to a profile or post (one helper,
+    `AppLink`, now behind every link of the app) points to `/s/<token>`: 17 base62 characters (101
+    bits, rejection sampling), unrelated to the page, valid at most 24 hours, the same token for the
+    same page within a session. The server keeps `token -> page` with the SHA-256 of a random secret
+    that lives in an HTTP-only, Secure, SameSite=Lax cookie (`streamer_links`, a numbered migration);
+    one request per screen asks for all of its links. A token that does not open (unknown, expired,
+    another browser's, no cookie) shows the same "This link has expired" page; checked byte for byte.
+    Turning the mode off deletes every token of the browser and puts the real address back; turning it
+    on again makes a new secret.
+70. **`/s/[token]` is a page, not a proxy rewrite.** The lookup needs the cookie and the database,
+    which a server component has as a matter of course (the proxy would need its own database access),
+    and the page sets neutral metadata of its own; reload, back and a new tab all work because the
+    server renders the target under the pseudonym. On enabling, `history.replaceState` swaps the
+    current address at once, and query parameters that could name someone (`q`, `viewer`, `creator`)
+    are dropped; the feed's search stays in memory while the mode is on.
+71. **Before the first paint.** The preference is mirrored on `<html>` by the start-up script, CSS
+    keeps the page hidden until masking is active (`data-streamer-ready`, 4 s safety timer), and a
+    mutation observer keeps the tab title and the link-preview tags at "Vouch" also when Next streams
+    a page's metadata in later. Shift+S switches it (the physical key, so a Cyrillic layout works); a
+    small amber indicator in the top bar opens Settings rather than turning the mode off.
+72. **A leak scanner instead of trust.** `__vouchStreamerScan()` (development) walks every text,
+    the attributes a person can see or hover, the title and the meta tags, and lists addresses,
+    @handles, amounts and profile links (`findLeaks`, unit-tested). Run on the feed, a profile, a post,
+    the story tray and player, the wallet panel and Settings: it found a full address in the wallet
+    button's label and post titles with amounts in two labels; all fixed, each screen now reports zero.
+
 ## Plan
 
 | Phase | Scope | State |
@@ -502,4 +541,14 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   length limit, filters, the backfill). Checked in the browser at 375 px and 1280 px. Also: the Support
   label in the feed card stays on 375 px phones now (the row is a size container; the label gives
   way below 21rem and shortens instead of overflowing). `pnpm typecheck`, `lint`, `test` (129) and
+  `build` pass.
+- **28 Nov, 09:50** — Streamer mode (decisions 67–72): masking across every screen, pseudonyms with
+  their table, routes and page, the switch (Settings, Shift+S, indicator), the boot-time guard, the
+  leak scanner. 15 new tests (tokens: format, uniqueness, even distribution, unrelated to the page,
+  reuse, expiry, deletion, other browser, no cookie, refused targets, no secret in the database;
+  masking and leak patterns). Checked in the browser: Shift+S on a profile swapped the address to
+  `/s/...` and the title to "Vouch"; a post opened through its pseudonym and survived a reload; Off
+  put `/p/...` back and the old pseudonym then showed "This link has expired"; 375 px in Russian and
+  Dimmed after a reload with the mode saved. One Next.js error fixed on the way (the pseudonym page
+  needed `connection()` before anything time-dependent). `pnpm typecheck`, `lint`, `test` (144) and
   `build` pass.

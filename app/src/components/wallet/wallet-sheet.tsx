@@ -7,7 +7,6 @@ import {
   useSelectAccount,
 } from "@solana/kit-plugin-wallet/react";
 import { ChevronRight, Droplets, LogOut, Settings, UserRound } from "lucide-react";
-import Link from "next/link";
 import { toast } from "sonner";
 
 import { useUi } from "@/app/providers";
@@ -15,9 +14,10 @@ import { Button } from "@/components/ui/button";
 import { figureSize } from "@/components/ui/figure";
 import { AddressPill } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
+import { AppLink as Link } from "@/components/ui/sensitive";
 import { DEMO_WALLET_NAME } from "@/lib/client/demo-wallet";
 import { describeError } from "@/lib/client/errors";
-import { formatSol, formatUsd, shortAddress } from "@/lib/client/format";
+import { formatSol, formatUsd, handleOf, shortAddress } from "@/lib/client/format";
 import { useBalances, useDisconnectWallet, useMyProfile, useWallet } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 
@@ -135,7 +135,7 @@ export function WalletSheet({
             href={username ? `/u/${username}` : `/u/${address}`}
             icon={<UserRound className="size-5" aria-hidden />}
             label={t.wallet.yourProfile}
-            hint={username ? `@${username}` : t.wallet.claimHint}
+            hint={username ? handleOf({ username, wallet: address }) : t.wallet.claimHint}
             onNavigate={() => onOpenChange(false)}
           />
           <SheetLink

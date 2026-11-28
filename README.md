@@ -256,6 +256,13 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     feed: the query is in the address, works with the kind filter, the order and every view, marks
     what matched, and treats "Собака" and "собака", "ё" and "е" alike. The server compares folded
     copies with a parameterised LIKE whose own characters (`%`, `_`) are escaped.
+  - **Streamer mode** (Settings, or Shift+S) for showing the app on a stream: names, @usernames,
+    avatars, wallet addresses, balances, amounts, bios, links, Explorer links and post or story
+    pictures are replaced by neutral stand-ins ("Creator #2", "$•••"), not blurred, and the tab title
+    stays "Vouch". Links to profiles and posts carry random pseudonyms (`/s/<token>`) that only the
+    browser that asked for them can open (a secret in an HTTP-only cookie, its hash on the server),
+    for at most a day; reload and the back button still work. A development scanner checks every
+    screen for leftover addresses, handles and amounts.
   - Cloud deployment, testing on real phones and wallets, the demo video. _Updated at submission._
 
 Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and

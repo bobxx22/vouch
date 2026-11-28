@@ -4,7 +4,6 @@
 import { address as toAddress } from "@solana/kit";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, Share2, Users } from "lucide-react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -17,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Countdown, EmptyState, ExplorerLink, inputClass, Skeleton } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
 import { Sheet } from "@/components/ui/sheet";
+import { AppLink as Link, SafeText } from "@/components/ui/sensitive";
 import { api, ApiClientError } from "@/lib/client/api";
 import { apiErrorMessage } from "@/lib/client/errors";
 import {
@@ -42,17 +42,24 @@ import {
 import type { PostDto } from "@/lib/shared/types";
 import { cancelPost, claim, refund } from "@/lib/solana/actions";
 import { vaultPda } from "@/lib/solana/pdas";
+import { useStreamer } from "@/lib/client/streamer";
 
 import { ContributeSheet } from "./contribute-sheet";
 import { FundingFigure, KindTag, StatusTag } from "./post-bits";
 
-export function PostView() {
-  const { address: postAddress } = useParams<{ address: string }>();
+/**
+ * A post page. The address comes from the route, or from `address` when the page is shown under
+ * a streamer-mode pseudonym (`/s/<token>`), whose route says nothing about the post.
+ */
+export function PostView({ address }: { address?: string } = {}) {
+  const params = useParams<{ address?: string }>();
+  const postAddress = address ?? params.address;
   const { address: wallet } = useWallet();
   const query = usePost(postAddress, wallet);
   const config = useConfig();
   const now = useNow();
   const t = useT();
+  const streamer = useStreamer();
 
   const [contributeOpen, setContributeOpen] = useState(false);
   const [option, setOption] = useState<number | undefined>(undefined);
@@ -95,7 +102,8 @@ export function PostView() {
   const isCreator = wallet === post.creator;
   const isArbiter = Boolean(wallet) && wallet === config.data?.arbiter;
   const open = acceptsMoney(post, now || undefined);
-  const media = post.content?.media[0];
+  // Streamer mode: no picture or video of a post (it may show who is asking).
+  const media = streamer ? undefined : post.content?.media[0];
 
   const openContribute = (index?: number) => {
     setOption(index);
@@ -120,7 +128,9 @@ export function PostView() {
             <KindTag kind={post.kind} />
             <StatusTag post={post} />
           </div>
-          <h1 className="display mt-4 text-[34px] text-balance wrap-anywhere sm:text-[52px]">{post.title}</h1>
+          <h1 className="display mt-4 text-[34px] text-balance wrap-anywhere sm:text-[52px]">
+            <SafeText text={post.title} />
+          </h1>
 
           <Link
             href={`/u/${post.author.username ?? post.author.wallet}`}
@@ -139,7 +149,7 @@ export function PostView() {
 
           {post.content?.description ? (
             <p className="mt-6 max-w-2xl text-[17px] leading-relaxed wrap-anywhere whitespace-pre-line text-ink/85">
-              {post.content.description}
+              <SafeText text={post.content.description} />
             </p>
           ) : null}
         </div>
@@ -473,7 +483,7 @@ function Supporters({ post }: { post: PostDto }) {
                 href={`/u/${supporter.author.username ?? supporter.wallet}`}
                 className="min-w-0 flex-1 truncate rounded-sm font-medium hover:underline"
               >
-                {handleOf(supporter.author)}
+                {handleOf(supporter.author, "supporter")}
               </Link>
               <span className="stat text-lg">{formatUsd(supporter.amount)}</span>
             </li>
@@ -550,11 +560,11 @@ function Comments({ post }: { post: PostDto }) {
               <Avatar author={comment.author} size={32} />
               <div className="min-w-0">
                 <p className="text-[13px]">
-                  <span className="font-medium">{handleOf(comment.author)}</span>{" "}
+                  <span className="font-medium">{handleOf(comment.author, "member")}</span>{" "}
                   <span className="text-faint">{timeAgo(comment.createdAt)}</span>
                 </p>
                 <p className="mt-0.5 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">
-                  {comment.body}
+                  <SafeText text={comment.body} />
                 </p>
               </div>
             </li>

@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { AddressPill, ExplorerLink, inputClass } from "@/components/ui/misc";
+import { SafeText } from "@/components/ui/sensitive";
 import { api } from "@/lib/client/api";
 import { formatDateTime, formatNumber, formatUsd } from "@/lib/client/format";
 import { useNow, useTx } from "@/lib/client/hooks";
@@ -218,7 +219,7 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                         isOut && "line-through",
                       )}
                     >
-                      {option.label}
+                      <SafeText text={option.label} />
                     </span>
                     <span className={clsx("mt-0.5 block text-[12px]", isWinner ? "text-green" : "text-muted")}>
                       {isWinner
@@ -400,7 +401,9 @@ export function AuctionPanel({ post, isCreator, onBack }: Props) {
                   <li key={round.round} className="break-all">
                     <span className="text-ink">#{round.round + 1}</span>{" "}
                     {a.draw(round.target.toString(), round.totalWeight.toString())}{" "}
-                    <span className="text-ink">{auction.options[round.picked]?.label}</span>
+                    <span className="text-ink">
+                      <SafeText text={auction.options[round.picked]?.label ?? ""} />
+                    </span>
                   </li>
                 ))}
               </ol>

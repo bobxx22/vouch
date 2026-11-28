@@ -4,6 +4,7 @@
 import { clsx } from "clsx";
 import { useState } from "react";
 
+import { useStreamer } from "@/lib/client/streamer";
 import type { AuthorDto } from "@/lib/shared/types";
 
 type AvatarProps = {
@@ -30,7 +31,10 @@ function initialOf(author: AvatarProps["author"]): string {
 export function Avatar({ author, size = 40, ring = "none", className }: AvatarProps) {
   // A picture that fails to load falls back to the initial instead of a broken-image icon.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const pictureUrl = author.avatarUrl && author.avatarUrl !== failedUrl ? author.avatarUrl : null;
+  // Streamer mode: a neutral disc instead of a face or the first letter of a name.
+  const streamer = useStreamer();
+  const pictureUrl =
+    !streamer && author.avatarUrl && author.avatarUrl !== failedUrl ? author.avatarUrl : null;
   const ringWidth = ring === "none" ? 0 : Math.max(2, Math.round(size * 0.04));
   const gap = ring === "none" ? 0 : Math.max(2, Math.round(size * 0.05));
   const outer = size + (ringWidth + gap) * 2;
@@ -40,7 +44,12 @@ export function Avatar({ author, size = 40, ring = "none", className }: AvatarPr
       className="relative block shrink-0 overflow-hidden rounded-full bg-elev-2"
       style={{ width: size, height: size }}
     >
-      {pictureUrl ? (
+      {streamer ? (
+        <span
+          className="block size-full bg-[radial-gradient(120%_120%_at_30%_20%,#3a3a48_0%,#1b1b22_70%)]"
+          aria-hidden
+        />
+      ) : pictureUrl ? (
         <img
           src={pictureUrl}
           alt=""

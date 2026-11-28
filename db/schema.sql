@@ -154,3 +154,15 @@ insert into schema_migrations (id) values ('2026-11-28-story-overlay') on confli
 alter table post_content add column if not exists search_text text;
 alter table profiles add column if not exists search_text text;
 insert into schema_migrations (id) values ('2026-11-28-search-text') on conflict (id) do nothing;
+
+-- 2026-11-28-streamer-links
+create table if not exists streamer_links (
+  token        text primary key,
+  secret_hash  text not null,
+  target       text not null,
+  created_at   timestamptz not null default now(),
+  expires_at   timestamptz not null
+);
+create index if not exists streamer_links_secret_idx on streamer_links (secret_hash, target);
+alter table streamer_links enable row level security;
+insert into schema_migrations (id) values ('2026-11-28-streamer-links') on conflict (id) do nothing;

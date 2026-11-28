@@ -8,6 +8,7 @@ import { useUi } from "@/app/providers";
 import { Button } from "@/components/ui/button";
 import { figureSize } from "@/components/ui/figure";
 import { AddressPill } from "@/components/ui/misc";
+import { isStreamer } from "@/lib/client/streamer";
 import { api } from "@/lib/client/api";
 import { apiErrorMessage } from "@/lib/client/errors";
 import { formatSol, formatUsd } from "@/lib/client/format";
@@ -55,10 +56,13 @@ export function FaucetPanel() {
       toast.success(title, {
         id,
         description,
-        action: {
-          label: t.common.explorer,
-          onClick: () => window.open(explorerTxUrl(result.signature), "_blank", "noopener"),
-        },
+        // In streamer mode the transaction would show the wallet that received the funds.
+        action: isStreamer()
+          ? undefined
+          : {
+              label: t.common.explorer,
+              onClick: () => window.open(explorerTxUrl(result.signature), "_blank", "noopener"),
+            },
       });
       refreshBalances();
     } catch (error) {

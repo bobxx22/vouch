@@ -331,6 +331,25 @@ hub and the browser's own theme colour, so the theme is ten variable overrides u
 change. The visual rules themselves (colour, type, shape, where the gradient may appear) are in
 [design-system.md](design-system.md).
 
+## Streamer mode
+
+A switch for showing the app on a stream (Settings, or Shift+S). It changes what this browser shows,
+never what the server stores.
+
+- **Nothing that identifies an account is rendered.** Names and usernames become "You" or a stand-in
+  that stays the same for the same wallet ("Creator #2"); avatars become a neutral disc; addresses,
+  balances and amounts become `•••`; bios, profile links, Explorer links, signatures, share links and
+  post or story pictures are left out. Post content stays, with addresses, @handles and amounts inside
+  it masked. One component (`Sensitive`) and the formatting helpers carry the rule.
+- **The address bar.** Links to profiles and posts point to `/s/<token>`, a random 17-character token.
+  The server keeps which page it stands for, bound to a secret that only this browser holds (an
+  HTTP-only cookie; the database keeps its hash). The page `/s/[token]` resolves it on the server and
+  renders the profile or post under the pseudonym, so reloads and the back button work. A token that
+  does not open, for whatever reason, gets the same neutral page. Turning the mode off deletes every
+  token of the browser.
+- **Before the first paint.** The start-up script applies the saved choice and keeps the page hidden
+  until masking is active, and it keeps the tab title and link-preview tags neutral as they stream in.
+
 ## Languages
 
 The interface speaks English and Russian. Each language is one file in `app/src/lib/i18n`:

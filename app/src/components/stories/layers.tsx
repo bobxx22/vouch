@@ -16,6 +16,7 @@ import {
   type TextBlock,
   textColors,
 } from "@/lib/client/story-canvas";
+import { MASK, maskIfStreamer, useStreamer } from "@/lib/client/streamer";
 import { STORY_FONTS, type StoryFont, type StoryLayer, linkHost } from "@/lib/shared/story-overlay";
 
 /**
@@ -101,7 +102,9 @@ export type LayerContext = {
 };
 
 function TextVisual({ layer, fontsVersion }: { layer: Extract<StoryLayer, { type: "text" }>; fontsVersion?: number }) {
-  const text = displayText(layer);
+  // Streamer mode: an address, @handle or amount in the words is replaced before layout.
+  const streamer = useStreamer();
+  const text = streamer ? maskIfStreamer(displayText(layer)) : displayText(layer);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measured again once fonts load
   const block = useMemo(() => layoutText(text, layer.font), [text, layer.font, fontsVersion]);
   return <Block block={block} font={layer.font} align={layer.align} colors={textColors(layer)} />;
@@ -145,6 +148,7 @@ function Pill({ children, className }: { children: ReactNode; className?: string
 
 /** What a layer looks like, without its position. */
 export function LayerVisual({ layer, context }: { layer: StoryLayer; context: LayerContext }) {
+  const streamer = useStreamer();
   switch (layer.type) {
     case "text":
       return <TextVisual layer={layer} fontsVersion={context.fontsVersion} />;
@@ -165,13 +169,13 @@ export function LayerVisual({ layer, context }: { layer: StoryLayer; context: La
             {context.labels.support}
           </span>
           <span className="line-clamp-2 text-[4.6cqw] leading-[1.15] font-medium tracking-[-0.02em] wrap-anywhere">
-            {title ?? "…"}
+            {title ? maskIfStreamer(title) : "…"}
           </span>
         </span>
       );
     }
     case "mention":
-      return <Pill>@{layer.username}</Pill>;
+      return <Pill>@{streamer ? MASK : layer.username}</Pill>;
     case "link":
       return (
         <Pill>

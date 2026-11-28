@@ -28,6 +28,7 @@ import { api } from "./api";
 import { describeError } from "./errors";
 import { getT } from "./i18n";
 import type { AppClient } from "./solana";
+import { isStreamer } from "./streamer";
 
 export function useApp(): AppClient {
   return useClient<AppClient>();
@@ -270,10 +271,13 @@ export function useTx() {
         toast.success(options.success, {
           id,
           description: options.successDescription ?? getT().common.confirmedOnDevnet,
-          action: {
-            label: getT().common.explorer,
-            onClick: () => window.open(explorerTxUrl(signature), "_blank", "noopener"),
-          },
+          // In streamer mode the signature would lead straight to the account.
+          action: isStreamer()
+            ? undefined
+            : {
+                label: getT().common.explorer,
+                onClick: () => window.open(explorerTxUrl(signature), "_blank", "noopener"),
+              },
           duration: 6_000,
         });
         // Balances always change; the server caches chain reads for a moment, so refresh

@@ -2,6 +2,7 @@ import { LOCALE_TAGS, type Locale } from "@/lib/i18n";
 import { USDC_DECIMALS } from "@/lib/solana/deployment";
 
 import { getLocale, getT } from "./i18n";
+import { aliasOf, isStreamer, MASK, type Role } from "./streamer";
 
 /**
  * Formatting helpers. Amounts are bigint base units end to end; floats only appear at the
@@ -62,6 +63,8 @@ function formats(): Formats {
  * keeps the figures as short as the layouts were drawn for.
  */
 export function formatUsd(base: bigint | string, options: { compact?: boolean } = {}): string {
+  // Streamer mode: an amount could be matched to a transaction, so none is shown.
+  if (isStreamer()) return `$${MASK}`;
   const value = BigInt(base);
   const number = usdToNumber(value);
   const { whole, cents, compact } = formats();
@@ -97,24 +100,32 @@ export function percentOf(raised: bigint | string, goal: bigint | string): numbe
 }
 
 export function formatSol(lamports: bigint | string): string {
+  if (isStreamer()) return MASK;
   const value = Number(BigInt(lamports)) / 1e9;
   return formatNumber(value, value < 1 ? 4 : 2);
 }
 
 /** `7xKX…9fQ2` */
 export function shortAddress(value: string, edge = 4): string {
+  if (isStreamer()) return MASK;
   return value.length <= edge * 2 + 1 ? value : `${value.slice(0, edge)}…${value.slice(-edge)}`;
 }
 
-export function handleOf(author: { username: string | null; wallet: string }): string {
+/** "@nova", or a short address. In streamer mode a stand-in: "You", "Creator #2" (see `role`). */
+export function handleOf(author: { username: string | null; wallet: string }, role?: Role): string {
+  if (isStreamer()) return aliasOf(author.wallet, role);
   return author.username ? `@${author.username}` : shortAddress(author.wallet);
 }
 
-export function nameOf(author: {
-  displayName: string | null;
-  username: string | null;
-  wallet: string;
-}): string {
+export function nameOf(
+  author: {
+    displayName: string | null;
+    username: string | null;
+    wallet: string;
+  },
+  role?: Role,
+): string {
+  if (isStreamer()) return aliasOf(author.wallet, role);
   return author.displayName || (author.username ? `@${author.username}` : shortAddress(author.wallet));
 }
 

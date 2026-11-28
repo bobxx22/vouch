@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatUsd, shortAddress, timeLeft } from "@/lib/client/format";
 import { useNow } from "@/lib/client/hooks";
 import { useLocale, useT } from "@/lib/client/i18n";
+import { MASK, useStreamer } from "@/lib/client/streamer";
 import { explorerAddressUrl, explorerTxUrl } from "@/lib/solana/deployment";
 
 /** Middle-truncated address in monospace with one-tap copy and an Explorer link. */
@@ -20,6 +21,7 @@ export function AddressPill({
   className?: string;
 }) {
   const t = useT();
+  const streamer = useStreamer();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -34,6 +36,15 @@ export function AddressPill({
       // Clipboard access can be denied; the address stays selectable as a fallback.
     }
   };
+
+  // Streamer mode: no address, no copy button and no Explorer link (each would give it away).
+  if (streamer) {
+    return (
+      <span className={clsx("inline-flex items-center font-mono text-[13px] text-muted", className)}>
+        {MASK}
+      </span>
+    );
+  }
 
   return (
     <span className={clsx("inline-flex items-center gap-1 font-mono text-[13px] text-muted", className)}>
@@ -80,6 +91,9 @@ export function ExplorerLink({
   children: ReactNode;
   className?: string;
 }) {
+  // An Explorer link leads straight to the account: not shown in streamer mode.
+  const streamer = useStreamer();
+  if (streamer) return null;
   return (
     <a
       href={kind === "tx" ? explorerTxUrl(value) : explorerAddressUrl(value)}
@@ -150,6 +164,7 @@ export function Stat({
 
 export function Usd({ value, compact, className }: { value: bigint | string; compact?: boolean; className?: string }) {
   useLocale();
+  useStreamer();
   return <span className={clsx("nums", className)}>{formatUsd(value, { compact })}</span>;
 }
 

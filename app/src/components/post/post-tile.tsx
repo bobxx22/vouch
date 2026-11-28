@@ -1,10 +1,10 @@
 "use client";
 
 import { Clock } from "lucide-react";
-import Link from "next/link";
 
 import { Tag } from "@/components/ui/chip";
 import { Countdown } from "@/components/ui/misc";
+import { AppLink as Link } from "@/components/ui/sensitive";
 import { handleOf } from "@/lib/client/format";
 import type { PostDto } from "@/lib/shared/types";
 

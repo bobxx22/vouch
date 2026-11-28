@@ -12,8 +12,7 @@ import {
   UserCheck,
   UserPlus,
 } from "lucide-react";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -26,6 +25,13 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { AddressPill, EmptyState, Skeleton } from "@/components/ui/misc";
 import { TitleTab } from "@/components/ui/title-tabs";
+import {
+  HiddenWhileStreaming,
+  AppLink as Link,
+  SafeText,
+  Sensitive,
+  useAppNavigate,
+} from "@/components/ui/sensitive";
 import { api, ApiClientError } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
 import { formatCount, formatUsd, handleOf, nameOf } from "@/lib/client/format";
@@ -34,6 +40,7 @@ import { useT } from "@/lib/client/i18n";
 import { isRefundable, useFeed, useSupport } from "@/lib/client/posts";
 import { useProfile } from "@/lib/client/profiles";
 import { useStories } from "@/lib/client/stories";
+import { MASK, useStreamer } from "@/lib/client/streamer";
 import type { PostDto, ProfileDto } from "@/lib/shared/types";
 import { refund } from "@/lib/solana/actions";
 
@@ -42,10 +49,14 @@ import { EditProfileSheet } from "./edit-profile-sheet";
 import { ShareSheet } from "./share-sheet";
 import { TipSheet } from "./tip-sheet";
 
-export function ProfileView() {
-  const params = useParams<{ handle: string }>();
-  const handle = decodeURIComponent(params.handle);
-  const router = useRouter();
+/**
+ * A profile page. The handle comes from the route, or from `handle` when the page is shown under
+ * a streamer-mode pseudonym (`/s/<token>`).
+ */
+export function ProfileView({ handle: given }: { handle?: string } = {}) {
+  const params = useParams<{ handle?: string }>();
+  const handle = decodeURIComponent(given ?? params.handle ?? "me");
+  const navigate = useAppNavigate();
   const { address: wallet, ready } = useWallet();
   const { openWallet, openSettings } = useUi();
   const t = useT();
@@ -56,8 +67,8 @@ export function ProfileView() {
   const username = query.data?.profile.username;
 
   useEffect(() => {
-    if (isMe && username) router.replace(`/u/${username}`);
-  }, [isMe, username, router]);
+    if (isMe && username) navigate.replace(`/u/${username}`);
+  }, [isMe, username, navigate]);
 
   if (isMe && !wallet) {
     if (!ready) return <ProfileSkeleton />;
@@ -120,7 +131,7 @@ function ProfileSkeleton() {
 }
 
 function Profile({ profile, following }: { profile: ProfileDto; following: boolean }) {
-  const router = useRouter();
+  const navigate = useAppNavigate();
   const queryClient = useQueryClient();
   const { address: wallet } = useWallet();
   const { openSettings } = useUi();
@@ -129,6 +140,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
   const ensureSession = useEnsureSession();
 
   const isOwn = wallet === profile.wallet;
+  const streamer = useStreamer();
   const posts = useFeed({ creator: profile.wallet });
   const stories = useStories(profile.wallet, session.wallet);
   const mySupport = useSupport(!isOwn ? wallet : undefined, profile.wallet);
@@ -194,19 +206,30 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
           <h1 className="display text-[34px] wrap-anywhere sm:text-[52px]">{nameOf(profile)}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             {/* Without a display name the heading already is the @username. */}
-            {profile.username && profile.displayName ? (
-              <span className="text-[15px] font-medium text-muted">@{profile.username}</span>
+            {profile.username && profile.displayName && !streamer ? (
+              <span className="text-[15px] font-medium text-muted">
+                <Sensitive kind="handle" wallet={profile.wallet}>
+                  @{profile.username}
+                </Sensitive>
+              </span>
             ) : null}
             <AddressPill value={profile.wallet} />
           </div>
 
-          {profile.bio ? (
+          {/* Streamer mode: a bio and links say who someone is, so neither is shown. */}
+          {streamer && (profile.bio || profile.links.length > 0) ? (
+            <div className="mt-4">
+              <HiddenWhileStreaming />
+            </div>
+          ) : null}
+
+          {profile.bio && !streamer ? (
             <p className="mt-4 max-w-xl text-[16px] leading-relaxed wrap-anywhere whitespace-pre-line text-ink/85">
               {profile.bio}
             </p>
           ) : null}
 
-          {profile.links.length > 0 ? (
+          {profile.links.length > 0 && !streamer ? (
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
               {/* The server only stores web links; the check here is a second lock on the door. */}
               {profile.links.filter((link) => /^https?:\/\//i.test(link)).map((link) => (
@@ -302,7 +325,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
           label={t.profile.received}
         />
         <Figure
-          value={formatCount(profile.followers)}
+          value={streamer ? MASK : formatCount(profile.followers)}
           label={t.profile.followers(profile.followers)}
         />
         <Figure
@@ -333,7 +356,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
           <p className="mt-2 mb-5 max-w-lg text-[15px] leading-relaxed text-muted">
             {t.profile.claimBody}
           </p>
-          <ClaimUsername onDone={(name) => router.replace(`/u/${name}`)} />
+          <ClaimUsername onDone={(name) => navigate.replace(`/u/${name}`)} />
         </section>
       ) : null}
 
@@ -474,7 +497,9 @@ function Backing({ wallet }: { wallet: string }) {
               <KindTag kind={post.kind} />
               <StatusTag post={post} />
             </span>
-            <span className="mt-2 block truncate font-medium">{post.title}</span>
+            <span className="mt-2 block truncate font-medium">
+              <SafeText text={post.title} />
+            </span>
             <span className="block truncate text-[13px] text-muted">{handleOf(post.author)}</span>
           </Link>
           <span className="stat text-2xl">{formatUsd(amount)}</span>

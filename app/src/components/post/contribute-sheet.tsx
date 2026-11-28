@@ -17,6 +17,7 @@ import {
   parseUsd,
   usdInputValue,
 } from "@/lib/client/format";
+import { maskIfStreamer } from "@/lib/client/streamer";
 import { useBalances, useResetOnOpen, useTx, useWallet } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 import { acceptsMoney, moneyRule } from "@/lib/client/posts";
@@ -138,7 +139,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
       open={open}
       onOpenChange={onOpenChange}
       title={t.contribute.titles[post.kind]}
-      description={post.title}
+      description={maskIfStreamer(post.title)}
       footer={
         <div>
           {problem && address ? (

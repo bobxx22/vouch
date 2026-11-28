@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Tag } from "@/components/ui/chip";
 import { Countdown } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
+import { SafeText } from "@/components/ui/sensitive";
 import { formatCount, handleOf, percentOf } from "@/lib/client/format";
 import { useT } from "@/lib/client/i18n";
 import type { PostDto } from "@/lib/shared/types";
@@ -46,7 +47,7 @@ export function PostCard({ post, emphasis = false }: { post: PostDto; emphasis?:
 
         {/* Phone cards are short: two lines of title, two auction options. */}
         <h2 className="display mt-3 line-clamp-2 text-[26px] text-balance wrap-anywhere lg:line-clamp-3 lg:text-[28px]">
-          {post.title}
+          <SafeText text={post.title} />
         </h2>
 
         <div className="mt-4 lg:mt-5">

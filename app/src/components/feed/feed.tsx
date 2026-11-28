@@ -11,8 +11,7 @@ import {
   RotateCcw,
   Search,
 } from "lucide-react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ContributeSheet } from "@/components/post/contribute-sheet";
@@ -25,11 +24,13 @@ import { Countdown, EmptyState, Skeleton } from "@/components/ui/misc";
 import { Segmented } from "@/components/ui/segmented";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { TitleTab } from "@/components/ui/title-tabs";
+import { SafeText, AppLink as Link, useAppNavigate } from "@/components/ui/sensitive";
 import { formatCount, handleOf, nameOf } from "@/lib/client/format";
 import { useEnsureSession, useSession } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 import { type FeedParams, moneyRule, useFeedPages } from "@/lib/client/posts";
 import { setPref, usePrefs } from "@/lib/client/prefs";
+import { useStreamer } from "@/lib/client/streamer";
 import { normalizeSearch, SEARCH_MAX_CHARS } from "@/lib/shared/search";
 import type { PostDto } from "@/lib/shared/types";
 
@@ -75,10 +76,25 @@ function useFeedFilters() {
   const kind: Kind = KINDS.some((option) => option.value === kindParam) ? (kindParam as Kind) : "";
   const sortParam = search.get("sort") ?? "";
   const sort: Sort = SORTS.some((option) => option.value === sortParam) ? (sortParam as Sort) : "new";
-  const q = (search.get("q") ?? "").slice(0, SEARCH_MAX_CHARS);
-  const scope: Scope = search.get("scope") === "people" ? "people" : "posts";
+  // Streamer mode: what is searched for stays out of the address bar (it could be a name).
+  const streamer = useStreamer();
+  const [local, setLocal] = useState<{ q: string; scope: Scope }>({ q: "", scope: "posts" });
+  const streamerNow = useRef(streamer);
+  useEffect(() => {
+    streamerNow.current = streamer;
+  });
+  const q = streamer ? local.q : (search.get("q") ?? "").slice(0, SEARCH_MAX_CHARS);
+  const scope: Scope = streamer
+    ? local.scope
+    : search.get("scope") === "people"
+      ? "people"
+      : "posts";
 
   const update = useCallback((changes: Filters) => {
+    if (streamerNow.current && (changes.q !== undefined || changes.scope !== undefined)) {
+      setLocal((current) => ({ q: changes.q ?? current.q, scope: changes.scope ?? current.scope }));
+      changes = { ...changes, q: undefined, scope: undefined };
+    }
     const next = new URLSearchParams(window.location.search);
     const defaults = { tab: "explore", kind: "", sort: "new", q: "", scope: "posts" } as const;
     for (const [name, value] of Object.entries(changes)) {
@@ -94,7 +110,7 @@ function useFeedFilters() {
 }
 
 export function Feed() {
-  const router = useRouter();
+  const navigate = useAppNavigate();
   const session = useSession();
   const ensureSession = useEnsureSession();
   const t = useT();
@@ -507,7 +523,7 @@ export function Feed() {
                   posts={remaining}
                   onAdvance={() => top && setSeen((list) => [...list, top.address])}
                   onSupport={setSupporting}
-                  onOpen={(post) => router.push(`/p/${post.address}`)}
+                  onOpen={(post) => navigate.push(`/p/${post.address}`)}
                 />
               )}
             </div>
@@ -572,10 +588,12 @@ function FeedAside({ post }: { post: PostDto }) {
         </span>
       </Link>
 
-      <h2 className="display mt-7 text-[40px] text-balance wrap-anywhere">{post.title}</h2>
+      <h2 className="display mt-7 text-[40px] text-balance wrap-anywhere">
+        <SafeText text={post.title} />
+      </h2>
       {post.content?.description ? (
         <p className="mt-4 line-clamp-6 max-w-[60ch] text-[16px] leading-relaxed wrap-anywhere whitespace-pre-line text-muted">
-          {post.content.description}
+          <SafeText text={post.content.description} />
         </p>
       ) : null}
 

@@ -208,4 +208,18 @@ alter table profiles add column if not exists search_text text;`,
       }
     },
   },
+  {
+    // Streamer mode: pseudonyms for the address bar (see lib/server/streamer.ts). A token opens
+    // its page only with the browser's secret, of which only the hash is kept here.
+    id: "2026-11-28-streamer-links",
+    sql: `create table if not exists streamer_links (
+  token        text primary key,
+  secret_hash  text not null,
+  target       text not null,
+  created_at   timestamptz not null default now(),
+  expires_at   timestamptz not null
+);
+create index if not exists streamer_links_secret_idx on streamer_links (secret_hash, target);
+alter table streamer_links enable row level security;`,
+  },
 ];

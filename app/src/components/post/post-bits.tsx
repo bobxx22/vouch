@@ -7,9 +7,11 @@ import { useState } from "react";
 
 import { Tag } from "@/components/ui/chip";
 import { figureSize } from "@/components/ui/figure";
+import { SafeText } from "@/components/ui/sensitive";
 import { formatUsd, percentOf } from "@/lib/client/format";
 import { useT } from "@/lib/client/i18n";
 import { auctionPot, statusLabel } from "@/lib/client/posts";
+import { useStreamer } from "@/lib/client/streamer";
 import type { PostDto } from "@/lib/shared/types";
 
 const KIND_ICON = {
@@ -70,7 +72,9 @@ export function PostBackdrop({
 }) {
   // A picture that fails to load gives way to the generated backdrop, not to a broken-image icon.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const first = post.content?.media[0];
+  // Streamer mode: a picture may show a face or a place, so the backdrop is generated instead.
+  const streamer = useStreamer();
+  const first = streamer ? undefined : post.content?.media[0];
   const media = first && first.url !== failedUrl ? first : undefined;
   const glow = KIND_GLOW[post.kind];
   return (
@@ -195,7 +199,9 @@ export function AuctionBars({
                 index === 0 && share > 60 ? "text-black" : "text-ink",
               )}
             >
-              <span className="truncate">{option.label}</span>
+              <span className="truncate">
+                <SafeText text={option.label} />
+              </span>
               <span className={clsx("nums shrink-0", index === 0 && share > 90 ? "text-black" : "text-ink")}>
                 {formatUsd(option.amount, { compact: true })}
               </span>

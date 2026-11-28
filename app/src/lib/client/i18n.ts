@@ -28,6 +28,16 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/**
+ * Has every component that shows text render again, in the same language. Streamer mode uses
+ * it: names and amounts are formatted by helpers that do not subscribe to anything, so the
+ * components around them re-render by getting the dictionary anew.
+ */
+export function refreshText(): void {
+  active = { locale: active.locale, dictionary: { ...active.dictionary } };
+  listeners.forEach((listener) => listener());
+}
+
 /** The page may be shown again: the right language is in place (or could not be loaded). */
 function reveal(): void {
   document.documentElement.removeAttribute("data-i18n");

@@ -716,6 +716,31 @@ export const en = {
     },
   },
 
+  streamer: {
+    you: "You",
+    alias: {
+      creator: (number: number) => `Creator #${number}`,
+      supporter: (number: number) => `Supporter #${number}`,
+      member: (number: number) => `Member #${number}`,
+    },
+    indicator: "Streamer mode",
+    indicatorAria: "Streamer mode is on. Open settings to turn it off.",
+    on: "Streamer mode is on",
+    off: "Streamer mode is off",
+    hint: "Use full screen (F11) to hide the address bar; your browser may still suggest pages you visited earlier — consider a separate browser profile for streaming.",
+    setting: "Streamer mode",
+    settingHint:
+      "Hides names, usernames, avatars, wallet addresses, balances and amounts on this screen, and gives links random addresses. Nothing changes on the server. Shift+S switches it.",
+    section: "Streaming",
+    hidden: "Hidden in streamer mode",
+    mediaHidden: "Picture hidden in streamer mode",
+    shareHidden:
+      "Links are hidden in streamer mode: they would show viewers which page this is. Turn the mode off to share.",
+    editHidden: "Turn streamer mode off to edit your profile: the form shows your name and links.",
+    expiredTitle: "This link has expired.",
+    expiredBody: "Links opened in streamer mode work for a day, in the browser that opened them.",
+  },
+
   create: {
     kinds: {
       ask: {

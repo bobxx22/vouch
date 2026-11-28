@@ -4,7 +4,6 @@
 import { address as toAddress, type Address, type Instruction } from "@solana/kit";
 import { clsx } from "clsx";
 import { ArrowRight, Disc3, HandCoins, Handshake, ImagePlus, Plus, Trash2, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { type ReactNode, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -14,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Field, inputClass, Skeleton } from "@/components/ui/misc";
 import { AuctionMode, fetchProfile, FundingMode } from "@/generated/vouch";
+import { useAppNavigate } from "@/components/ui/sensitive";
 import { api } from "@/lib/client/api";
 import { apiErrorMessage, describeError } from "@/lib/client/errors";
 import {
@@ -59,7 +59,7 @@ const AUCTION_MODES = [
 type Media = { key: string; kind: "image" | "video"; preview: string; width?: number; height?: number };
 
 export function CreateFlow() {
-  const router = useRouter();
+  const navigate = useAppNavigate();
   const { client, address, ready } = useWallet();
   const { openWallet } = useUi();
   const profile = useProfile(address);
@@ -270,7 +270,7 @@ export function CreateFlow() {
           });
         }
       }
-      if (signature && post) router.push(`/p/${toAddress(post)}`);
+      if (signature && post) navigate.push(`/p/${toAddress(post)}`);
     } catch (error) {
       toast.error(c.notPublished, {
         description: apiErrorMessage(error, t.common.somethingWrong),

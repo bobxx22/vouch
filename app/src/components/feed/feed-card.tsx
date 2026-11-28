@@ -4,8 +4,6 @@
 import { clsx } from "clsx";
 import { Clock, HandCoins, Heart, MessageCircle, Send, Volume2, VolumeX } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { AuctionBars, FundingFigure, PostBackdrop } from "@/components/post/post-bits";
@@ -13,9 +11,11 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
+import { AppLink as Link, useAppNavigate } from "@/components/ui/sensitive";
 import { formatCount, handleOf, percentOf, timeAgo } from "@/lib/client/format";
 import { useT } from "@/lib/client/i18n";
 import { useReduceMotion } from "@/lib/client/prefs";
+import { maskIfStreamer, useStreamer } from "@/lib/client/streamer";
 import type { PostDto } from "@/lib/shared/types";
 
 import { type FocusTracker, useFocusTarget, useIsFocused } from "./focus";
@@ -42,12 +42,13 @@ type CardProps = {
  */
 export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onShare, onLike }: CardProps) {
   const t = useT();
-  const router = useRouter();
+  const navigate = useAppNavigate();
   const focused = useIsFocused(tracker, post.address);
   const ref = useFocusTarget(tracker, post.address);
   const href = `/p/${post.address}`;
   const profileHref = `/u/${post.author.username ?? post.author.wallet}`;
-  const hasMedia = Boolean(post.content?.media[0]);
+  const streamer = useStreamer();
+  const hasMedia = !streamer && Boolean(post.content?.media[0]);
   const liked = Boolean(post.liked);
 
   // A burst of the heart over the picture, once per double tap.
@@ -67,14 +68,14 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
       return;
     }
     lastTap.current = now;
-    openTimer.current = setTimeout(() => router.push(href), DOUBLE_TAP_MS);
+    openTimer.current = setTimeout(() => navigate.push(href), DOUBLE_TAP_MS);
   };
 
   return (
     <article
       ref={ref}
       data-post={post.address}
-      aria-label={post.title}
+      aria-label={maskIfStreamer(post.title)}
       className={clsx(
         // Cards far off screen skip rendering; their last measured height holds their place.
         "[contain-intrinsic-size:auto_760px] [content-visibility:auto]",
@@ -156,7 +157,7 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
         </div>
 
         {/* The money, as the largest type on the card; it opens the post. */}
-        <Link href={href} className="mt-3 block rounded-lg" aria-label={t.feed.openPost(post.title)}>
+        <Link href={href} className="mt-3 block rounded-lg" aria-label={t.feed.openPost(maskIfStreamer(post.title))}>
           <FundingFigure post={post} />
           {post.kind === "auction" ? (
             <AuctionBars post={post} rows={3} phoneRows={3} />
@@ -293,7 +294,9 @@ function HeartBurst({ burst }: { burst: number }) {
  */
 function FeedMedia({ post, focused }: { post: PostDto; focused: boolean }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const first = post.content?.media[0];
+  // Streamer mode: no picture or video of a post (it may show who is asking).
+  const streamer = useStreamer();
+  const first = streamer ? undefined : post.content?.media[0];
   const media = first && first.url !== failedUrl ? first : undefined;
 
   if (media?.kind === "image") {

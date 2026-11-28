@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Countdown, inputClass } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
 import { Sheet } from "@/components/ui/sheet";
+import { SafeText } from "@/components/ui/sensitive";
 import { api, uploadFile } from "@/lib/client/api";
 import { apiErrorMessage } from "@/lib/client/errors";
 import { formatDateTime, formatSpan, formatUsd, handleOf, percentOf } from "@/lib/client/format";
@@ -235,7 +236,9 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
         <div className="border-t border-line p-5 md:p-7">
           <h3 className="eyebrow text-faint">{t.promise.proof}</h3>
           {proof.data?.note ? (
-            <p className="mt-2 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">{proof.data.note}</p>
+            <p className="mt-2 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">
+              <SafeText text={proof.data.note} />
+            </p>
           ) : null}
           {proof.data?.url ? (
             proof.data.contentType?.startsWith("image/") ? (
@@ -313,7 +316,9 @@ export function PromisePanel({ post, isCreator, isArbiter, contribution }: Props
                 <Avatar author={note.author} size={32} />
                 <div className="min-w-0">
                   <p className="text-[13px] font-medium">{handleOf(note.author)}</p>
-                  <p className="mt-1 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">{note.reason}</p>
+                  <p className="mt-1 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line">
+                    <SafeText text={note.reason} />
+                  </p>
                 </div>
               </li>
             ))}

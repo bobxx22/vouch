@@ -10,7 +10,6 @@ import {
   Link2,
   Lock,
 } from "lucide-react";
-import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import { KindTag } from "@/components/post/post-bits";
@@ -18,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { inputClass } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
+import { AppLink as Link } from "@/components/ui/sensitive";
+import { maskIfStreamer } from "@/lib/client/streamer";
 import { api, ApiClientError } from "@/lib/client/api";
 import { cleanAmountInput, formatUsd, parseUsd } from "@/lib/client/format";
 import { useResetOnOpen } from "@/lib/client/hooks";
@@ -177,7 +178,7 @@ export function StickerSheet({
                     className="pressable flex w-full items-center gap-3 border-b border-line py-3.5 text-left hover:bg-white/4"
                   >
                     <KindTag kind={post.kind} />
-                    <span className="min-w-0 flex-1 truncate font-medium">{post.title}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{maskIfStreamer(post.title)}</span>
                   </button>
                 </li>
               ))}
@@ -391,7 +392,7 @@ export function AudienceSheet({
                         <option value="">{c.choosePost}</option>
                         {posts.map((entry) => (
                           <option key={entry.address} value={entry.address}>
-                            {entry.title}
+                            {maskIfStreamer(entry.title)}
                           </option>
                         ))}
                       </select>

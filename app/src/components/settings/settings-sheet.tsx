@@ -23,6 +23,7 @@ import {
 } from "@/lib/client/hooks";
 import { setLocale, useT } from "@/lib/client/i18n";
 import { setPref, usePrefs } from "@/lib/client/prefs";
+import { setStreamerMode } from "@/lib/client/streamer";
 import { wheelSound } from "@/lib/client/sound";
 import { type Locale, LOCALE_NAMES, LOCALES } from "@/lib/i18n";
 import { confirmsDeletion, deletionPhrase } from "@/lib/shared/user-data";
@@ -95,6 +96,20 @@ export function SettingsSheet({
               { value: "grid", label: s.grid },
             ]}
             onChange={(value) => setPref("feedView", value)}
+          />
+        </Row>
+      </Section>
+
+      <Section title={t.streamer.section}>
+        <Row label={t.streamer.setting} hint={t.streamer.settingHint}>
+          <Segmented
+            label={t.streamer.setting}
+            value={prefs.streamer}
+            options={[
+              { value: "off", label: s.off },
+              { value: "on", label: s.on },
+            ]}
+            onChange={(value) => void setStreamerMode(value === "on")}
           />
         </Row>
       </Section>

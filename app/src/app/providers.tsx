@@ -7,6 +7,7 @@ import { Toaster } from "sonner";
 
 import { DataToggle } from "@/components/dev/data-toggle";
 import { SettingsSheet } from "@/components/settings/settings-sheet";
+import { StreamerSync } from "@/components/shell/streamer";
 import { WalletSheet } from "@/components/wallet/wallet-sheet";
 import { registerDemoWallet } from "@/lib/client/demo-wallet";
 import { useSessionGuard } from "@/lib/client/hooks";
@@ -100,6 +101,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <UiContext.Provider value={ui}>
           <SessionGuard />
           <LocaleSync />
+          <StreamerSync />
           {children}
           <WalletSheet open={walletOpen} onOpenChange={setWalletOpen} />
           <SettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} />

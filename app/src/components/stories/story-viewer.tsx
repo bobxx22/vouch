@@ -12,7 +12,6 @@ import {
   useMotionValue,
   useTransform,
 } from "motion/react";
-import Link from "next/link";
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
@@ -34,6 +33,8 @@ import { Button } from "@/components/ui/button";
 import { Tag } from "@/components/ui/chip";
 import { figureSize } from "@/components/ui/figure";
 import { Progress } from "@/components/ui/progress";
+import { SafeText } from "@/components/ui/sensitive";
+import { AppLink as Link } from "@/components/ui/sensitive";
 import { api } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
 import { formatUsd, handleOf, percentOf, timeAgo } from "@/lib/client/format";
@@ -42,6 +43,7 @@ import { useLocale, useT } from "@/lib/client/i18n";
 import { usePost, useSupport } from "@/lib/client/posts";
 import { useReduceMotion } from "@/lib/client/prefs";
 import { framedMediaStyle } from "@/lib/client/story-canvas";
+import { maskIfStreamer, useStreamer } from "@/lib/client/streamer";
 import { useProfile } from "@/lib/client/profiles";
 import { accessLabel, useStories } from "@/lib/client/stories";
 import { LOCALE_TAGS } from "@/lib/i18n";
@@ -178,7 +180,9 @@ function Player({
   const empty = list !== undefined && list.length === 0;
   const playbackKey = storyId ?? (empty ? `empty:${creator.wallet}` : undefined);
   const unlocked = Boolean(story?.unlocked);
-  const needsMedia = unlocked && story?.kind !== "text";
+  // Streamer mode shows no story picture or video (it may show the creator), so nothing loads.
+  const streamer = useStreamer();
+  const needsMedia = unlocked && story?.kind !== "text" && !streamer;
   const mediaReady = !needsMedia || (storyId !== undefined && ready[storyId] !== undefined);
   const duration =
     story?.kind === "video" && storyId && ready[storyId] ? ready[storyId] : STILL_SECONDS;
@@ -379,6 +383,10 @@ function Player({
             <div className="size-full animate-pulse bg-white/6" />
           ) : !story.unlocked ? (
             <LockedBackdrop story={story} />
+          ) : streamer && story.kind !== "text" ? (
+            <div className="flex size-full items-center justify-center bg-section px-8">
+              <p className="eyebrow text-center text-faint">{t.streamer.mediaHidden}</p>
+            </div>
           ) : story.kind === "text" ? (
             <div
               className="flex size-full items-end p-6 pb-24"
@@ -394,7 +402,7 @@ function Player({
                       : "text-2xl",
                 )}
               >
-                {story.body}
+                <SafeText text={story.body ?? ""} />
               </p>
             </div>
           ) : story.overlay ? (
@@ -514,7 +522,7 @@ function Player({
         />
 
         {/* Stickers that react to a tap lie above that surface, in the same frame. */}
-        {story?.unlocked && story.overlay && story.overlay.layers.some(isInteractive) ? (
+        {story?.unlocked && !streamer && story.overlay && story.overlay.layers.some(isInteractive) ? (
           <div className="pointer-events-none absolute inset-0 [container-type:size]">
             <div className={FRAME_CLASS} style={FRAME_STYLE}>
               {story.overlay.layers.filter(isInteractive).map((layer) => (
@@ -800,7 +808,7 @@ function StickerAction({
         <button
           type="button"
           {...own}
-          aria-label={t.stories.supportSticker(post.data?.post.title ?? t.common.support)}
+          aria-label={t.stories.supportSticker(maskIfStreamer(post.data?.post.title ?? t.common.support))}
           onClick={() => onSupport(layer.post)}
         >
           {visual}

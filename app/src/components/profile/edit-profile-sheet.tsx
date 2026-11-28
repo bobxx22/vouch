@@ -9,6 +9,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
+import { useStreamer } from "@/lib/client/streamer";
 import { api } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
 import { useEnsureSession, useResetOnOpen } from "@/lib/client/hooks";
@@ -42,6 +43,7 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
   const ensureSession = useEnsureSession();
   const queryClient = useQueryClient();
   const t = useT();
+  const streamer = useStreamer();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [displayName, setDisplayName] = useState("");
@@ -111,6 +113,15 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
       setSaving(false);
     }
   };
+
+  // Streamer mode: the form would show the real name, bio and links.
+  if (streamer) {
+    return (
+      <Sheet open={open} onOpenChange={onOpenChange} title={t.editProfile.title}>
+        <p className="text-[15px] leading-relaxed text-muted">{t.streamer.editHidden}</p>
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet

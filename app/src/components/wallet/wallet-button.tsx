@@ -39,7 +39,8 @@ export function WalletButton() {
       type="button"
       onClick={openWallet}
       className="pressable flex h-9 items-center gap-2.5 rounded-full border border-line pr-3.5 pl-3 text-[13px] hover:border-line-strong hover:bg-white/5"
-      aria-label={t.wallet.buttonAria(address)}
+      // A short address (none in streamer mode), as on the button itself.
+      aria-label={t.wallet.buttonAria(shortAddress(address))}
     >
       <span className="size-1.5 shrink-0 rounded-full bg-green" aria-hidden />
       <span className="nums font-medium text-ink">
