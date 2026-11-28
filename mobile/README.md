@@ -123,7 +123,7 @@ one bundled with the SDK's CMake 3.22.1 is 1.10 and cannot create the deep objec
 
 ### Tests
 
-`npm test` runs 91 tests in Node against real React Native (only the native modules are stubbed):
+`npm test` runs 98 tests in Node against real React Native (only the native modules are stubbed):
 
 - every screen rendered and driven: the feed and its filters, a post with the whole payment (amount pad,
   presets, minimum, wallet stages, the confirmed state, the Explorer link, a refusal in words), the profile

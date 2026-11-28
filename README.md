@@ -285,7 +285,7 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     official Solana Mobile template. Wallet connection through Seeker Connect / Mobile Wallet Adapter,
     the feed, post and profile screens, contributions and tips built on the phone with the generated
     program client and signed in the wallet app, a devnet faucet button, Explorer links, the wheel of a
-    settled auction replayed and verified from its on-chain randomness, a signed APK. 95 tests: the
+    settled auction replayed and verified from its on-chain randomness, a signed APK. 102 tests: the
     screens rendered on real React Native, the wallet provider, sign / send / confirm, the wheel math
     against the Rust vectors and against three wheels settled on devnet.
   - **Collapsible navigation rail** on wide screens: a button and the `[` key, icons with tooltips when

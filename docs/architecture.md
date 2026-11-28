@@ -18,6 +18,7 @@ moment, how the wheel is fair, and how supporter-only stories are gated.
 - [Blinks](#blinks)
 - [Solana Pay](#solana-pay)
 - [Live updates](#live-updates)
+- [Android app](#android-app)
 - [Security notes](#security-notes)
 - [Known limits](#known-limits)
 
@@ -492,6 +493,48 @@ listens with the anonymous key and refetches the queries the hint names (the pos
 comments; the feed and the live column, at most every 4 s; the bell). A hint carries no data. Without the
 public Supabase keys (local development) the client does not connect and the pages keep refetching
 periodically.
+
+## Android app
+
+`mobile/` is a native Android client (Expo and React Native, from the official Solana Mobile template).
+It is a second front end to the same program and the same API; it adds no server and no on-chain code.
+
+```mermaid
+flowchart LR
+  subgraph Phone
+    A[Vouch app<br/>React Native]
+    W[Wallet app<br/>Phantom, Solflare, Seeker]
+  end
+  API[Vouch API<br/>feed, profiles, faucet, RPC proxy]
+  C[Solana devnet<br/>Vouch program]
+
+  A -- JSON, read only --> API
+  A -- "sign this (Mobile Wallet Adapter)" --> W
+  W -- signed transaction --> A
+  A -- send, poll status --> API
+  API -- RPC --> C
+```
+
+- **Reading.** Posts, profiles and supporters come from the same JSON routes the browser uses. The phone
+  holds no session: everything it shows is public chain data joined with public content.
+- **Paying.** `supporter_contribute` and `supporter_tip_creator` are built on the phone with the generated
+  client. The program-derived addresses (config, vault, contribution, supporter stats, the auction, token
+  accounts) are computed there too, with the app's own SHA-256, and tests hold them to Solana Kit's
+  derivation.
+- **Signing.** The app never holds a key. Through Seeker Connect (Mobile Wallet Adapter) it asks the wallet
+  app on the phone to authorize once on `solana:devnet`, then hands it each transaction. When the wallet
+  can sign without sending, the app broadcasts the signed bytes itself and polls the signature status; a
+  wallet that only signs-and-sends does the broadcast and the app only watches.
+- **Before the wallet opens** the transaction is simulated, so the program's refusals ("you cannot support
+  your own post", an empty wallet) are sentences in the payment sheet rather than failed transactions.
+- **The wheel.** The page of a settled wheel auction replays it: the same `draw(n)` as in
+  [The wheel and the VRF](#the-wheel-and-the-vrf), run on the phone over the randomness stored in the
+  `Auction` account, compared with the stored winner and knock-out order.
+- **The faucet** button calls the web app's sponsored faucet, so a new wallet has test USDC and SOL for
+  fees within seconds.
+
+What it does not do: create posts, claim, refund, review promises, spin a wheel, show stories. Those are
+on the web app.
 
 ## Security notes
 

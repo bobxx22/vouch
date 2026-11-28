@@ -72,6 +72,7 @@ describe('SeekerWalletProvider', () => {
 
     await waitFor(() => expect(screen.getByTestId('state').props.children).toBe('disconnected'))
     expect(SeekerConnect.configure).toHaveBeenCalledWith({
+      associationTimeoutMs: 60_000,
       chain: 'solana:devnet',
       identity: expect.objectContaining({ name: 'Vouch', uri: AppConfig.apiUrl }),
     })

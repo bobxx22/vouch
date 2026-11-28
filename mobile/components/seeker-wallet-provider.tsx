@@ -36,6 +36,12 @@ export interface SeekerWalletContextValue {
   ) => Promise<Signature>
 }
 
+/**
+ * How long the wallet app may take to start and answer. The library's default is 30 seconds;
+ * a cold start, a chooser between two wallets and a passcode can take longer on a slow phone.
+ */
+const ASSOCIATION_TIMEOUT_MS = 60_000
+
 const SeekerWalletContext = createContext<SeekerWalletContextValue>({} as SeekerWalletContextValue)
 
 export function useSeekerWallet() {
@@ -62,7 +68,7 @@ export function SeekerWalletProvider({
   const { data: authorization, isPending } = useQuery({
     queryKey,
     queryFn: async () => {
-      await SeekerConnect.configure({ chain, identity })
+      await SeekerConnect.configure({ associationTimeoutMs: ASSOCIATION_TIMEOUT_MS, chain, identity })
       const restored = await SeekerConnect.restore()
       return restored?.chain === chain ? restored : null
     },
@@ -71,7 +77,7 @@ export function SeekerWalletProvider({
   const { data: availability } = useQuery({
     queryKey: ['seeker-availability', chain],
     queryFn: async () => {
-      await SeekerConnect.configure({ chain, identity })
+      await SeekerConnect.configure({ associationTimeoutMs: ASSOCIATION_TIMEOUT_MS, chain, identity })
       return SeekerConnect.walletAvailability()
     },
   })
@@ -80,7 +86,7 @@ export function SeekerWalletProvider({
     const account = toAccount(authorization)
 
     async function seeker() {
-      await SeekerConnect.configure({ chain, identity })
+      await SeekerConnect.configure({ associationTimeoutMs: ASSOCIATION_TIMEOUT_MS, chain, identity })
       return SeekerConnect
     }
 
