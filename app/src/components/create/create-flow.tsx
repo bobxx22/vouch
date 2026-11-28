@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { useUi } from "@/app/providers";
 import { ClaimUsername } from "@/components/profile/claim-username";
+import { KIND_GLOW } from "@/components/post/post-bits";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Field, inputClass, Skeleton } from "@/components/ui/misc";
@@ -286,7 +287,7 @@ export function CreateFlow() {
 
   return (
     <form
-      className="mx-auto max-w-2xl"
+      className="relative isolate mx-auto max-w-2xl"
       onSubmit={(event) => {
         event.preventDefault();
         void publish();
@@ -300,7 +301,24 @@ export function CreateFlow() {
         <X className="size-4" aria-hidden />
         {c.changeType}
       </button>
-      <h1 className="display mt-3 text-[40px] wrap-anywhere sm:text-[52px]">{kindInfo.heading}</h1>
+      {/* The kind carries its colour from the chooser into the form: its icon, and the same
+          soft light the post will wear once it is published. */}
+      <div
+        className="pointer-events-none absolute -top-20 -left-24 -z-10 h-[380px] w-[min(680px,100vw)] max-sm:-left-4"
+        style={{
+          background: `radial-gradient(closest-side, rgb(${KIND_GLOW[kind].colour} / ${KIND_GLOW[kind].strength * 0.36}) 0%, transparent 100%)`,
+        }}
+        aria-hidden
+      />
+      <h1 className="display mt-3 flex items-center gap-3 text-[40px] sm:gap-4 sm:text-[52px]">
+        <span
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-white/4 sm:size-14 [&>svg]:size-6 sm:[&>svg]:size-7"
+          aria-hidden
+        >
+          {KINDS.find((entry) => entry.kind === kind)?.icon}
+        </span>
+        <span className="min-w-0 wrap-anywhere">{kindInfo.heading}</span>
+      </h1>
 
       <div className="mt-8 flex flex-col gap-7">
         <Field
