@@ -1,4 +1,4 @@
-import { Feather } from '@expo/vector-icons'
+import Feather from '@expo/vector-icons/Feather'
 import type { Address, Instruction } from '@solana/kit'
 import { useQueryClient } from '@tanstack/react-query'
 import { ReactNode, useState } from 'react'

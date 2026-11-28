@@ -1,4 +1,4 @@
-import { Feather } from '@expo/vector-icons'
+import Feather from '@expo/vector-icons/Feather'
 import { useRouter } from 'expo-router'
 import { ReactNode, useEffect, useState } from 'react'
 import { Animated, Easing, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native'

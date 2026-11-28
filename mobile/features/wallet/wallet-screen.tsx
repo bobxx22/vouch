@@ -1,4 +1,4 @@
-import { Feather } from '@expo/vector-icons'
+import Feather from '@expo/vector-icons/Feather'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { SeekerConnectButton } from '@solana-mobile/seeker-connect-react-native'
 import { useMutation, useQueryClient } from '@tanstack/react-query'

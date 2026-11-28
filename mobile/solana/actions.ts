@@ -1,7 +1,7 @@
 import { type Address, createNoopSigner, type Instruction } from '@solana/kit'
-import { getCreateAssociatedTokenIdempotentInstructionAsync, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token'
+import { getCreateAssociatedTokenIdempotentInstruction, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token'
 
-import { getSupporterContributeInstruction, getSupporterTipCreatorInstructionAsync } from '@/generated/vouch'
+import { getSupporterContributeInstruction, getSupporterTipCreatorInstruction } from '@/generated/vouch'
 
 import { USDC_MINT } from './deployment'
 import { auctionPda, configPda, contributionPda, profilePda, supporterStatsPda, usdcAta, vaultPda } from './pdas'
@@ -13,6 +13,9 @@ import { auctionPda, configPda, contributionPda, profilePda, supporterStatsPda, 
  * The wallet app signs, not this process, so the supporter is passed as a signer that only
  * marks the account as "signs this transaction": the signature slot stays empty until Mobile
  * Wallet Adapter hands the transaction to the wallet.
+ *
+ * Every account is named explicitly (the synchronous builders), with the addresses derived in
+ * `pdas.ts`. The builders are `async` only so that callers treat them like the web app's.
  */
 
 export type PostRef = {
@@ -29,19 +32,17 @@ export async function contribute(
   amount: bigint,
   option?: { index: number },
 ): Promise<Instruction[]> {
-  const supporter = createNoopSigner(supporterAddress)
-  // The synchronous builder on purpose: the async one fills in the auction PDA whenever the
-  // optional `auction` slot is left empty, which is wrong for asks and promises.
   return [
     getSupporterContributeInstruction({
-      supporter,
-      config: await configPda(),
+      supporter: createNoopSigner(supporterAddress),
+      config: configPda(),
       post: post.address,
-      auction: option ? await auctionPda(post.address) : undefined,
-      vault: await vaultPda(post.address),
-      supporterToken: await usdcAta(supporterAddress),
-      contribution: await contributionPda(post.address, supporterAddress),
-      supporterStats: await supporterStatsPda(post.creator, supporterAddress),
+      // Left out for asks and promises: the client then passes Anchor's "no account" marker.
+      auction: option ? auctionPda(post.address) : undefined,
+      vault: vaultPda(post.address),
+      supporterToken: usdcAta(supporterAddress),
+      contribution: contributionPda(post.address, supporterAddress),
+      supporterStats: supporterStatsPda(post.creator, supporterAddress),
       mint: USDC_MINT,
       amount,
       optionIndex: option ? option.index : null,
@@ -53,20 +54,23 @@ export async function contribute(
 /** Sends USDC straight to a creator and counts it as support (it can unlock their stories). */
 export async function tip(supporterAddress: Address, creator: Address, amount: bigint): Promise<Instruction[]> {
   const supporter = createNoopSigner(supporterAddress)
+  const creatorToken = usdcAta(creator)
   return [
     // The creator's token account may not exist yet; creating it twice is a no-op.
-    await getCreateAssociatedTokenIdempotentInstructionAsync({
+    getCreateAssociatedTokenIdempotentInstruction({
       payer: supporter,
+      ata: creatorToken,
       owner: creator,
       mint: USDC_MINT,
       tokenProgram: TOKEN_PROGRAM_ADDRESS,
     }),
-    await getSupporterTipCreatorInstructionAsync({
+    getSupporterTipCreatorInstruction({
       supporter,
-      creatorProfile: await profilePda(creator),
-      creatorToken: await usdcAta(creator),
-      supporterToken: await usdcAta(supporterAddress),
-      supporterStats: await supporterStatsPda(creator, supporterAddress),
+      config: configPda(),
+      creatorProfile: profilePda(creator),
+      creatorToken,
+      supporterToken: usdcAta(supporterAddress),
+      supporterStats: supporterStatsPda(creator, supporterAddress),
       mint: USDC_MINT,
       amount,
     }),

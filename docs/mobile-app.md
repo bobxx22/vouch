@@ -6,7 +6,7 @@ phone video, and the text of the track entry. The code is in [`mobile/`](../mobi
 
 - [What it is](#what-it-is)
 - [Try it](#try-it)
-- [Phone video, 45 seconds](#phone-video-45-seconds)
+- [Phone video, 45 to 55 seconds](#phone-video-45-to-55-seconds)
 - [Track entry](#track-entry)
 - [What it does not do yet](#what-it-does-not-do-yet)
 
@@ -25,6 +25,7 @@ Wallet Adapter.
 | Post → Support | `supporter_contribute`: USDC moves into the post's escrow vault (a token account owned by the post PDA). Built on the phone with the Codama client and Solana Kit, simulated, signed in the wallet, confirmed by polling. |
 | Profile → Tip | `supporter_tip_creator`: USDC straight to the creator, counted in the on-chain `SupporterStats` that gates supporter-only stories. |
 | After each payment | The signature, "Confirmed on Solana devnet" and a link to Solana Explorer. |
+| A settled wheel auction | The wheel is replayed from the 32-byte VRF output in the `Auction` account: each round is `sha256(randomness, round)`, recomputed on the phone and compared with the stored winner and knock-out order. |
 
 ## Try it
 
@@ -39,7 +40,7 @@ Wallet Adapter.
 The same posts and profiles are on the web at https://vouch-psi-six.vercel.app: a contribution made on the
 phone shows up there at once.
 
-## Phone video, 45 seconds
+## Phone video, 45 to 55 seconds
 
 Record the phone's screen (portrait). Have the wallet already set to devnet and unlocked.
 
@@ -52,7 +53,7 @@ Record the phone's screen (portrait). Have the wallet already set to devnet and 
 | 0:24 | **Support** → tap `$5` → **Support with $5** → the wallet shows the transaction → approve | "The app builds `supporter_contribute`; the wallet signs it." |
 | 0:33 | "Confirmed on Solana devnet" → **View on Solana Explorer** → the transaction page | "Confirmed, with the escrow vault and the program in the transaction." |
 | 0:39 | Back → People → `@nova` → **Tip** → `$1` → approve → confirmed | "A tip goes straight to the creator and counts as on-chain support." |
-| 0:45 | The profile's figures | "Native, signed by your own wallet, verifiable on-chain." |
+| 0:45 | `@nova` → "Which snack do I eat live tonight?" → **Replay the wheel** → "Verified on this phone" | "The wheel is replayed from on-chain randomness. Native, signed by your own wallet, verifiable." |
 
 Tips for the recording: use the phone's own screen recorder; keep notifications off; if the wallet asks for
 a passcode, enter it before recording so only the approval is on screen.
@@ -81,9 +82,10 @@ promises, wheel auctions and tips, each signed in your own wallet through Mobile
 > as the fallback), broadcast and confirmed by polling, and linked to Solana Explorer.
 >
 > Around that: a native feed of the program's posts with pull to refresh and endless scrolling, post and
-> profile screens, a devnet faucet button so a judge can pay within a minute, a bottom sheet that follows
-> the finger, the app's own number pad for amounts, and haptics for presses, selections and confirmed
-> payments.
+> profile screens, a devnet faucet button so a judge can pay within a minute, the wheel of a settled
+> auction replayed on the phone from the VRF output stored on-chain and checked against the stored
+> result, a bottom sheet that follows the finger, the app's own number pad for amounts, and haptics for
+> presses, selections and confirmed payments.
 
 **Code:** https://github.com/bobxx22/vouch/tree/main/mobile (wallet provider:
 `mobile/components/seeker-wallet-provider.tsx`; transactions: `mobile/solana/`)
@@ -92,8 +94,8 @@ promises, wheel auctions and tips, each signed in your own wallet through Mobile
 
 ## What it does not do yet
 
-- Creating posts, claiming, refunds, the promise review and the wheel itself are on the web app; the phone
-  shows their state and takes the payments.
+- Creating posts, claiming, refunds, the promise review and spinning a wheel are on the web app; the phone
+  shows their state, takes the payments and replays a wheel that has stopped.
 - Stories and their supporter gate (the app already shows the on-chain support total they check).
 - Sign-In With Solana for likes, comments and follows.
 - Seeker extras: Seeker Genesis Token checks and `.skr` names.

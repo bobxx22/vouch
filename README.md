@@ -145,6 +145,9 @@ wallet app on the phone signs.
   **Support** (`supporter_contribute` into the post's escrow vault; for an auction, on the option picked).
 - **A profile** by `@username` with the reputation the program counted, and **Tip**
   (`supporter_tip_creator`).
+- **The wheel of a settled auction, replayed**: every round lands where `sha256(randomness || round)` put
+  it on-chain, recomputed on the phone from the VRF output in the auction account and compared with the
+  stored winner ("Verified on this phone").
 - **Solana Explorer** one tap after every confirmed payment.
 
 The instructions are built on the phone with the same Codama-generated client and `@solana/kit` as the
@@ -281,7 +284,10 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
   - **Android app** ([mobile/](mobile), 28–29 Nov): a native Expo / React Native client from the
     official Solana Mobile template. Wallet connection through Seeker Connect / Mobile Wallet Adapter,
     the feed, post and profile screens, contributions and tips built on the phone with the generated
-    program client and signed in the wallet app, a devnet faucet button, Explorer links, a signed APK.
+    program client and signed in the wallet app, a devnet faucet button, Explorer links, the wheel of a
+    settled auction replayed and verified from its on-chain randomness, a signed APK. 95 tests: the
+    screens rendered on real React Native, the wallet provider, sign / send / confirm, the wheel math
+    against the Rust vectors and against three wheels settled on devnet.
   - **Collapsible navigation rail** on wide screens: a button and the `[` key, icons with tooltips when
     collapsed, the state remembered per browser and applied before the first paint.
   - **Settings as a page** (`/settings`): sections with their own addresses (Account, Notifications,

@@ -38,9 +38,9 @@ vi.mock('expo-linear-gradient', async () => {
 
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn(() => Promise.resolve({ type: 'opened' })) }))
 
-vi.mock('@expo/vector-icons', async () => {
+vi.mock('@expo/vector-icons/Feather', async () => {
   const { Text } = await import('react-native')
-  return { Feather: ({ name }: { name: string }) => <Text>{`icon:${name}`}</Text> }
+  return { default: ({ name }: { name: string }) => <Text>{`icon:${name}`}</Text> }
 })
 
 vi.mock('@react-native-clipboard/clipboard', () => ({ default: { setString: vi.fn() } }))
