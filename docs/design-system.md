@@ -8,6 +8,7 @@ differently, and the rules the current design follows.
 - [The system](#the-system)
 - [Components](#components)
 - [Budgets: gradient and slant](#budgets-gradient-and-slant)
+- [Second pass: first impression, kinds and live light](#second-pass-first-impression-kinds-and-live-light)
 
 ## Reference: what solana.com does
 
@@ -209,13 +210,20 @@ the only large type that is not a title.
 | Section tabs (feed scope, profile) | heavy underlined headings | two weights of one title: the open tab in 500, the rest in 300, with the width of the heavier state reserved |
 | Post artwork | a large slanted shape in a flat colour | a soft glow in the colour of the kind under a faint dot screen |
 | Preview cards (Blinks, link previews) | the slanted block and slanted tag | the same glow, a pill for the kind, a round avatar in the story ring |
+| Feed introduction | none: the feed opened on stories and a checklist | the claim, one sentence of how it works and the three kinds as filters, over a live aurora; hidden for good with ×  |
+| "Try Vouch in 30 seconds" | a six-row list, open | folded by default: six progress segments and the next step with its one button |
+| Feed card | the kind as grey text; likes between the title and the money | the kind in its colour first; money, then its terms (bond, all-or-nothing, wheel mode, supporters, time left), then the actions |
+| Profile figures | one line of small text | four large figures with captions; each still opens its explanation |
+| Tab bar "Create" | a plain tab | its icon on a small white pill |
+| Wheel | slices mixed in OKLCH (neon blue and cyan in the middle) | slices mixed like the gradient itself (sRGB), depth shading, a rim with studs, rays behind the winner |
 
 ## Budgets: gradient and slant
 
-**Gradient (purple → green), four places:** stories (the ring around unseen ones and the lock of a
+**Gradient (purple → green), five places:** stories (the ring around unseen ones and the lock of a
 supporter-only story), the fill of the funding bar of the post in focus, the wheel (its slices are steps
-of the gradient, and "Spin" is the one button that wears it), and the mark in the wordmark. Nowhere else:
-not on other buttons, headings, borders or tags.
+of the gradient, and "Spin" is the one button that wears it), the mark in the wordmark, and light
+(the aurora behind the feed introduction and the faucet, the rays behind a winner and over a story that
+just opened). Nowhere else: not on other buttons, headings, borders or tags.
 
 **Slant, two places:** the wordmark's mark, and the cut end of the funding progress fill. Avatars, tags,
 buttons, chips and dividers are orthogonal or round.
@@ -242,3 +250,46 @@ and single-item lists), at 1280, 375 and 320 px, in both themes and both languag
 Deliberate departures from common checklists: headings and buttons are in sentence case, as on the
 reference; and the feed's filters still live in component state rather than in the URL, which is
 behaviour, not appearance.
+
+## Second pass: first impression, kinds and live light
+
+Looked at again on 28 Nov with fresh eyes, as a first-time visitor on a computer and on a phone, next
+to solana.com, Phantom and the social apps whose structure Vouch borrows. What did not work:
+
+- **Nothing said what Vouch is.** The feed opened on story rings and a checklist. It now opens on one
+  claim and one sentence of how the money works, with the three kinds of post as the way in.
+- **The three kinds looked the same.** "Ask", "Promise" and "Auction" were grey words in small print.
+  Each kind now has one colour, used for its icon only: asks purple (`--color-kind-ask`), promises
+  green (`--color-kind-promise`), auctions magenta (`--color-kind-auction`) — the same colour as its
+  glow in the grid and on the post page (the compact rows had asks and promises the other way round).
+- **The card read in the wrong order.** Likes and comments sat between the title and the money. Now:
+  what it is for, how far it got and on what terms (a bond, all-or-nothing, the wheel mode, how many
+  supporters, the time left), and only then the social actions.
+- **Small breakages:** the phone title row was 15px wider than a 390px screen; the floating wallet
+  covered the top of the money panel on post pages; the checklist filled a phone's whole first screen;
+  the wallet pill broke its address over two lines at 320px; the profile's actions wrapped to a
+  second row on phones.
+
+### Live light (shaders)
+
+Three scenes from the `shaders` package (MIT; only free components: `Aurora`, `SunBurst`,
+`Vignette`, `FilmGrain`), in `components/ui/shader-backdrop.tsx`:
+
+| Where | Scene | When |
+|---|---|---|
+| Feed introduction, faucet | aurora in purple, green and violet, rising from the top right | always, while on screen |
+| Wheel | green rays on a violet dusk behind the wheel | once a winner is on-chain |
+| Story viewer | the same rays as a short flash | when a supporter-only story opens on screen |
+
+Rules, all enforced by the one component:
+
+- **Never required.** Every scene has a CSS version of the same light underneath; it is what shows
+  without WebGPU (checked with `navigator.gpu` and an adapter request), when the GPU gives up later,
+  under reduced motion (the system setting or the one in Settings), with Save-Data, and while the
+  shader compiles. The canvas fades in over it.
+- **Cheap.** Generators and per-pixel filters only (no blur or glass passes), drawn at half resolution
+  and scaled up (soft light looks the same and costs a quarter of the pixels), nothing mounted before
+  the element is near the screen, and the engine pauses a canvas that scrolls away.
+- **Loaded on demand.** The engine is a separate chunk that only browsers able to run it download.
+- **Quiet.** The package's telemetry is switched off (`disableTelemetry`), and the canvas is hidden from
+  assistive technology.
