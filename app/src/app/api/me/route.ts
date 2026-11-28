@@ -12,13 +12,21 @@ import { isValidKey } from "@/lib/server/storage";
 export const GET = route(async () => {
   const wallet = await getSessionWallet();
   if (!wallet) return Response.json({ wallet: null });
-  const [profile, following, closed, moderator] = await Promise.all([
+  const [profile, following, closed, moderator, stories] = await Promise.all([
     getProfileDto(wallet),
     listFollowing(wallet),
     isClosed(wallet),
     isModerator(wallet),
+    query<{ total: number | string }>("select count(*) as total from stories where creator = $1", [wallet]),
   ]);
-  return Response.json({ wallet, profile, following, closed, moderator });
+  return Response.json({
+    wallet,
+    profile,
+    following,
+    closed,
+    moderator,
+    storiesPosted: Number(stories[0]?.total ?? 0),
+  });
 });
 
 const Body = z.object({

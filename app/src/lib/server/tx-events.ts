@@ -50,7 +50,7 @@ export async function transactionEvents(signature: string): Promise<TxEvents | n
 }
 
 /** Runs `work` over `items`, at most `limit` at a time, keeping the order of the input. */
-async function mapLimited<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+export async function mapLimited<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
   let next = 0;
   const lanes = Array.from({ length: Math.min(limit, items.length) }, async () => {

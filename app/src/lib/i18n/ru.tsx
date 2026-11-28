@@ -387,6 +387,36 @@ export const ru: Dictionary = {
     },
   },
 
+  sidebar: {
+    aria: "Вокруг Vouch",
+    linksAria: "О Vouch",
+    profileTitle: "Заполните профиль",
+    progress: (done, total) => `${done} из ${total}`,
+    dismiss: "Скрыть этот список",
+    items: {
+      username: "Занять имя пользователя",
+      avatar: "Добавить фото",
+      bio: "Написать пару слов о себе",
+      links: "Добавить ссылку",
+      story: "Опубликовать первую сторис",
+    },
+    liveTitle: "Прямо сейчас в блокчейне",
+    backed: (who) => `${who} поддерживает`,
+    tipped: (who, to) => `${who} — чаевые для ${to}`,
+    aPost: "пост",
+    endingTitle: "Скоро закроются",
+    followTitle: "На кого подписаться",
+    suggestionMeta: (received, record) => `получено ${received} · завершено ${record}`,
+    links: {
+      about: "О проекте",
+      faq: "Вопросы",
+      terms: "Условия",
+      privacy: "Конфиденциальность",
+      github: "GitHub",
+      solana: "Сделано на Solana",
+    },
+  },
+
   postMenu: {
     open: "Ещё действия",
     title: "Пост",

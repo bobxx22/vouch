@@ -52,7 +52,8 @@ type Filters = { tab?: Tab; kind?: Kind; sort?: Sort; q?: string; scope?: Scope 
 /** How long typing pauses before the search runs (and the address changes). */
 const SEARCH_DEBOUNCE_MS = 300;
 
-const GRID = "grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4";
+// Three columns at most: from 1280px the right column takes the room of a fourth.
+const GRID = "grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3";
 
 /**
  * The filters and the search live in the address (`?tab=following&kind=ask&sort=ending`,
@@ -267,6 +268,19 @@ export function Feed() {
             ))}
           </div>
         )}
+        {/* Wide screens: the order and the view close the title row. */}
+        {peopleScope ? null : (
+          <div className="hidden shrink-0 items-center gap-2 lg:flex">
+            {sortMenu}
+            <Segmented
+              compact
+              label={t.feed.layout}
+              value={view}
+              options={views}
+              onChange={(value) => setPref("feedView", value)}
+            />
+          </div>
+        )}
         {/* Phones: search, the order and the view as three small controls. */}
         <div className="flex shrink-0 items-center gap-1.5 min-[360px]:gap-2 lg:hidden">
           {searchOpen ? null : (
@@ -349,24 +363,14 @@ export function Feed() {
             );
           })}
         </div>
-        {/* Wide screens: search, the order and the view close the row of kinds. */}
-        <div className="mb-2 hidden shrink-0 items-center gap-2 lg:flex">
+        {/* Wide screens: the search closes the row of kinds and gives way when room is short. */}
+        <div className="mb-2 hidden min-w-0 shrink items-center lg:flex">
           <SearchField
             value={draft}
             onChange={setDraft}
             placeholder={t.feed.searchPlaceholder}
-            className="w-56 xl:w-64"
+            className="w-56 min-w-40 xl:w-52"
           />
-          {peopleScope ? null : sortMenu}
-          {peopleScope ? null : (
-            <Segmented
-              compact
-              label={t.feed.layout}
-              value={view}
-              options={views}
-              onChange={(value) => setPref("feedView", value)}
-            />
-          )}
         </div>
       </div>
 

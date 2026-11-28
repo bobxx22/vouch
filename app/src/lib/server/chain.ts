@@ -69,7 +69,7 @@ const cache = (globalForCache.__vouchChainCache ??= new Map<string, Entry>());
 /** Keys come from request parameters (addresses, usernames), so the map must stay bounded. */
 const MAX_CACHE_ENTRIES = 5_000;
 
-function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
+export function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
   const now = Date.now();
   const hit = cache.get(key);
   if (hit && hit.expires > now) return hit.value as Promise<T>;

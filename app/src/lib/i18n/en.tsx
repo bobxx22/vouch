@@ -357,6 +357,37 @@ export const en = {
     },
   },
 
+  sidebar: {
+    aria: "Around Vouch",
+    linksAria: "About Vouch",
+    profileTitle: "Complete your profile",
+    progress: (done: number, total: number) => `${done} of ${total}`,
+    dismiss: "Hide this checklist",
+    items: {
+      username: "Claim a username",
+      avatar: "Add a picture",
+      bio: "Write a short bio",
+      links: "Add a link",
+      story: "Post your first story",
+    },
+    liveTitle: "Live on-chain",
+    backed: (who: string) => `${who} backed`,
+    tipped: (who: string, to: string) => `${who} tipped ${to}`,
+    aPost: "a post",
+    endingTitle: "Ending soon",
+    followTitle: "Who to follow",
+    suggestionMeta: (received: string, record: number) =>
+      `${received} received · ${record} completed`,
+    links: {
+      about: "About",
+      faq: "FAQ",
+      terms: "Terms",
+      privacy: "Privacy",
+      github: "GitHub",
+      solana: "Built on Solana",
+    },
+  },
+
   postMenu: {
     open: "More actions",
     title: "Post",

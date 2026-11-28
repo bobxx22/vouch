@@ -13,6 +13,7 @@ import type {
 } from "@/lib/shared/types";
 import type { StoryOverlay } from "@/lib/shared/story-overlay";
 import type { ReportReason } from "@/lib/shared/curation";
+import type { LiveEventDto, SuggestionDto } from "@/lib/shared/discover";
 import type { NotificationDto, NotificationKind } from "@/lib/shared/notifications";
 import type { DeletionSummary } from "@/lib/shared/user-data";
 
@@ -111,7 +112,10 @@ export const api = {
       following?: string[];
       closed?: boolean;
       moderator?: boolean;
+      storiesPosted?: number;
     }>("/api/me"),
+  live: () => get<{ events: LiveEventDto[] }>("/api/live"),
+  suggestedPeople: () => get<{ people: SuggestionDto[] }>("/api/people/suggested"),
   saveProfile: (edit: {
     displayName?: string | null;
     bio?: string | null;
