@@ -240,6 +240,30 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
     below 164px the time left gives way and the title keeps two lines; from 208px it gets three. Found by
     the stress pass at 320px, where two tiles share the screen.
 
+54. **The feed is a list of full cards by default** (28 Nov), in the structure of a photo feed: who and
+    when, a 4:5 picture, likes / comments / share / Support, the money as the largest type, then the
+    words with "more". Swipe and grid stay as the other two views (one setting, `feedView`, replacing
+    `feed`; a saved "grid" is carried over, the old implicit "swipe" is not). A post without a picture
+    shows its title set large on the glow of its kind instead of an empty frame.
+55. **Keyset cursor pagination for the feed.** The server sorts the chain's posts into one total order
+    (sort key, then address) and a page starts strictly after the cursor `(key, address)` of the last
+    one. Creation time and deadline never change, so "newest" and "ending soon" can never repeat or
+    skip a post; the funding ratio does change, so the client also drops repeats by address. Only the
+    posts of a page are joined with the database. `limit` is optional, so the profile grid and the
+    wallet's backing list still get everything in one answer.
+56. **Only the card in focus moves.** One IntersectionObserver per list decides which card shows the
+    most of itself; only that card plays its video and wears the gradient on its funding bar (the bar
+    cross-fades), so the "one gradient per screen" budget holds while scrolling. Videos get their
+    source only within ~1.5 screens; pictures are `loading="lazy"`; cards far off screen use
+    `content-visibility: auto`. Reduced motion: videos wait for a tap.
+57. **The way back lands on the same card.** The card at the top of the screen and its offset are kept
+    in session storage while scrolling; on the back button or a reload (never on a plain link) the feed
+    scrolls that card back into place, loading up to six more pages to find it. The flag survives the
+    double effects of development builds. The filters moved into the address (`?tab=&kind=&sort=`,
+    replaced, not pushed), so the way back also restores them.
+58. **Double tap likes, a single tap opens** (280 ms window, the same code for mouse and touch); the
+    heart in the action row likes and unlikes, optimistically, with a rollback if the server refuses.
+
 ## Plan
 
 | Phase | Scope | State |
@@ -413,3 +437,10 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - **28 Nov** — The redesign is kept: merged into `main` (`--no-ff`, so the steps stay readable in the
   history) and the branch deleted. Pushed (`0000c03..23b8055`); CI on the pushed head is green
   (run 46116787768): program build, tests and IDL check, app typecheck, lint, tests and build.
+- **28 Nov, 09:00** — Feed as a list of full cards, the new default (decisions 54–58): cursor pagination
+  in `/api/feed` (`limit`, `cursor`, `nextCursor`, `liked` per post for the signed-in wallet), infinite
+  scroll in all three views, skeleton cards, filters in the address, the position restored on the way
+  back and after a reload, likes from the card. Checked in the browser at 1280 / 375 / 320 px, Dark and
+  Dimmed, English and Russian, live data and worst-case fixtures (one fix: the action row overflowed
+  at 320 px with five-digit counts; the Support label now gives way below 380 px). `pnpm typecheck`,
+  `lint`, `test` (89) and `build` pass. Next: the story editor, search, streamer mode.

@@ -239,6 +239,12 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     pair; adding a story is a ring in the story row. Only tokens, shared components and class names
     changed: no logic, API, program or transaction code. Checked at 1280, 375 and 320 px in both
     themes and both languages, with worst-case data.
+  - **A feed of full cards**, now the default view: who and when, a 4:5 picture (or the title set large
+    on the glow of its kind), likes, comments, share / Blink and Support on one row, the money as the
+    largest type, the description with "more". Double tap to like. Endless scrolling over keyset
+    cursor pagination in `/api/feed` (no repeats, stable order), lazy pictures, videos that play only
+    while their card is in focus, filters in the address, and the way back from a post lands on the
+    same card. The swipe deck and the grid remain as the other two views.
   - Cloud deployment, testing on real phones and wallets, the demo video. _Updated at submission._
 
 Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and
