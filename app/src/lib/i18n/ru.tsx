@@ -151,6 +151,22 @@ export const ru: Dictionary = {
     shareAria: "Поделиться или скопировать Blink",
     loadMore: "Показать ещё посты",
     loadFailed: "Следующие посты не загрузились.",
+    loadErrorTitle: "Лента не загрузилась.",
+    retry: "Повторить",
+    search: "Поиск",
+    openSearch: "Искать посты и людей",
+    searchPlaceholder: "Поиск сборов и людей",
+    clearSearch: "Очистить поиск",
+    closeSearch: "Закрыть поиск",
+    scopes: "Результаты поиска",
+    scopePosts: "Посты",
+    scopePeople: "Люди",
+    noPostsTitle: (query) => `По запросу «${query}» ничего нет.`,
+    noPostsBody:
+      "Ищем по названиям и описаниям открытых постов. Попробуйте другие слова или поищите среди людей.",
+    noPeopleTitle: (query) => `По запросу «${query}» никого нет.`,
+    noPeopleBody: "Людей ищем по @имени пользователя и по имени.",
+    followersShort: (count) => plural(count, "подписчик", "подписчика", "подписчиков"),
   },
 
   post: {
@@ -1086,6 +1102,7 @@ export const ru: Dictionary = {
       "The faucet has been used a lot from your network today. Try again tomorrow.":
         "Из вашей сети сегодня слишком часто пользовались краном. Попробуйте завтра.",
       "Invalid page size.": "Некорректный размер страницы.",
+      "Search is too long.": "Слишком длинный поисковый запрос.",
       "This kind of story has no layers.": "У такой сторис не бывает слоёв.",
       "Only stickers can lie on top of a picture.":
         "Поверх фотографии могут лежать только стикеры.",

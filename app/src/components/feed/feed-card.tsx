@@ -19,6 +19,7 @@ import { useReduceMotion } from "@/lib/client/prefs";
 import type { PostDto } from "@/lib/shared/types";
 
 import { type FocusTracker, useFocusTarget, useIsFocused } from "./focus";
+import { Highlight } from "./search";
 
 /** Two taps closer than this are a double tap (a like); a single tap opens the post. */
 const DOUBLE_TAP_MS = 280;
@@ -108,7 +109,7 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
       </div>
 
       <div className="sm:px-4">
-        <div className="-ml-2.5 flex items-center gap-0.5 pt-1.5">
+        <div className="@container -ml-2.5 flex items-center gap-0.5 pt-1.5">
           <button
             type="button"
             onClick={() => onLike(post, !liked)}
@@ -137,15 +138,20 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
           >
             <Send className="size-6" aria-hidden />
           </button>
-          {/* On the narrowest phones, with five-digit counts beside it, the label gives way. */}
+          {/* The row is its own size container: on the narrowest phones the label gives way to
+              the icon, and with five-digit counts beside it the label shortens rather than
+              pushing the row off the card. */}
           <Button
             size="sm"
             variant="secondary"
-            className="ml-auto max-[379px]:px-3"
+            aria-label={t.common.support}
+            className="ml-auto !min-w-0 !shrink @max-[21rem]:px-3"
             icon={<HandCoins className="size-4" aria-hidden />}
             onClick={() => onSupport(post)}
           >
-            <span className="max-[379px]:sr-only">{t.common.support}</span>
+            <span className="min-w-0 truncate @max-[21rem]:sr-only" aria-hidden>
+              {t.common.support}
+            </span>
           </Button>
         </div>
 
@@ -167,7 +173,7 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
         {hasMedia ? (
           <h2 className="display mt-4 text-[20px] text-balance wrap-anywhere">
             <Link href={href} className="rounded-sm hover:underline">
-              {post.title}
+              <Highlight text={post.title} />
             </Link>
           </h2>
         ) : null}
@@ -214,7 +220,7 @@ function Caption({ post }: { post: PostDto }) {
           !expanded && "line-clamp-2",
         )}
       >
-        <span className="font-medium text-ink">{handleOf(post.author)}</span> {text}
+        <span className="font-medium text-ink">{handleOf(post.author)}</span> <Highlight text={text} />
       </p>
       {overflows && !expanded ? (
         <button
@@ -325,7 +331,7 @@ function TitleArt({ post }: { post: PostDto }) {
       <PostBackdrop post={post} />
       <div className="relative flex h-full items-end p-5 pb-6 sm:p-6">
         <p className="display line-clamp-5 text-balance wrap-anywhere" style={{ fontSize: size }}>
-          {post.title}
+          <Highlight text={post.title} />
         </p>
       </div>
     </div>

@@ -252,6 +252,10 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     that pull a layer in, a trash to drop it on, undo, and a corner handle and the wheel on a computer.
     A photo is baked into one picture with its text drawn in; the stickers stay tappable layers, and a
     video keeps every layer over it. A locked story's layers are gated exactly like its media.
+  - **Search** for fundraisers (title and description) and for people (@username and name), from the
+    feed: the query is in the address, works with the kind filter, the order and every view, marks
+    what matched, and treats "Собака" and "собака", "ё" and "е" alike. The server compares folded
+    copies with a parameterised LIKE whose own characters (`%`, `_`) are escaped.
   - Cloud deployment, testing on real phones and wallets, the demo video. _Updated at submission._
 
 Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and

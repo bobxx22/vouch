@@ -27,7 +27,7 @@ ${SCHEMA_SQL.trimEnd()}
 -- Migrations, in order (the app records each in schema_migrations when it applies it).
 ${MIGRATIONS.map(
   (migration) =>
-    `-- ${migration.id}
+    `-- ${migration.id}${migration.backfill ? " (the app also fills the new columns for existing rows)" : ""}
 ${migration.sql}
 insert into schema_migrations (id) values ('${migration.id}') on conflict (id) do nothing;`,
 ).join(`

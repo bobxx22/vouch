@@ -5,6 +5,7 @@ import type { Address } from "@solana/kit";
 import { type Post, PostKind, PostStatus } from "@/generated/vouch";
 import { toHex } from "@/lib/shared/content";
 import { type FeedCursor, type FeedEntry, type FeedSort, paginateFeed } from "@/lib/shared/feed";
+import { containsPattern, normalizeSearch } from "@/lib/shared/search";
 import type { PostDto, PostKindName, SupporterDto } from "@/lib/shared/types";
 import { effectiveState } from "@/lib/solana/status";
 
@@ -176,9 +177,41 @@ export async function saveContent(
   contentHash: string,
   content: unknown,
 ): Promise<void> {
+  const description = (content as { description?: unknown } | null)?.description;
   await query(
-    `insert into post_content (content_hash, creator, content) values ($1, $2, $3::jsonb)
+    `insert into post_content (content_hash, creator, content, search_text) values ($1, $2, $3::jsonb, $4)
      on conflict (content_hash) do nothing`,
-    [contentHash, creator, JSON.stringify(content)],
+    [contentHash, creator, JSON.stringify(content), normalizeSearch(String(description ?? ""))],
   );
+}
+
+/**
+ * Narrows feed entries to the posts whose title (on-chain) or description (off-chain) contains
+ * the query. Titles are compared in memory, descriptions with one parameterised LIKE on the
+ * folded copy, with the pattern's own characters escaped.
+ */
+export function matchPosts(search: string): NonNullable<FeedOptions["match"]> {
+  const needle = normalizeSearch(search);
+  return async (entries) => {
+    const keep = new Set<string>();
+    const rest: Keyed<Post>[] = [];
+    for (const entry of entries) {
+      if (normalizeSearch(entry.data.title).includes(needle)) keep.add(entry.address);
+      else rest.push(entry);
+    }
+    if (rest.length > 0) {
+      const hashes = [...new Set(rest.map((entry) => toHex(entry.data.contentHash)))];
+      const placeholders = hashes.map((_, i) => `$${i + 2}`).join(", ");
+      const rows = await query<{ content_hash: string }>(
+        `select content_hash from post_content
+         where search_text like $1 escape '\\' and content_hash in (${placeholders})`,
+        [containsPattern(search), ...hashes],
+      );
+      const found = new Set(rows.map((row) => row.content_hash));
+      for (const entry of rest) {
+        if (found.has(toHex(entry.data.contentHash))) keep.add(entry.address);
+      }
+    }
+    return keep;
+  };
 }

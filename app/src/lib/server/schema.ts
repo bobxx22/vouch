@@ -147,17 +147,65 @@ begin
 end $$;
 `;
 
+import { normalizeSearch } from "@/lib/shared/search";
+
+type Query = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
+
+export type Migration = {
+  id: string;
+  sql: string;
+  /** Fills new columns for rows that existed before; must be safe to run again. */
+  backfill?: (query: Query) => Promise<void>;
+};
+
+/** What a profile is found by: its @username and its display name, folded. */
+export function profileSearchText(username: string | null, displayName: string | null): string {
+  return normalizeSearch(`${username ?? ""} ${displayName ?? ""}`);
+}
+
 /**
  * Changes to tables that already exist, in order. Each runs once per database (recorded in
  * `schema_migrations`) and is written so that running it twice would be harmless as well,
  * because two server instances can start at the same moment. New tables still go into
  * `SCHEMA_SQL` above; a migration is for what `create table if not exists` cannot change.
  */
-export const MIGRATIONS: readonly { id: string; sql: string }[] = [
+export const MIGRATIONS: readonly Migration[] = [
   {
     // Stickers and the framing of a video: the layers the story editor stores next to the
     // media (see lib/shared/story-overlay.ts). Gated exactly like the media itself.
     id: "2026-11-28-story-overlay",
     sql: "alter table stories add column if not exists overlay jsonb;",
+  },
+  {
+    // Search: a case-folded copy of what is searched (see lib/shared/search.ts), so that LIKE
+    // finds "Собака" from "собака" whatever the database's locale.
+    id: "2026-11-28-search-text",
+    sql: `alter table post_content add column if not exists search_text text;
+alter table profiles add column if not exists search_text text;`,
+    async backfill(query) {
+      const contents = await query(
+        "select content_hash, content from post_content where search_text is null",
+        [],
+      );
+      for (const row of contents) {
+        const content = (typeof row.content === "string" ? JSON.parse(row.content) : row.content) as {
+          description?: unknown;
+        } | null;
+        await query("update post_content set search_text = $1 where content_hash = $2", [
+          normalizeSearch(String(content?.description ?? "")),
+          row.content_hash,
+        ]);
+      }
+      const profiles = await query(
+        "select wallet, username, display_name from profiles where search_text is null",
+        [],
+      );
+      for (const row of profiles) {
+        await query("update profiles set search_text = $1 where wallet = $2", [
+          profileSearchText(row.username as string | null, row.display_name as string | null),
+          row.wallet,
+        ]);
+      }
+    },
   },
 ];

@@ -69,6 +69,7 @@ async function migrate(database: Database): Promise<void> {
   for (const migration of MIGRATIONS) {
     if (done.has(migration.id)) continue;
     await database.query(migration.sql);
+    await migration.backfill?.((text, params = []) => database.query(text, params));
     await database.query(
       "insert into schema_migrations (id) values ($1) on conflict (id) do nothing",
       [migration.id],

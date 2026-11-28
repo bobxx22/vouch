@@ -1,7 +1,7 @@
 import { isAddress } from "@solana/kit";
 
 import { fail, route } from "@/lib/server/api";
-import { getFeedPage } from "@/lib/server/posts";
+import { getFeedPage, matchPosts } from "@/lib/server/posts";
 import { listFollowing } from "@/lib/server/profiles";
 import { getSessionWallet } from "@/lib/server/session";
 import {
@@ -11,6 +11,7 @@ import {
   type FeedCursor,
   type FeedSort,
 } from "@/lib/shared/feed";
+import { normalizeSearch, SEARCH_MAX_CHARS } from "@/lib/shared/search";
 import type { FeedPageDto, PostKindName } from "@/lib/shared/types";
 
 const KINDS = new Set(["ask", "promise", "auction"]);
@@ -20,6 +21,7 @@ const KINDS = new Set(["ask", "promise", "auction"]);
  *
  * - `tab=following` limits the feed to creators the signed-in wallet follows;
  * - `creator=<wallet>` returns one creator's posts including finished ones;
+ * - `q=<words>` keeps the posts whose title or description contains them (any case);
  * - `limit=<n>` cuts the result into pages; `cursor=<opaque>` (from the previous page's
  *   `nextCursor`) continues after it. Without `limit` everything comes in one answer.
  */
@@ -48,6 +50,9 @@ export const GET = route(async (request: Request) => {
     if (!cursor || cursor.sort !== sort || limit === undefined) fail(400, "Invalid page cursor.");
   }
 
+  const search = params.get("q")?.trim() ?? "";
+  if (Array.from(search).length > SEARCH_MAX_CHARS) fail(400, "Search is too long.");
+
   const viewer = await getSessionWallet();
   let creators: string[] | undefined;
   if (creator && isAddress(creator)) {
@@ -64,6 +69,7 @@ export const GET = route(async (request: Request) => {
     limit,
     cursor,
     viewer,
+    match: normalizeSearch(search) ? matchPosts(search) : undefined,
   });
   return Response.json(page satisfies FeedPageDto);
 });

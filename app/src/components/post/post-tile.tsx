@@ -8,6 +8,8 @@ import { Countdown } from "@/components/ui/misc";
 import { handleOf } from "@/lib/client/format";
 import type { PostDto } from "@/lib/shared/types";
 
+import { Highlight } from "@/components/feed/search";
+
 import { FundingFigure, KindTag, PostBackdrop, StatusTag } from "./post-bits";
 
 /**
@@ -47,7 +49,7 @@ export function PostTile({ post, inFeed = false }: { post: PostDto; inFeed?: boo
             <p className="mb-1.5 truncate text-[13px] text-ink/80">{handleOf(post.author)}</p>
           ) : null}
           <h3 className="display line-clamp-2 text-[17px] text-balance wrap-anywhere @[13rem]:line-clamp-3 sm:text-xl">
-            {post.title}
+            <Highlight text={post.title} />
           </h3>
           <div className="mt-3">
             <FundingFigure post={post} size="md" />

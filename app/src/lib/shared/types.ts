@@ -132,6 +132,13 @@ export type ProfileDto = AuthorDto & {
   following: number;
 };
 
+/** A person in search results: who they are, a line about them, and how many follow them. */
+export type PersonDto = AuthorDto & {
+  bio: string | null;
+  onChain: boolean;
+  followers: number;
+};
+
 export type SupporterDto = {
   wallet: string;
   amount: string;

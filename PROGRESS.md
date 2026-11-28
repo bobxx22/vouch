@@ -289,6 +289,21 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
 63. **Stories made in the editor are shown whole** in the player (9:16, letterboxed on tall phones) so a
     sticker near an edge stays on screen and tappable; older stories keep the full-bleed crop.
 
+64. **Search folds case in the app, not in the database.** Postgres folds case for ILIKE by the
+    database's locale, and the embedded database runs in the C locale, where "Собака" and "собака"
+    differ. So the app stores a folded copy of what is searched (`post_content.search_text`,
+    `profiles.search_text`: NFKC, lower case, ё to е) and folds the query the same way; the query is a
+    parameter of a plain LIKE with `%`, `_` and `\` escaped (`lib/shared/search.ts`). Titles live
+    on-chain and are matched in memory with the same folding. A migration with a backfill fills the
+    copy for rows written before it (migrations may now carry a `backfill`).
+65. **Search lives in the feed.** `?q=` in the address (typed text waits 300 ms), at most 64
+    characters (the API answers 400 beyond that). While searching, the title tabs become Posts and
+    People: posts keep the kind filter, the order and all three views; people are found by @username
+    (every claimed name on-chain) and display name, exact and leading matches first. Matches are
+    marked in titles, descriptions, usernames and names.
+66. **A feed whose first page fails says so** (with a retry) instead of looking finished; found when
+    the search ran against a server that had not applied its migration yet.
+
 ## Plan
 
 | Phase | Scope | State |
@@ -480,3 +495,11 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   The test stories were deleted afterwards. `pnpm typecheck`, `lint`, `test` (108) and `build` pass.
   - Hidden-pane testing note: React 19 reveals streamed Suspense boundaries with requestAnimationFrame,
     which a hidden browser pane never runs; the server output was correct (checked with curl).
+- **28 Nov, 09:35** — Search (decisions 64–66): posts by title and description through `q` on
+  `/api/feed`, people through `/api/search/people`, folded copies with a backfilling migration, the
+  field in the feed (a button on phones, a field next to the order on wide screens), Posts / People
+  tabs, highlighting, empty states. 21 new tests (escaping, Cyrillic, ё, an injection attempt, the
+  length limit, filters, the backfill). Checked in the browser at 375 px and 1280 px. Also: the Support
+  label in the feed card stays on 375 px phones now (the row is a size container; the label gives
+  way below 21rem and shortens instead of overflowing). `pnpm typecheck`, `lint`, `test` (129) and
+  `build` pass.

@@ -1,6 +1,7 @@
 import type {
   CommentDto,
   FeedPageDto,
+  PersonDto,
   PostDto,
   ProfileDto,
   StoryDto,
@@ -162,6 +163,8 @@ export const api = {
 
   profile: (handle: string) =>
     get<{ profile: ProfileDto; following: boolean }>(`/api/profiles/${encodeURIComponent(handle)}`),
+  searchPeople: (q: string) =>
+    get<{ people: PersonDto[] }>(`/api/search/people?${new URLSearchParams({ q })}`),
   follow: (wallet: string, follow: boolean) =>
     send<{ following: boolean }>("POST", "/api/follow", { wallet, follow }),
   support: (wallet: string, creator?: string) =>

@@ -149,3 +149,8 @@ end $$;
 -- 2026-11-28-story-overlay
 alter table stories add column if not exists overlay jsonb;
 insert into schema_migrations (id) values ('2026-11-28-story-overlay') on conflict (id) do nothing;
+
+-- 2026-11-28-search-text (the app also fills the new columns for existing rows)
+alter table post_content add column if not exists search_text text;
+alter table profiles add column if not exists search_text text;
+insert into schema_migrations (id) values ('2026-11-28-search-text') on conflict (id) do nothing;
