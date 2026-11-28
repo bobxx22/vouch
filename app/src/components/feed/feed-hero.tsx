@@ -106,7 +106,7 @@ export function FeedHero({
               aria-pressed={selected}
               onClick={() => onKind(selected ? "" : value)}
               className={clsx(
-                "group relative flex min-w-0 flex-col items-start gap-1 px-3 py-3 text-left transition-colors duration-200 sm:px-5 sm:py-4",
+                "group relative flex min-w-0 flex-col items-start gap-1 px-3 py-3 text-left transition-colors duration-200 focus-visible:-outline-offset-2 sm:px-5 sm:py-4",
                 index > 0 && "border-l border-white/12",
                 selected ? "bg-white/8" : "hover:bg-white/5",
               )}
