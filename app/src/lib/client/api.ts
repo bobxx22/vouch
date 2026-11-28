@@ -14,6 +14,7 @@ import type {
 import type { StoryOverlay } from "@/lib/shared/story-overlay";
 import type { ReportReason } from "@/lib/shared/curation";
 import type { LiveEventDto, SuggestionDto } from "@/lib/shared/discover";
+import type { OnboardingDto } from "@/lib/shared/onboarding";
 import type { NotificationDto, NotificationKind } from "@/lib/shared/notifications";
 import type { DeletionSummary } from "@/lib/shared/user-data";
 
@@ -115,6 +116,8 @@ export const api = {
       storiesPosted?: number;
     }>("/api/me"),
   live: () => get<{ events: LiveEventDto[] }>("/api/live"),
+  onboarding: (wallet: string) =>
+    get<OnboardingDto>(`/api/onboarding?${new URLSearchParams({ wallet })}`),
   suggestedPeople: () => get<{ people: SuggestionDto[] }>("/api/people/suggested"),
   saveProfile: (edit: {
     displayName?: string | null;

@@ -357,6 +357,29 @@ export const en = {
     },
   },
 
+  tryCard: {
+    title: "Try Vouch in 30 seconds",
+    body: "Test money on Solana devnet. Each step checks itself off when its transaction is confirmed on-chain.",
+    collapse: "Collapse",
+    expand: "Expand",
+    close: "Close",
+    progress: (done: number, total: number) => `${done}/${total}`,
+    wallet: "Connect the demo wallet",
+    walletDone: "Wallet connected",
+    useDemo: "Use the demo wallet",
+    funds: "Get test money",
+    getFunds: "Get 1,000 test USDC",
+    fundsDone: (amount: string) => `${amount} test USDC in your wallet`,
+    steps: {
+      back: "Back a fundraiser",
+      wheel: "Back an option on a wheel",
+      tip: "Tip a creator",
+      unlock: "Unlock a supporter-only story",
+    },
+    go: "Go",
+    viewTx: "Transaction",
+  },
+
   sidebar: {
     aria: "Around Vouch",
     linksAria: "About Vouch",

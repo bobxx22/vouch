@@ -29,6 +29,7 @@ import { CompactList, CompactSkeleton } from "./compact-list";
 import { FeedCardSkeleton, FeedList, NextPage } from "./feed-list";
 import { useFeedPosition } from "./position";
 import { PeopleResults, SearchField, SearchQueryProvider } from "./search";
+import { TryCard } from "./try-card";
 
 const KINDS = [
   { value: "", label: "everything" },
@@ -238,6 +239,7 @@ export function Feed() {
   return (
     <div>
       <StoryTray />
+      <TryCard />
 
       {/* The scope reads as the page title: the chosen one in the title weight, the other light.
           While searching, the title is the kind of result: posts or people. */}

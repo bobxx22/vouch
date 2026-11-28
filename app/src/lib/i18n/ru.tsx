@@ -387,6 +387,29 @@ export const ru: Dictionary = {
     },
   },
 
+  tryCard: {
+    title: "Попробуйте Vouch за 30 секунд",
+    body: "Тестовые деньги в Solana devnet. Каждый шаг отмечается сам, когда его транзакция подтверждена в блокчейне.",
+    collapse: "Свернуть",
+    expand: "Развернуть",
+    close: "Закрыть",
+    progress: (done, total) => `${done}/${total}`,
+    wallet: "Подключить демо-кошелёк",
+    walletDone: "Кошелёк подключён",
+    useDemo: "Демо-кошелёк",
+    funds: "Получить тестовые деньги",
+    getFunds: "Получить 1 000 тестовых USDC",
+    fundsDone: (amount) => `${amount} тестовых USDC в кошельке`,
+    steps: {
+      back: "Поддержать сбор",
+      wheel: "Поддержать вариант на колесе",
+      tip: "Отправить чаевые автору",
+      unlock: "Открыть сторис для поддержавших",
+    },
+    go: "Перейти",
+    viewTx: "Транзакция",
+  },
+
   sidebar: {
     aria: "Вокруг Vouch",
     linksAria: "О Vouch",

@@ -303,7 +303,7 @@ export function useTx() {
         });
         // Balances always change; the server caches chain reads for a moment, so refresh
         // once now and once after its cache has turned over.
-        const keys: QueryKey[] = [["balances"], ...(options.invalidate ?? [])];
+        const keys: QueryKey[] = [["balances"], ["onboarding"], ["live"], ...(options.invalidate ?? [])];
         const refresh = () =>
           keys.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
         refresh();

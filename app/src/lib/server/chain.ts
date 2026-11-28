@@ -201,6 +201,13 @@ export function listSupporters(creator: Address): Promise<Keyed<SupporterStats>[
   );
 }
 
+/** Every creator a wallet has supported, with its lifetime totals. */
+export function listSupportOf(supporter: Address): Promise<Keyed<SupporterStats>[]> {
+  return listAccounts(SUPPORTER_STATS_DISCRIMINATOR, getSupporterStatsDecoder(), [
+    addressFilter(40, supporter),
+  ]);
+}
+
 // ---------------------------------------------------------------------------
 // Single accounts
 // ---------------------------------------------------------------------------
