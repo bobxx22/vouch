@@ -24,6 +24,8 @@ import { acceptsMoney, moneyRule } from "@/lib/client/posts";
 import type { PostDto } from "@/lib/shared/types";
 import { contribute } from "@/lib/solana/actions";
 
+import { KIND_ICON, KIND_TEXT } from "./post-bits";
+
 const QUICK_AMOUNTS = ["1", "5", "20", "50"];
 const MIN_AMOUNT = 10_000n; // 0.01 USDC, enforced by the program
 
@@ -40,6 +42,12 @@ type Props = {
  * The one place where money goes into a post. Shows what will happen to the funds in plain
  * words before the wallet prompt, and never changes the name of the action along the way.
  */
+/** The icon of a post's kind, in its colour, before the sheet's title. */
+function KindIconOf({ kind, className }: { kind: PostDto["kind"]; className?: string }) {
+  const Icon = KIND_ICON[kind];
+  return <Icon className={className} />;
+}
+
 export function ContributeSheet({ post, open, onOpenChange, initialOption, onDone }: Props) {
   const { address } = useWallet();
   const { openWallet } = useUi();
@@ -139,6 +147,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
       open={open}
       onOpenChange={onOpenChange}
       title={t.contribute.titles[post.kind]}
+      icon={<KindIconOf kind={post.kind} className={KIND_TEXT[post.kind]} />}
       description={maskIfStreamer(post.title)}
       footer={
         <div>

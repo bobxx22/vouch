@@ -7,6 +7,8 @@ type SheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  /** A small mark before the title, e.g. the icon of a post's kind in its colour. */
+  icon?: ReactNode;
   description?: string;
   children: ReactNode;
   /** Pinned below the scrolling content: the action of the sheet. */
@@ -17,7 +19,7 @@ type SheetProps = {
  * Bottom sheet for every focused task (wallet, contribute, tip, confirm). Dragging, velocity
  * dismissal, focus trapping and Escape handling come from Vaul.
  */
-export function Sheet({ open, onOpenChange, title, description, children, footer }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, icon, description, children, footer }: SheetProps) {
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <Drawer.Portal>
@@ -28,7 +30,10 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
         >
           <div className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-white/20" aria-hidden />
           <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5">
-            <Drawer.Title className="display text-2xl">{title}</Drawer.Title>
+            <Drawer.Title className="display flex items-center gap-2.5 text-2xl">
+              {icon ? <span className="flex shrink-0 [&>svg]:size-5" aria-hidden>{icon}</span> : null}
+              <span className="min-w-0">{title}</span>
+            </Drawer.Title>
             {description ? (
               <Drawer.Description className="mt-2 text-[15px] leading-snug text-muted">
                 {description}
