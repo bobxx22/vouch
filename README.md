@@ -10,7 +10,7 @@ re-computed by anyone from on-chain data.
 | | |
 |---|---|
 | Live app | **https://vouch-psi-six.vercel.app** (devnet; a demo wallet is connected on the first visit) |
-| Demo video | _added at submission_ |
+| Demo video | **https://www.youtube.com/watch?v=wkcfUwxY0wo** (2:41, real footage of the live app on devnet) |
 | Program (devnet) | [`BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk`](https://explorer.solana.com/address/BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk?cluster=devnet) |
 | Test USDC mint (devnet) | [`75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc`](https://explorer.solana.com/address/75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc?cluster=devnet) |
 | How it works | [docs/architecture.md](docs/architecture.md) |
