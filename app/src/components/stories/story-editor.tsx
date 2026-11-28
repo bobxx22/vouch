@@ -958,9 +958,12 @@ function Editor({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={() => setSheet("audience")}
-                className="pressable inline-flex h-11 min-w-0 items-center gap-2 rounded-full border border-line-strong px-4 text-[14px] font-medium text-ink hover:border-white/40"
+                className="pressable inline-flex h-11 min-w-0 items-center gap-1.5 rounded-full border border-line-strong px-3.5 text-[13px] font-medium text-ink hover:border-white/40 min-[400px]:gap-2 min-[400px]:px-4 min-[400px]:text-[14px]"
               >
-                {access === "public" ? null : <Lock className="size-4 shrink-0" aria-hidden />}
+                {/* The label already names the audience; the lock gives way on the narrowest phones. */}
+                {access === "public" ? null : (
+                  <Lock className="size-4 shrink-0 max-[399px]:hidden" aria-hidden />
+                )}
                 <span className="truncate">{audience}</span>
               </button>
             )
@@ -974,13 +977,14 @@ function Editor({ onClose }: { onClose: () => void }) {
                   setSelected(null);
                   setPreviewing(true);
                 }}
-                className="max-[389px]:px-4"
+                className="max-[389px]:px-3"
               >
                 <span className="max-[389px]:sr-only">{e.preview}</span>
               </Button>
             ) : null}
             {background ? (
-              <Button arrow loading={busy} onClick={() => void share()}>
+              // On the narrowest phones the arrow gives its room to the audience next to it.
+              <Button arrow loading={busy} onClick={() => void share()} className="max-[399px]:px-5 max-[399px]:[&>span:last-child]:hidden">
                 {busy ? e.sharing : e.share}
               </Button>
             ) : null}
