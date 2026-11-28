@@ -81,6 +81,8 @@ vi.mock("@/lib/server/chain", () => ({
   invalidateChainCache: () => undefined,
   getPost: async (address: string) =>
     posts.has(address) ? { address, post: { creator: posts.get(address)!.creator } } : undefined,
+  // The moderator of these tests is Carol.
+  getConfig: async () => ({ admin: carolAddress(), arbiter: carolAddress() }),
   listContributions: async (post: string) =>
     (backers.get(post) ?? []).map((supporter) => ({ address: `c-${supporter}`, data: { supporter } })),
 }));
@@ -108,6 +110,11 @@ vi.mock("@/lib/server/tx-events", () => ({
 }));
 
 import { POST as blockRoute } from "@/app/api/blocks/route";
+import { POST as muteRoute } from "@/app/api/mutes/route";
+import { POST as hideRoute } from "@/app/api/posts/[address]/hide/route";
+import { POST as reportRoute } from "@/app/api/posts/[address]/report/route";
+import { POST as saveRoute } from "@/app/api/posts/[address]/save/route";
+import { GET as reportsRoute } from "@/app/api/reports/route";
 import { GET as countRoute } from "@/app/api/notifications/count/route";
 import { POST as readRoute } from "@/app/api/notifications/read/route";
 import { GET as notificationsRoute } from "@/app/api/notifications/route";
@@ -126,6 +133,7 @@ import {
   GET as commentsRoute,
   POST as addCommentRoute,
 } from "@/app/api/posts/[address]/comments/route";
+import { feedFiltersOf } from "@/lib/server/curation";
 import { query } from "@/lib/server/db";
 import { getProfileDto, searchPeople } from "@/lib/server/profiles";
 import { completeSignIn, issueChallenge } from "@/lib/server/session";
@@ -148,6 +156,10 @@ const sessions: Record<string, string> = {};
 
 function bobAddress(): string {
   return bob.address;
+}
+
+function carolAddress(): string {
+  return carol.address;
 }
 
 async function newWallet(): Promise<TestWallet> {
@@ -676,5 +688,83 @@ describe("notifications", () => {
     expect((await itemsOf(alice)).items.some((item) => item.actor?.wallet === carol.address)).toBe(false);
     browseAs(alice);
     await blockRoute(request("/api/blocks", { method: "POST", body: { wallet: carol.address, block: false } }));
+  });
+});
+
+describe("the menu of a post", () => {
+  type PostRoute = (request: Request, ctx: { params: Promise<{ address: string }> }) => Promise<Response>;
+  const post = (route: unknown, name: string, address: string, body: unknown) =>
+    (route as PostRoute)(request(`/api/posts/${address}/${name}`, { method: "POST", body }), params({ address }));
+
+  it("needs a session for every action", async () => {
+    browseAs(null);
+    expect((await post(saveRoute, "save", POST_OF_BOB, { saved: true })).status).toBe(401);
+    expect((await post(hideRoute, "hide", POST_OF_BOB, { hidden: true })).status).toBe(401);
+    expect((await post(reportRoute, "report", POST_OF_BOB, { reason: "spam" })).status).toBe(401);
+    expect(
+      (await muteRoute(request("/api/mutes", { method: "POST", body: { creator: bob.address, muted: true } }))).status,
+    ).toBe(401);
+  });
+
+  it("saves and unsaves for the signed-in wallet only", async () => {
+    browseAs(alice);
+    expect((await post(saveRoute, "save", POST_OF_BOB, { saved: true })).status).toBe(200);
+    expect(await count("saved_posts", "wallet = $1 and post = $2", [alice.address, POST_OF_BOB])).toBe(1);
+    expect(await count("saved_posts", "wallet = $1", [bob.address])).toBe(0);
+    await post(saveRoute, "save", POST_OF_BOB, { saved: false });
+    expect(await count("saved_posts", "wallet = $1", [alice.address])).toBe(0);
+  });
+
+  it("hides a post and mutes a creator for that wallet's feed alone", async () => {
+    browseAs(alice);
+    expect((await post(hideRoute, "hide", POST_OF_BOB, { hidden: true })).status).toBe(200);
+    expect(
+      (await muteRoute(request("/api/mutes", { method: "POST", body: { creator: bob.address, muted: true } }))).status,
+    ).toBe(200);
+    const alices = await feedFiltersOf(alice.address);
+    expect([...alices.hiddenPosts]).toEqual([POST_OF_BOB]);
+    expect([...alices.mutedCreators]).toEqual([bob.address]);
+    const carols = await feedFiltersOf(carol.address);
+    expect(carols.hiddenPosts.size + carols.mutedCreators.size).toBe(0);
+    // Undo.
+    await post(hideRoute, "hide", POST_OF_BOB, { hidden: false });
+    await muteRoute(request("/api/mutes", { method: "POST", body: { creator: bob.address, muted: false } }));
+    const after = await feedFiltersOf(alice.address);
+    expect(after.hiddenPosts.size + after.mutedCreators.size).toBe(0);
+    // Nobody mutes themselves.
+    const self = await muteRoute(
+      request("/api/mutes", { method: "POST", body: { creator: alice.address, muted: true } }),
+    );
+    expect(self.status).toBe(400);
+  });
+
+  it("files one report per reporter and post, and refuses bad ones", async () => {
+    browseAs(alice);
+    expect((await post(reportRoute, "report", POST_OF_BOB, { reason: "spam" })).status).toBe(200);
+    expect((await post(reportRoute, "report", POST_OF_BOB, { reason: "scam", note: "asks twice" })).status).toBe(200);
+    expect(await count("reports", "reporter = $1 and post = $2", [alice.address, POST_OF_BOB])).toBe(1);
+    expect((await post(reportRoute, "report", POST_OF_BOB, { reason: "because" })).status).toBe(400);
+    // Nobody reports their own post.
+    browseAs(bob);
+    expect((await post(reportRoute, "report", POST_OF_BOB, { reason: "spam" })).status).toBe(400);
+    // A post that is not on the chain cannot be reported.
+    const nowhere = "Gwz5Ab8AAiXFR5yxH2Pcc1fd5oBqBm1kp5c5tVBo8Qjp";
+    expect((await post(reportRoute, "report", nowhere, { reason: "spam" })).status).toBe(404);
+  });
+
+  it("shows the reports to the moderator and to nobody else", async () => {
+    browseAs(null);
+    expect((await reportsRoute(request("/api/reports"))).status).toBe(401);
+    browseAs(alice);
+    expect((await reportsRoute(request("/api/reports"))).status).toBe(403);
+    browseAs(carol);
+    const response = await reportsRoute(request("/api/reports"));
+    expect(response.status).toBe(200);
+    const { reports } = (await response.json()) as {
+      reports: { post: string; reason: string; note: string | null; reporter: { wallet: string } }[];
+    };
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({ post: POST_OF_BOB, reason: "scam", note: "asks twice" });
+    expect(reports[0]!.reporter.wallet).toBe(alice.address);
   });
 });

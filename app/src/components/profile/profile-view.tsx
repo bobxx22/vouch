@@ -51,6 +51,7 @@ import { BlockSheet } from "./block-sheet";
 import { ClaimUsername } from "./claim-username";
 import { EditProfileSheet } from "./edit-profile-sheet";
 import { ProfileMetrics } from "./reputation";
+import { SavedPosts } from "./saved-posts";
 import { ShareSheet } from "./share-sheet";
 import { TipSheet } from "./tip-sheet";
 
@@ -161,7 +162,7 @@ function Profile({
   const mySupport = useSupport(!isOwn ? wallet : undefined, profile.wallet);
   const supportTotal = BigInt(mySupport.data?.supportTotal ?? "0");
 
-  const [tab, setTab] = useState<"posts" | "backing">("posts");
+  const [tab, setTab] = useState<"posts" | "backing" | "saved">("posts");
   const [tipOpen, setTipOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -390,11 +391,13 @@ function Profile({
       ) : null}
 
       <div className="mt-10 flex items-baseline gap-5" role="tablist" aria-label={t.profile.sections}>
-        {(isOwn ? (["posts", "backing"] as const) : (["posts"] as const)).map((value) => (
+        {(isOwn ? (["posts", "backing", "saved"] as const) : (["posts"] as const)).map((value) => (
           // The same two-weight tabs as the feed: the open section in the title weight.
           <TitleTab
             key={value}
-            label={value === "posts" ? t.profile.posts : t.profile.backing}
+            label={
+              value === "posts" ? t.profile.posts : value === "backing" ? t.profile.backing : t.profile.saved
+            }
             selected={tab === value}
             onSelect={() => setTab(value)}
             className="text-[22px] lg:text-[26px]"
@@ -432,8 +435,10 @@ function Profile({
               ))}
             </ul>
           )
-        ) : (
+        ) : tab === "backing" ? (
           <Backing wallet={profile.wallet} />
+        ) : (
+          <SavedPosts />
         )}
       </div>
 

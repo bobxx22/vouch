@@ -222,25 +222,6 @@ function RailSettings() {
   );
 }
 
-/** The reminder that this is devnet: a sentence when there is room, a small label when there is not. */
-function RailNote() {
-  const note = useT().shell.devnetNote;
-  return (
-    <div className="group/rail relative">
-      <div className="overflow-hidden px-[9px]">
-        {/* A fixed width, so the lines do not re-wrap while the rail is moving. */}
-        <p className="w-[12.375rem] text-[12px] leading-relaxed text-faint rail-collapsed:invisible">
-          {note}
-        </p>
-      </div>
-      <span className="absolute inset-0 hidden items-center justify-center rail-collapsed:flex">
-        <span className="eyebrow text-[9px] text-faint">devnet</span>
-      </span>
-      <RailTip exposed>{note}</RailTip>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Navigation
 // ---------------------------------------------------------------------------
@@ -348,12 +329,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Wordmark />
         </Link>
         <Nav variant="rail" />
-        <div className="mt-auto flex flex-col gap-3">
-          <RailNote />
-          <div className="flex flex-col gap-1 border-t border-line pt-3">
-            <RailSettings />
-            <RailToggle />
-          </div>
+        <div className="mt-auto flex flex-col gap-1 border-t border-line pt-3">
+          <RailSettings />
+          <RailToggle />
         </div>
       </aside>
 
@@ -363,11 +341,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link href="/" className="rounded-md lg:hidden" aria-label={t.shell.home}>
             <Wordmark compact />
           </Link>
-          {/* The network, said once and quietly: a live dot and a label. */}
-          <span className="eyebrow hidden items-center gap-2 text-faint lg:inline-flex">
-            <span className="size-1.5 rounded-full bg-green" aria-hidden />
-            devnet
-          </span>
+          {/* Wide screens have the wordmark in the rail; the bar keeps its actions on the right. */}
+          <span className="hidden lg:block" />
           <div className="flex min-w-0 items-center gap-2">
             <StreamerIndicator />
             <NotificationBell />

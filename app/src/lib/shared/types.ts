@@ -107,6 +107,8 @@ export type PostDto = {
   comments: number;
   /** In feed pages for a signed-in viewer: whether that wallet liked the post. */
   liked?: boolean;
+  /** In feed pages for a signed-in viewer: whether that wallet saved the post. */
+  saved?: boolean;
 };
 
 /** One page of the feed. `nextCursor` is opaque; `null` means there is nothing after it. */

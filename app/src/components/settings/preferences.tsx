@@ -69,7 +69,7 @@ export function PreferencesSettings() {
             value={prefs.feedView}
             options={[
               { value: "list", label: s.list },
-              { value: "swipe", label: s.swipe },
+              { value: "compact", label: s.compact },
               { value: "grid", label: s.grid },
             ]}
             onChange={(value) => setPref("feedView", value)}

@@ -291,7 +291,7 @@ export function useTx() {
         void api.reportTx(signature).catch(() => undefined);
         toast.success(options.success, {
           id,
-          description: options.successDescription ?? getT().common.confirmedOnDevnet,
+          description: options.successDescription ?? getT().common.confirmed,
           // In streamer mode the signature would lead straight to the account.
           action: isStreamer()
             ? undefined

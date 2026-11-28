@@ -45,7 +45,7 @@ export function settingsIndex(t: Dictionary): SettingEntry[] {
     { section: "preferences", anchor: "language", label: n.language, keywords: "english русский locale" },
     { section: "preferences", anchor: "theme", label: n.theme, keywords: `${s.dark} ${s.dimmed} dark` },
     { section: "preferences", anchor: "motion", label: n.motion, keywords: "animation motion" },
-    { section: "preferences", anchor: "feed", label: n.feed, keywords: `${s.list} ${s.swipe} ${s.grid}` },
+    { section: "preferences", anchor: "feed", label: n.feed, keywords: `${s.list} ${s.compact} ${s.grid} cards` },
     { section: "preferences", anchor: "sound", label: n.sound, keywords: `${s.sound} audio` },
     { section: "data", anchor: "download", label: n.download, keywords: "export json" },
     { section: "data", anchor: "delete", label: n.delete, keywords: "erase remove gdpr" },

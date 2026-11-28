@@ -56,6 +56,7 @@ export async function exportUserData(wallet: Address): Promise<UserDataExport> {
     blocks,
     notifications,
     notificationSettings,
+    curation,
   ] = await Promise.all([
     queryOne<{
       username: string | null;
@@ -156,6 +157,24 @@ export async function exportUserData(wallet: Address): Promise<UserDataExport> {
       [wallet],
     ),
     query<{ muted: unknown }>("select muted from notification_settings where wallet = $1", [wallet]),
+    Promise.all([
+      query<{ post: string; created_at: Timestamp }>(
+        "select post, created_at from saved_posts where wallet = $1 order by created_at",
+        [wallet],
+      ),
+      query<{ post: string; created_at: Timestamp }>(
+        "select post, created_at from hidden_posts where wallet = $1 order by created_at",
+        [wallet],
+      ),
+      query<{ creator: string; created_at: Timestamp }>(
+        "select creator, created_at from muted_creators where wallet = $1 order by created_at",
+        [wallet],
+      ),
+      query<{ post: string; reason: string; note: string | null; created_at: Timestamp }>(
+        "select post, reason, note, created_at from reports where reporter = $1 order by id",
+        [wallet],
+      ),
+    ]),
   ]);
 
   const linkExpiry = new Date(Date.now() + PRIVATE_LINK_TTL_SECS * 1000).toISOString();
@@ -246,6 +265,15 @@ export async function exportUserData(wallet: Address): Promise<UserDataExport> {
       at: iso(row.created_at),
       readAt: row.read_at ? iso(row.read_at) : null,
     })),
+    savedPosts: curation[0].map((row) => ({ post: row.post, at: iso(row.created_at) })),
+    hiddenPosts: curation[1].map((row) => ({ post: row.post, at: iso(row.created_at) })),
+    mutedCreators: curation[2].map((row) => ({ wallet: row.creator, at: iso(row.created_at) })),
+    reports: curation[3].map((row) => ({
+      post: row.post,
+      reason: row.reason,
+      note: row.note,
+      at: iso(row.created_at),
+    })),
     mutedNotifications: (() => {
       const muted = notificationSettings[0]?.muted;
       const parsed = typeof muted === "string" ? (JSON.parse(muted) as unknown) : muted;
@@ -333,6 +361,9 @@ const DELETE_ROWS_SQL = /* sql */ `
       returning 1
     ),
     gone_notification_settings as (delete from notification_settings where wallet = $1 returning 1),
+    gone_saved as (delete from saved_posts where wallet = $1 returning 1),
+    gone_hidden as (delete from hidden_posts where wallet = $1 returning 1),
+    gone_muted as (delete from muted_creators where wallet = $1 returning 1),
     gone_files as (
       delete from media
       where owner = $1 and key in (select jsonb_array_elements_text($2::jsonb))
@@ -348,7 +379,10 @@ const DELETE_ROWS_SQL = /* sql */ `
     (select count(*) from gone_files)::int as files,
     (select count(*) from gone_blocks)::int as blocks,
     (select count(*) from gone_notifications)::int as notifications,
-    (select count(*) from gone_notification_settings)::int as notification_settings`;
+    (select count(*) from gone_notification_settings)::int as notification_settings,
+    (select count(*) from gone_saved)::int as saved,
+    (select count(*) from gone_hidden)::int as hidden,
+    (select count(*) from gone_muted)::int as muted`;
 
 /**
  * Deletes the off-chain data of one wallet: profile details and avatar, comments, likes, the

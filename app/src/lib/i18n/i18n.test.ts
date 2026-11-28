@@ -73,7 +73,6 @@ describe("dictionaries", () => {
     // Words that are the same in both languages on purpose: names, units, a placeholder.
     const same = new Set([
       "common.explorer",
-      "common.usdcDevnet",
       "shareSheet.blink",
       "claim.placeholder",
       "editor.gradients.solana",

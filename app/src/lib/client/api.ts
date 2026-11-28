@@ -12,6 +12,7 @@ import type {
   SupporterDto,
 } from "@/lib/shared/types";
 import type { StoryOverlay } from "@/lib/shared/story-overlay";
+import type { ReportReason } from "@/lib/shared/curation";
 import type { NotificationDto, NotificationKind } from "@/lib/shared/notifications";
 import type { DeletionSummary } from "@/lib/shared/user-data";
 
@@ -104,9 +105,13 @@ export const api = {
   signOut: () => send<{ wallet: null }>("DELETE", "/api/auth/session"),
 
   me: () =>
-    get<{ wallet: string | null; profile?: ProfileDto; following?: string[]; closed?: boolean }>(
-      "/api/me",
-    ),
+    get<{
+      wallet: string | null;
+      profile?: ProfileDto;
+      following?: string[];
+      closed?: boolean;
+      moderator?: boolean;
+    }>("/api/me"),
   saveProfile: (edit: {
     displayName?: string | null;
     bio?: string | null;
@@ -162,6 +167,28 @@ export const api = {
     send<{ ok: true }>("DELETE", `/api/posts/${address}/comments?${new URLSearchParams({ id })}`),
   like: (address: string, liked: boolean) =>
     send<{ liked: boolean; likes: number }>("POST", `/api/posts/${address}/like`, { liked }),
+  save: (address: string, saved: boolean) =>
+    send<{ saved: boolean }>("POST", `/api/posts/${address}/save`, { saved }),
+  hide: (address: string, hidden: boolean) =>
+    send<{ hidden: boolean }>("POST", `/api/posts/${address}/hide`, { hidden }),
+  mute: (creator: string, muted: boolean) =>
+    send<{ muted: boolean }>("POST", "/api/mutes", { creator, muted }),
+  report: (address: string, reason: ReportReason, note?: string) =>
+    send<{ reported: true }>("POST", `/api/posts/${address}/report`, { reason, note }),
+  saved: () => get<{ posts: PostDto[] }>("/api/me/saved"),
+  reports: () =>
+    get<{
+      reports: {
+        id: string;
+        post: string;
+        postTitle: string | null;
+        reason: ReportReason;
+        note: string | null;
+        createdAt: string;
+        reporter: AuthorDto;
+        creator: AuthorDto;
+      }[];
+    }>("/api/reports"),
   saveContent: (content: {
     description: string;
     media: { key: string; kind: "image" | "video"; width?: number; height?: number }[];

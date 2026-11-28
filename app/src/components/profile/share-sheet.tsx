@@ -8,6 +8,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { useOrigin } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 import { useStreamer } from "@/lib/client/streamer";
+import { CLUSTER } from "@/lib/solana/deployment";
 
 type Props = {
   open: boolean;
@@ -23,7 +24,7 @@ type Props = {
 
 /** Blinks are unfurled by a client; this one renders any Action URL, including devnet ones. */
 function blinkUrl(actionUrl: string): string {
-  return `https://dial.to/?action=${encodeURIComponent(`solana-action:${actionUrl}`)}&cluster=devnet`;
+  return `https://dial.to/?action=${encodeURIComponent(`solana-action:${actionUrl}`)}&cluster=${CLUSTER}`;
 }
 
 /**

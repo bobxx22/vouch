@@ -51,9 +51,9 @@ export const ru: Dictionary = {
     send: (amount) => (amount ? `Отправить ${amount}` : "Отправить"),
     yourMoney: "Что будет с вашими деньгами",
     theMoney: "Что будет с деньгами",
-    usdcDevnet: "USDC (devnet)",
+    usdc: (test) => (test ? "Тестовый USDC" : "USDC"),
     solForFees: "SOL на комиссии",
-    confirmedOnDevnet: "Подтверждено в Solana devnet",
+    confirmed: "Подтверждено в Solana",
     lowBalance: (balance) =>
       `У вас ${balance}. Тестовые USDC можно получить на странице «Кран».`,
     enterAmount: "Введите сумму.",
@@ -76,14 +76,14 @@ export const ru: Dictionary = {
     expand: "Развернуть",
     collapseSidebar: "Свернуть боковую панель",
     expandSidebar: "Развернуть боковую панель",
-    devnetNote: "Работает в Solana devnet. Все деньги здесь тестовые.",
   },
 
   wallet: {
     buttonAria: (address) => `Кошелёк ${address}. Открыть панель кошелька.`,
     couldNotConnect: (name) => `Не удалось подключить ${name}`,
     title: "Ваш кошелёк",
-    connectedWith: (name) => `Подключён ${name}, сеть devnet.`,
+    connectedWith: (name, network) =>
+      network ? `Подключён ${name}, сеть ${network}.` : `Подключён ${name}.`,
     account: "Аккаунт",
     accountNumber: (index) => `Аккаунт ${index}`,
     switchHint:
@@ -95,8 +95,10 @@ export const ru: Dictionary = {
     settingsHint: "Профиль, приватность, предпочтения и ваши данные",
     disconnect: "Отключить",
     connectTitle: "Подключите кошелёк",
-    connectDescription:
-      "Каждый платёж подписывает ваш кошелёк. Vouch не хранит ваши ключи, а всё здесь работает в Solana devnet на тестовых деньгах.",
+    connectDescription: (network) =>
+      network
+        ? `Каждый платёж подписывает ваш кошелёк. Vouch никогда не хранит ваши ключи, а всё здесь работает в Solana ${network} на тестовых деньгах.`
+        : "Каждый платёж подписывает ваш кошелёк. Vouch никогда не хранит ваши ключи.",
     looking: "Ищем кошельки…",
     noneFound: "В этом браузере нет кошелька Solana. Установите его и перезагрузите страницу.",
     get: (name) => `Установить ${name}`,
@@ -113,8 +115,8 @@ export const ru: Dictionary = {
     almostFunded: "Почти собрано",
     sort: "Сортировка",
     layout: "Вид ленты",
-    layoutList: "Список: посты целиком, один за другим",
-    layoutSwipe: "Свайпы: по одному посту",
+    layoutList: "Карточки: посты целиком, один за другим",
+    layoutCompact: "Компактно: строка на пост",
     layoutGrid: "Сетка: много постов сразу",
     tabs: "Лента",
     explore: "Обзор",
@@ -126,16 +128,10 @@ export const ru: Dictionary = {
     emptyBody:
       "Будьте первым: попросите о помощи, дайте обещание или устройте голосование с колесом.",
     caughtUpTitle: "Вы всё посмотрели.",
-    caughtUpBody: "Это были все открытые посты по этим фильтрам.",
-    startOver: "Начать заново",
     posts: "Посты",
-    skipAria: "Пропустить этот пост",
-    keysHint: "Свайпайте или используйте стрелки: влево — пропустить, вправо — поддержать.",
-    about: "Об этом посте",
     kind: "Тип",
     closesIn: "До закрытия",
     supporters: "Поддержали",
-    openFull: "Открыть пост целиком",
     openPost: (title) => `Открыть пост: ${title}`,
     more: "ещё",
     likeAria: "Нравится",
@@ -277,7 +273,7 @@ export const ru: Dictionary = {
     pickOption: "Выберите вариант.",
     sending: (amount) => `Отправляем ${amount}…`,
     sent: (amount, handle) => `${amount} отправлено ${handle}`,
-    heldInEscrow: "В эскроу в Solana devnet",
+    heldInEscrow: "Лежит в эскроу в Solana",
     feeNote:
       "Комиссия сети меньше $0,01, оплачивается в SOL. При первом взносе в пост около 0,0023 SOL резервируется под его записи в блокчейне.",
     option: "Вариант",
@@ -320,6 +316,9 @@ export const ru: Dictionary = {
     sections: "Разделы профиля",
     posts: "Посты",
     backing: "Мои взносы",
+    saved: "Сохранённое",
+    savedEmptyTitle: "Пока ничего не сохранено.",
+    savedEmptyBody: "Сохраняйте посты через меню … — этот список видите только вы.",
     ownEmptyTitle: "Вы ещё ничего не опубликовали.",
     emptyTitle: "Постов пока нет.",
     ownEmptyBody:
@@ -388,6 +387,50 @@ export const ru: Dictionary = {
     },
   },
 
+  postMenu: {
+    open: "Ещё действия",
+    title: "Пост",
+    save: "Сохранить",
+    unsave: "Убрать из сохранённого",
+    saved: "Сохранено. Найдёте в своём профиле.",
+    unsaved: "Убрано из сохранённого",
+    hide: "Скрыть пост",
+    hidden: "Пост скрыт из вашей ленты",
+    mute: (handle) => `Не интересно: ${handle}`,
+    muted: (handle) => `Посты ${handle} больше не появятся в вашей ленте`,
+    undo: "Отменить",
+    copyLink: "Копировать ссылку",
+    linkCopied: "Ссылка скопирована",
+    shareBlink: "Поделиться или скопировать Blink",
+    report: "Пожаловаться",
+    failed: "Не получилось",
+    reportTitle: "Жалоба на пост",
+    reportBody: (handle) =>
+      `Модератор увидит жалобу рядом с постом. ${handle} не узнает, кто пожаловался.`,
+    reasonLabel: "Что не так?",
+    reasons: {
+      scam: "Мошенничество",
+      spam: "Спам",
+      inappropriate: "Неуместное содержимое",
+      impersonation: "Выдаёт себя за другого",
+      other: "Другое",
+    },
+    noteLabel: "Что ещё стоит знать модератору (необязательно)",
+    send: "Отправить жалобу",
+    reported: "Жалоба отправлена. Спасибо.",
+  },
+
+  moderation: {
+    title: "Жалобы",
+    description: "Посты, на которые пожаловались, новые сверху. Эту страницу видит только кошелёк модератора.",
+    notModerator: "Жалобы видит только кошелёк модератора (админ в конфиге программы).",
+    none: "Жалоб нет.",
+    by: (handle) => `жалоба от ${handle}`,
+    against: (handle) => `пост ${handle}`,
+    link: "Модерация: жалобы",
+    linkHint: "Вы модератор. Здесь список жалоб.",
+  },
+
   claim: {
     claiming: (name) => `Занимаем @${name}…`,
     claimed: (name) => `Имя @${name} теперь ваше`,
@@ -437,7 +480,7 @@ export const ru: Dictionary = {
     noProfile: (handle) =>
       `У ${handle} ещё нет имени пользователя, поэтому чаевые для этого автора не учитываются.`,
     self: "Себе чаевые отправить нельзя.",
-    paidStraight: "Отправлено прямо на кошелёк автора в Solana devnet",
+    paidStraight: "Уходит прямо на кошелёк получателя в Solana",
     feeNote:
       "Комиссия сети меньше $0,01, оплачивается в SOL. При первых чаевых автору около 0,0012 SOL резервируется под запись о вашей поддержке в блокчейне.",
     rule: (handle) =>
@@ -978,9 +1021,9 @@ export const ru: Dictionary = {
     dimmed: "Приглушённая",
     feed: "Вид ленты",
     feedHint:
-      "Список показывает посты целиком один за другим. Свайпы — по одному посту. Сетка — много сразу.",
-    list: "Список",
-    swipe: "Свайпы",
+      "Карточки показывают посты целиком один за другим. Компактно — по строке на пост. Сетка — много сразу.",
+    list: "Карточки",
+    compact: "Компактно",
     grid: "Сетка",
     sound: "Звук",
     wheelSound: "Звук колеса",
@@ -988,7 +1031,7 @@ export const ru: Dictionary = {
     wallet: "Кошелёк и сессия",
     noWallet:
       "Кошелёк не подключён. Смотреть можно и без него; чтобы платить, публиковать и входить, нужен кошелёк.",
-    connectedWith: (name) => `Подключён ${name ?? "кошелёк"}, сеть devnet`,
+    connectedWith: (name) => `Подключён ${name ?? "кошелёк"}`,
     viewOnExplorer: "Открыть в Solana Explorer",
     session: "Сессия",
     signedIn:
@@ -1125,7 +1168,7 @@ export const ru: Dictionary = {
       "Комментарии, лайки, подписки и сторис привязаны к вашему кошельку. Вход бесплатный и не отправляет транзакций.",
     payments: "Платежи",
     paymentsHint:
-      "Читаются из ваших последних 50 транзакций в Solana devnet. Они в блокчейне навсегда; каждая открывается в Explorer.",
+      "Читаются из ваших последних 50 транзакций в Solana. Они в блокчейне навсегда; каждая открывается в Explorer.",
     noPayments: "В последних транзакциях нет взносов, чаевых, возвратов или выплат.",
     loadFailed: "Не загрузилось. Попробуйте ещё раз через минуту.",
     retry: "Повторить",
@@ -1491,6 +1534,9 @@ export const ru: Dictionary = {
       "You can't follow this account.": "На этот аккаунт подписаться нельзя.",
       "You can't comment on this post.": "Комментировать этот пост нельзя.",
       "You cannot block yourself.": "Себя заблокировать нельзя.",
+      "You can't report your own post.": "На свой пост пожаловаться нельзя.",
+      "You can't mute yourself.": "Скрыть самого себя нельзя.",
+      "Only the moderator can see reports.": "Жалобы видит только модератор.",
     },
     serverPatterns: [
       { pattern: /^Invalid (.+)\.$/, text: (what) => `Некорректное значение: ${what}.` },

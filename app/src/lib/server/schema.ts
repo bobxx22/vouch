@@ -272,4 +272,41 @@ create table if not exists notification_settings (
 alter table notifications enable row level security;
 alter table notification_settings enable row level security;`,
   },
+  {
+    // The "…" menu of a post (see lib/server/curation.ts): saved posts, hidden posts, muted
+    // creators, and reports for the moderator. One report per reporter and post.
+    id: "2026-11-28-curation",
+    sql: `create table if not exists saved_posts (
+  wallet      text not null,
+  post        text not null,
+  created_at  timestamptz not null default now(),
+  primary key (wallet, post)
+);
+create table if not exists hidden_posts (
+  wallet      text not null,
+  post        text not null,
+  created_at  timestamptz not null default now(),
+  primary key (wallet, post)
+);
+create table if not exists muted_creators (
+  wallet      text not null,
+  creator     text not null,
+  created_at  timestamptz not null default now(),
+  primary key (wallet, creator)
+);
+create table if not exists reports (
+  id          bigserial primary key,
+  reporter    text not null,
+  post        text not null,
+  creator     text not null,
+  reason      text not null,
+  note        text,
+  created_at  timestamptz not null default now(),
+  unique (reporter, post)
+);
+alter table saved_posts enable row level security;
+alter table hidden_posts enable row level security;
+alter table muted_creators enable row level security;
+alter table reports enable row level security;`,
+  },
 ];

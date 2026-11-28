@@ -41,7 +41,7 @@ export function FeedList({
   const onLike = useCallback((post: PostDto, liked: boolean) => void like(post, liked), [like]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[520px] flex-col gap-0 sm:gap-6">
+    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-0 sm:gap-5">
       {posts.map((post) => (
         <FeedCard
           key={post.address}
@@ -134,18 +134,21 @@ export function NextPage({
   );
 }
 
-/** The shape of a card while it loads: header, picture, actions, figure, two lines. */
+/** The shape of a card while it loads: header, title, picture, actions, figure. */
 export function FeedCardSkeleton() {
   return (
-    <div className="pb-6 sm:rounded-2xl sm:border sm:border-line sm:bg-section sm:pb-5" aria-hidden>
-      <div className="flex items-center gap-3 py-3 sm:px-4">
+    <div className="pb-5 sm:rounded-2xl sm:border sm:border-line sm:bg-section sm:pb-4" aria-hidden>
+      <div className="flex items-center gap-3 pt-3 pb-2 sm:px-4">
         <Skeleton className="size-9 shrink-0 rounded-full" />
         <div className="flex-1">
           <Skeleton className="h-3.5 w-28 rounded-sm" />
           <Skeleton className="mt-2 h-3 w-20 rounded-sm" />
         </div>
       </div>
-      <Skeleton className="-mx-4 aspect-[4/5] rounded-none sm:mx-0" />
+      <div className="sm:px-4">
+        <Skeleton className="h-5 w-4/5 rounded-sm" />
+      </div>
+      <Skeleton className="-mx-4 mt-3 aspect-[4/3] max-h-[55dvh] rounded-none sm:mx-0" />
       <div className="sm:px-4">
         <div className="flex items-center gap-3 pt-4">
           <Skeleton className="size-7 rounded-full" />
@@ -153,10 +156,8 @@ export function FeedCardSkeleton() {
           <Skeleton className="size-7 rounded-full" />
           <Skeleton className="ml-auto h-9 w-28 rounded-full" />
         </div>
-        <Skeleton className="mt-5 h-11 w-40 rounded-md" />
-        <Skeleton className="mt-4 h-1.5 w-full rounded-full" />
-        <Skeleton className="mt-5 h-3.5 w-full rounded-sm" />
-        <Skeleton className="mt-2 h-3.5 w-2/3 rounded-sm" />
+        <Skeleton className="mt-4 h-8 w-36 rounded-md" />
+        <Skeleton className="mt-3 h-1.5 w-full rounded-full" />
       </div>
     </div>
   );

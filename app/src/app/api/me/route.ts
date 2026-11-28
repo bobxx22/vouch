@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { assertOpen, isClosed } from "@/lib/server/accounts";
+import { isModerator } from "@/lib/server/curation";
 import { assertSameOrigin, fail, readBody, requireWallet, route } from "@/lib/server/api";
 import { query } from "@/lib/server/db";
 import { getProfileDto, listFollowing, saveProfile } from "@/lib/server/profiles";
@@ -11,12 +12,13 @@ import { isValidKey } from "@/lib/server/storage";
 export const GET = route(async () => {
   const wallet = await getSessionWallet();
   if (!wallet) return Response.json({ wallet: null });
-  const [profile, following, closed] = await Promise.all([
+  const [profile, following, closed, moderator] = await Promise.all([
     getProfileDto(wallet),
     listFollowing(wallet),
     isClosed(wallet),
+    isModerator(wallet),
   ]);
-  return Response.json({ wallet, profile, following, closed });
+  return Response.json({ wallet, profile, following, closed, moderator });
 });
 
 const Body = z.object({

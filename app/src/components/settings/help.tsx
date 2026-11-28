@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { AddressPill } from "@/components/ui/misc";
 import { useT } from "@/lib/client/i18n";
-import { PROGRAM_ADDRESS, USDC_MINT } from "@/lib/solana/deployment";
+import { IS_TEST_NETWORK, PROGRAM_ADDRESS, USDC_MINT } from "@/lib/solana/deployment";
 
 import { SettingsGroup, SettingsHeader } from "./rows";
 
@@ -24,7 +24,9 @@ export function HelpSettings() {
       <SettingsHeader title={section.title} description={section.description} />
 
       <SettingsGroup title={h.faq} id="faq">
-        {h.faqItems.map((item) => (
+        {h.faqItems
+          .filter((item) => IS_TEST_NETWORK || (item.id !== "faucet" && item.id !== "devnet"))
+          .map((item) => (
           <Disclosure key={item.id} id={`faq-${item.id}`} title={item.q}>
             <p>{item.a}</p>
           </Disclosure>

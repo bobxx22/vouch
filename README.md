@@ -47,7 +47,7 @@ Everything rests on trust in the person asking and in the platform in the middle
    wallets such as Phantom, Solflare and Backpack, and Mobile Wallet Adapter wallets on Android, connect
    the same way: switch them to devnet first.)
 2. Open **Faucet** and press **Get test funds**: 1,000 test USDC and a little SOL arrive, you sign nothing.
-3. Swipe the feed: left skips, right opens the contribution sheet. Or open a post and back it.
+3. Scroll the feed (cards, compact rows or a grid) and press **Support** on a post, or open it and back it.
 4. Tap a story ring with a lock. Tip the creator the missing amount and watch the story open.
 5. Create an auction with a 3-minute deadline, switch to another demo account, back two options, switch
    back, spin the wheel, then open **Show every draw** and the oracle's transaction.
@@ -206,7 +206,7 @@ The app is a standard Next.js project in `app/`.
 The hackathon rules allow starting early and ask for transparency. The commit history is the record; in short:
 
 - **Before kickoff (26 November 2026):** the program with its tests and the devnet deployment, the test mint
-  and faucet, the generated client, and the web app: wallet connection and demo wallet, sign-in, swipe feed,
+  and faucet, the generated client, and the web app: wallet connection and demo wallet, sign-in, the feed,
   post pages, creating all three kinds of posts, contributions, claims and refunds, the three wheel modes with
   on-chain VRF, the promise flow with proofs, votes and disputes, profiles with follows and tips,
   supporter-only stories, Blinks, seed data, CI and this documentation.
@@ -233,7 +233,7 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     a deletion of the off-chain part (profile details, avatar, comments, likes, follows, stories and their
     media, story views) confirmed by typing the @username. The panel says plainly what is on-chain and
     cannot be deleted by anyone.
-  - **Feed as a grid**, next to the swipe deck, and **sound for the wheel** (ticks, a landing, a chord for
+  - **Feed as a grid** and **sound for the wheel** (ticks, a landing, a chord for
     the winner), synthesised in the browser.
   - **Two languages: English and Russian.** All interface text lives in typed dictionaries
     (`app/src/lib/i18n`), with a switch in Settings; numbers, dates, plurals and the server's error
@@ -257,7 +257,18 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     largest type, the description with "more". Double tap to like. Endless scrolling over keyset
     cursor pagination in `/api/feed` (no repeats, stable order), lazy pictures, videos that play only
     while their card is in focus, filters in the address, and the way back from a post lands on the
-    same card. The swipe deck and the grid remain as the other two views.
+    same card.
+  - **A feed that fits the screen, without swipes** (28 Nov, afternoon). Swiping money left and right
+    felt wrong for people asking for help, so the swipe deck is gone. Three views remain: **Cards**
+    (who, title, picture, actions, money: one card fits the window on a phone and a computer; a
+    picture is at most a little over half the window high and is fitted whole on a blurred copy of
+    itself instead of being cropped; a post without a picture is a short text block, not an empty
+    frame), **Compact** (one row per post with a thumbnail, money, progress, time left, comments and
+    Support) and **Grid**. Every post has a **⋯ menu**: save (a Saved tab on one's profile), hide
+    (with Undo), not interested in this creator, copy link, share the Blink, report (to a list only
+    the moderator wallet can open). All stored per wallet on the server and covered by API tests.
+    The network is named only where it matters (the wallet panel, the faucet, "Test USDC"), from one
+    cluster constant, so a mainnet build shows no devnet marks.
   - **A story editor** in place of the story form: a full-screen 9:16 canvas with a photo or video
     (or the camera), or words on the Solana gradient; text typed right on the canvas in four styles,
     nine colours, three backings and three alignments; stickers (Support a post, Mention, Link,

@@ -18,10 +18,10 @@ describe("parsePrefs", () => {
   });
 
   it("reads every preference independently", () => {
-    expect(parsePrefs('{"motion":"reduce","feedView":"swipe","sound":"off"}')).toEqual({
+    expect(parsePrefs('{"motion":"reduce","feedView":"compact","sound":"off"}')).toEqual({
       ...DEFAULT_PREFS,
       motion: "reduce",
-      feedView: "swipe",
+      feedView: "compact",
       sound: "off",
     });
     // One bad value does not spoil the others.
@@ -37,7 +37,9 @@ describe("parsePrefs", () => {
     expect(parsePrefs('{"feed":"swipe","locale":"ru"}').feedView).toBe("list");
     expect(parsePrefs('{"feed":"grid"}').feedView).toBe("grid");
     // Once the new setting exists, the old one says nothing.
-    expect(parsePrefs('{"feed":"grid","feedView":"swipe"}').feedView).toBe("swipe");
+    expect(parsePrefs('{"feed":"grid","feedView":"compact"}').feedView).toBe("compact");
+    // The swipe deck is gone: a view saved before it went reads as the cards.
+    expect(parsePrefs('{"feedView":"swipe"}').feedView).toBe("list");
     expect(parsePrefs('{"feed":"grid"}')).not.toHaveProperty("feed");
   });
 

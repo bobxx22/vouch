@@ -3,8 +3,20 @@ import { address } from "@solana/kit";
 /**
  * Where the program lives. One place to change when moving clusters.
  */
-export const CLUSTER = "devnet" as const;
-export const CHAIN = "solana:devnet" as const;
+export type Cluster = "devnet" | "testnet" | "mainnet-beta";
+
+/** The cluster this build talks to. Everything that names a network derives from it. */
+export const CLUSTER: Cluster = "devnet" as Cluster;
+export const CHAIN = `solana:${CLUSTER === "mainnet-beta" ? "mainnet" : CLUSTER}` as const;
+
+/**
+ * A test network: its money is free and the app says so where it matters (the wallet panel,
+ * the faucet, the "Test USDC" label). On mainnet none of those marks appear.
+ */
+export const IS_TEST_NETWORK = CLUSTER !== "mainnet-beta";
+
+/** The network's name where it is worth saying ("devnet"), or `null` on mainnet. */
+export const NETWORK_LABEL: string | null = IS_TEST_NETWORK ? CLUSTER : null;
 
 export const PROGRAM_ADDRESS = address("BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk");
 

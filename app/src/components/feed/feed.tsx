@@ -1,43 +1,34 @@
 "use client";
 
 import { clsx } from "clsx";
-import {
-  ArrowDownUp,
-  ArrowLeft,
-  ArrowRight,
-  GalleryHorizontalEnd,
-  Grid2x2,
-  Rows3,
-  RotateCcw,
-  Search,
-} from "lucide-react";
+import { ArrowDownUp, Grid2x2, LayoutList, Rows3, RotateCcw, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ContributeSheet } from "@/components/post/contribute-sheet";
+import { PostMenu } from "@/components/post/post-menu";
 import { PostTile } from "@/components/post/post-tile";
 import { ShareSheet } from "@/components/profile/share-sheet";
 import { StoryTray } from "@/components/stories/story-tray";
-import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Countdown, EmptyState, Skeleton } from "@/components/ui/misc";
+import { EmptyState, Skeleton } from "@/components/ui/misc";
 import { Segmented } from "@/components/ui/segmented";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { TitleTab } from "@/components/ui/title-tabs";
-import { SafeText, AppLink as Link, useAppNavigate } from "@/components/ui/sensitive";
-import { formatCount, handleOf, nameOf } from "@/lib/client/format";
+import { AppLink as Link } from "@/components/ui/sensitive";
+import { isCurated, useCuration } from "@/lib/client/curation";
 import { useEnsureSession, useSession } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
-import { type FeedParams, moneyRule, useFeedPages } from "@/lib/client/posts";
+import { type FeedParams, useFeedPages } from "@/lib/client/posts";
 import { setPref, usePrefs } from "@/lib/client/prefs";
 import { useStreamer } from "@/lib/client/streamer";
 import { normalizeSearch, SEARCH_MAX_CHARS } from "@/lib/shared/search";
 import type { PostDto } from "@/lib/shared/types";
 
+import { CompactList, CompactSkeleton } from "./compact-list";
 import { FeedCardSkeleton, FeedList, NextPage } from "./feed-list";
 import { useFeedPosition } from "./position";
 import { PeopleResults, SearchField, SearchQueryProvider } from "./search";
-import { type DeckHandle, SwipeDeck } from "./swipe-deck";
 
 const KINDS = [
   { value: "", label: "everything" },
@@ -110,7 +101,6 @@ function useFeedFilters() {
 }
 
 export function Feed() {
-  const navigate = useAppNavigate();
   const session = useSession();
   const ensureSession = useEnsureSession();
   const t = useT();
@@ -137,7 +127,13 @@ export function Feed() {
   );
   const needsSignIn = !searching && tab === "following" && !session.wallet;
   const feed = useFeedPages(params, session.wallet, !needsSignIn && !peopleScope);
-  const posts = feed.posts;
+  // What this session hid or muted leaves the screen at once; the server leaves it out of
+  // every later page.
+  const curation = useCuration();
+  const posts = useMemo(
+    () => feed.posts.filter((post) => !isCurated(post, curation)),
+    [feed.posts, curation],
+  );
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = feed;
 
   // One request at a time: an observer and a button may both ask for the next page.
@@ -145,31 +141,16 @@ export function Feed() {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  // Posts the viewer already swiped away in this session, so a refetch does not bring them back.
-  const [seen, setSeen] = useState<string[]>([]);
   const [supporting, setSupporting] = useState<PostDto | null>(null);
   const [sharing, setSharing] = useState<PostDto | null>(null);
-  const deck = useRef<DeckHandle>(null);
 
-  const remaining = useMemo(() => posts.filter((post) => !seen.includes(post.address)), [posts, seen]);
-  const top = remaining[0];
-
-  // The deck asks for more posts before it runs out.
-  useEffect(() => {
-    if (view === "swipe" && remaining.length <= 2) loadMore();
-  }, [view, remaining.length, loadMore]);
-
-  const changeFilters = (changes: Filters) => {
-    update(changes);
-    setSeen([]);
-  };
+  const changeFilters = (changes: Filters) => update(changes);
 
   useEffect(() => {
     const next = draft.trim();
     if (next === q) return;
     const timer = setTimeout(() => {
       update(next ? { q: next } : { q: "", scope: "posts" });
-      setSeen([]);
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [draft, q, update]);
@@ -180,42 +161,22 @@ export function Feed() {
     changeFilters({ q: "", scope: "posts" });
   };
 
-  // Arrow keys drive the deck on desktop.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (view !== "swipe" || !top || supporting) return;
-      // A story player, a sheet or the wallet panel is open on top of the feed: the keys
-      // belong to it, not to the deck underneath.
-      if (document.querySelector('[role="dialog"]:not([data-state="closed"])')) return;
-      const target = event.target as HTMLElement | null;
-      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-      if (event.key === "ArrowLeft") deck.current?.dismiss(-1);
-      if (event.key === "ArrowRight") setSupporting(top);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [view, top, supporting]);
-
-  // The list and the grid come back to the card that was at the top of the screen.
+  // Every view comes back to the post that was at the top of the screen.
   const listRef = useRef<HTMLDivElement>(null);
   const addresses = useMemo(() => posts.map((post) => post.address), [posts]);
   useFeedPosition({
     key: `${view}|${tab}|${kind}|${sort}|${q}`,
     list: listRef,
     addresses,
-    ready: feed.isSuccess && view !== "swipe",
+    ready: feed.isSuccess,
     hasNextPage: Boolean(hasNextPage),
     fetchNextPage: loadMore,
   });
 
   // The same choice as "Feed layout" in Settings, kept within reach where it applies.
   const views = [
-    { value: "list", label: t.feed.layoutList, icon: <Rows3 className="size-4" aria-hidden /> },
-    {
-      value: "swipe",
-      label: t.feed.layoutSwipe,
-      icon: <GalleryHorizontalEnd className="size-4" aria-hidden />,
-    },
+    { value: "list", label: t.feed.layoutList, icon: <LayoutList className="size-4" aria-hidden /> },
+    { value: "compact", label: t.feed.layoutCompact, icon: <Rows3 className="size-4" aria-hidden /> },
     { value: "grid", label: t.feed.layoutGrid, icon: <Grid2x2 className="size-4" aria-hidden /> },
   ] as const;
   const currentView = views.find((option) => option.value === view) ?? views[0];
@@ -274,10 +235,7 @@ export function Feed() {
   );
 
   return (
-    // On phones the deck is sized so that stories, filters, the card and its two buttons fit
-    // on one screen: the viewport minus everything else on the page (`--feed-chrome`), which
-    // is taller when the story row is showing.
-    <div className="[--feed-chrome:21rem] has-[[data-story-tray]]:[--feed-chrome:27.5rem]">
+    <div>
       <StoryTray />
 
       {/* The scope reads as the page title: the chosen one in the title weight, the other light.
@@ -424,7 +382,7 @@ export function Feed() {
           {needsSignIn ? (
             <div className="mt-4">{signInPrompt}</div>
           ) : loading ? (
-            <div className="mx-auto flex max-w-[520px] flex-col sm:gap-6">
+            <div className="mx-auto flex max-w-[560px] flex-col sm:gap-5">
               <FeedCardSkeleton />
               <FeedCardSkeleton />
             </div>
@@ -444,7 +402,29 @@ export function Feed() {
             />
           )}
         </section>
-      ) : view === "grid" ? (
+      ) : view === "compact" ? (
+        <section aria-label={t.feed.posts} className="mt-2 lg:mt-4" ref={listRef}>
+          {needsSignIn ? (
+            <div className="mt-4">{signInPrompt}</div>
+          ) : loading ? (
+            <CompactSkeleton />
+          ) : failed ? (
+            <div className="mt-4">{failedState}</div>
+          ) : empty ? (
+            <div className="mt-4">{emptyState}</div>
+          ) : (
+            <CompactList
+              posts={posts}
+              hasNextPage={Boolean(hasNextPage)}
+              fetchingNextPage={isFetchingNextPage}
+              nextPageFailed={feed.isFetchNextPageError}
+              fetchNextPage={loadMore}
+              onSupport={setSupporting}
+              onShare={setSharing}
+            />
+          )}
+        </section>
+      ) : (
         <section aria-label={t.feed.posts} className="mt-4 lg:mt-6" ref={listRef}>
           {needsSignIn ? (
             signInPrompt
@@ -462,8 +442,14 @@ export function Feed() {
             <>
               <ul className={GRID}>
                 {posts.map((post) => (
-                  <li key={post.address} data-post={post.address}>
+                  <li key={post.address} data-post={post.address} className="relative">
                     <PostTile post={post} inFeed />
+                    {/* Beside the tile's link, not inside it: a button inside a link is not allowed. */}
+                    <PostMenu
+                      post={post}
+                      onShare={setSharing}
+                      className="on-media absolute right-2 bottom-2 rounded-full"
+                    />
                   </li>
                 ))}
               </ul>
@@ -485,70 +471,6 @@ export function Feed() {
             </>
           )}
         </section>
-      ) : (
-        <div className="mt-4 grid grid-cols-1 gap-10 lg:mt-6 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
-          {/* Above the details column: a card dragged to the right must pass over it, not under. */}
-          <section aria-label={t.feed.posts} className="relative z-10">
-            <div className="relative h-[clamp(330px,calc(100dvh-var(--feed-chrome)),620px)] lg:h-[min(64dvh,620px)] lg:min-h-[440px]">
-              {needsSignIn ? (
-                signInPrompt
-              ) : loading ? (
-                <Skeleton className="size-full rounded-2xl" />
-              ) : failed ? (
-                failedState
-              ) : empty ? (
-                emptyState
-              ) : remaining.length === 0 ? (
-                isFetchingNextPage || hasNextPage ? (
-                  <Skeleton className="size-full rounded-2xl" />
-                ) : (
-                  <EmptyState
-                    title={t.feed.caughtUpTitle}
-                    action={
-                      <Button
-                        variant="secondary"
-                        icon={<RotateCcw className="size-4" aria-hidden />}
-                        onClick={() => setSeen([])}
-                      >
-                        {t.feed.startOver}
-                      </Button>
-                    }
-                  >
-                    {t.feed.caughtUpBody}
-                  </EmptyState>
-                )
-              ) : (
-                <SwipeDeck
-                  ref={deck}
-                  posts={remaining}
-                  onAdvance={() => top && setSeen((list) => [...list, top.address])}
-                  onSupport={setSupporting}
-                  onOpen={(post) => navigate.push(`/p/${post.address}`)}
-                />
-              )}
-            </div>
-
-            {/* The one loud control of the screen is "Support"; skipping is an outline next to it. */}
-            {top && !loading ? (
-              <div className="mt-4 flex items-center gap-2.5">
-                <Button
-                  variant="secondary"
-                  aria-label={t.feed.skipAria}
-                  icon={<ArrowLeft className="size-4" aria-hidden />}
-                  onClick={() => deck.current?.dismiss(-1)}
-                >
-                  {t.common.skip}
-                </Button>
-                <Button className="min-w-0 flex-1" arrow onClick={() => setSupporting(top)}>
-                  <span className="truncate">{t.common.support}</span>
-                </Button>
-              </div>
-            ) : null}
-            <p className="mt-3 hidden text-[12px] text-faint lg:block">{t.feed.keysHint}</p>
-          </section>
-
-          {top ? <FeedAside post={top} /> : null}
-        </div>
       )}
       </SearchQueryProvider>
 
@@ -556,9 +478,6 @@ export function Feed() {
         post={supporting}
         open={Boolean(supporting)}
         onOpenChange={(open) => !open && setSupporting(null)}
-        onDone={() => {
-          if (view === "swipe") deck.current?.dismiss(1);
-        }}
       />
       <ShareSheet
         open={Boolean(sharing)}
@@ -569,67 +488,5 @@ export function Feed() {
         actionLabel={sharing?.kind === "auction" ? t.post.blinkVote : t.post.blinkBack}
       />
     </div>
-  );
-}
-
-/** Details of the card in front, shown next to the deck on wide screens. */
-function FeedAside({ post }: { post: PostDto }) {
-  const t = useT();
-  return (
-    <aside className="hidden min-w-0 lg:block" aria-label={t.feed.about}>
-      <Link
-        href={`/u/${post.author.username ?? post.author.wallet}`}
-        className="inline-flex max-w-full items-center gap-3 rounded-lg"
-      >
-        <Avatar author={post.author} size={44} />
-        <span className="min-w-0">
-          <span className="block truncate text-[16px] font-medium">{nameOf(post.author)}</span>
-          <span className="block truncate text-[13px] text-muted">{handleOf(post.author)}</span>
-        </span>
-      </Link>
-
-      <h2 className="display mt-7 text-[40px] text-balance wrap-anywhere">
-        <SafeText text={post.title} />
-      </h2>
-      {post.content?.description ? (
-        <p className="mt-4 line-clamp-6 max-w-[60ch] text-[16px] leading-relaxed wrap-anywhere whitespace-pre-line text-muted">
-          <SafeText text={post.content.description} />
-        </p>
-      ) : null}
-
-      {/* Facts in one hairline grid: labels whisper, values speak. */}
-      <dl className="cells mt-7 grid-cols-3 border-y border-line">
-        <div className="py-4 pr-4">
-          <dt className="eyebrow text-faint">{t.feed.kind}</dt>
-          <dd className="mt-2 text-[17px] font-medium">{t.post.kinds[post.kind]}</dd>
-        </div>
-        <div className="px-4 py-4">
-          <dt className="eyebrow text-faint">{t.feed.closesIn}</dt>
-          <dd className="mt-2 text-[17px] font-medium">
-            <Countdown to={post.deadlineTs} />
-          </dd>
-        </div>
-        <div className="py-4 pl-4">
-          <dt className="eyebrow text-faint">{t.feed.supporters}</dt>
-          <dd className="nums mt-2 text-[17px] font-medium">{formatCount(post.supporterCount)}</dd>
-        </div>
-      </dl>
-
-      <div className="mt-7 max-w-[60ch]">
-        <p className="eyebrow flex items-center gap-2 text-faint">
-          <span className="size-1.5 rounded-full bg-green" aria-hidden />
-          {t.common.theMoney}
-        </p>
-        <p className="mt-2 text-[14px] leading-relaxed text-muted">{moneyRule(t, post)}</p>
-      </div>
-
-      <Link
-        href={`/p/${post.address}`}
-        className="mt-7 inline-flex items-center gap-1.5 rounded-sm text-[15px] font-medium text-ink underline decoration-line-strong underline-offset-[6px] transition-colors duration-200 hover:decoration-white"
-      >
-        {t.feed.openFull}
-        <ArrowRight className="size-4" aria-hidden />
-      </Link>
-    </aside>
   );
 }

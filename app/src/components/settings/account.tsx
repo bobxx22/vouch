@@ -6,12 +6,13 @@ import { useEffect, useState } from "react";
 import { useUi } from "@/app/providers";
 import { ClaimUsername } from "@/components/profile/claim-username";
 import { useProfileEditor } from "@/components/profile/edit-profile-sheet";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { AddressPill, ExplorerLink, Skeleton } from "@/components/ui/misc";
 import { HiddenWhileStreaming, AppLink as Link } from "@/components/ui/sensitive";
 import {
   useDisconnectWallet,
   useEnsureSession,
+  useMe,
   useMyProfile,
   useSession,
   useSignOut,
@@ -21,7 +22,7 @@ import { useT } from "@/lib/client/i18n";
 import { useStreamer } from "@/lib/client/streamer";
 import type { ProfileDto } from "@/lib/shared/types";
 
-import { SettingsGroup, SettingsHeader, SettingsNote, SettingsRow } from "./rows";
+import { SettingsGroup, SettingsHeader, SettingsRow } from "./rows";
 
 /** Account: the profile as others see it, and the wallet and session of this browser. */
 export function AccountSettings() {
@@ -37,6 +38,7 @@ export function AccountSettings() {
         <>
           <ProfileSettings />
           <WalletSettings />
+          <ModerationLink />
         </>
       ) : (
         <ConnectFirst />
@@ -125,6 +127,22 @@ function ProfileForm({ profile }: { profile: ProfileDto }) {
   );
 }
 
+/** Shown to the moderator wallet only: the way to the reports. */
+function ModerationLink() {
+  const t = useT();
+  const me = useMe();
+  if (!me.data?.moderator) return null;
+  return (
+    <SettingsGroup title={t.moderation.title} id="moderation">
+      <SettingsRow label={t.moderation.link} hint={t.moderation.linkHint}>
+        <Link href="/moderation" className={buttonClasses({ variant: "secondary", size: "sm", full: true })}>
+          {t.moderation.title}
+        </Link>
+      </SettingsRow>
+    </SettingsGroup>
+  );
+}
+
 function WalletSettings() {
   const { address, walletName } = useWallet();
   const session = useSession();
@@ -194,7 +212,6 @@ function WalletSettings() {
           {t.wallet.disconnect}
         </Button>
       </SettingsRow>
-      <SettingsNote className="text-[13px]">{t.shell.devnetNote}</SettingsNote>
     </SettingsGroup>
   );
 }

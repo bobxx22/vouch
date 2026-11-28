@@ -10,6 +10,7 @@ import type { PostDto, PostKindName, SupporterDto } from "@/lib/shared/types";
 import { effectiveState } from "@/lib/solana/status";
 
 import { getPost, type Keyed, listAuctions, listContributions, listPosts } from "./chain";
+import { savedAmong } from "./curation";
 import { query } from "./db";
 import { loadAuthors, loadContents, loadCounts, toPostDto } from "./mappers";
 
@@ -33,8 +34,10 @@ export type FeedOptions = {
   cursor?: FeedCursor;
   /** The signed-in wallet: each post then says whether this wallet liked it. */
   viewer?: string;
-  /** Creators whose posts are left out (closed accounts, people the viewer blocked). */
+  /** Creators whose posts are left out (closed accounts, people the viewer blocked or muted). */
   hideCreators?: Set<string>;
+  /** Posts left out (the ones the viewer hid). */
+  hidePosts?: Set<string>;
 };
 
 const KIND_FILTER: Record<PostKindName, PostKind> = {
@@ -69,6 +72,10 @@ export async function getFeedPage(
     const hidden = options.hideCreators;
     selected = selected.filter((entry) => !hidden.has(entry.data.creator));
   }
+  if (options.hidePosts?.size) {
+    const hidden = options.hidePosts;
+    selected = selected.filter((entry) => !hidden.has(entry.address));
+  }
   if (!options.includeClosed) {
     // The feed is for posts that can be backed right now. Posts that are funded and in
     // progress (delivering, in review, waiting for the wheel) stay on the creator's profile,
@@ -101,12 +108,13 @@ export async function getFeedPage(
 
   const chosen = page.map((candidate) => candidate.source);
   const addresses = chosen.map((entry) => entry.address as string);
-  const [authors, contents, likes, comments, liked] = await Promise.all([
+  const [authors, contents, likes, comments, liked, saved] = await Promise.all([
     loadAuthors(chosen.map((entry) => entry.data.creator)),
     loadContents(chosen.map((entry) => toHex(entry.data.contentHash))),
     loadCounts("likes", addresses),
     loadCounts("comments", addresses),
     options.viewer ? loadLiked(options.viewer, addresses) : Promise.resolve(undefined),
+    options.viewer ? savedAmong(options.viewer, addresses) : Promise.resolve(undefined),
   ]);
 
   return {
@@ -120,6 +128,7 @@ export async function getFeedPage(
         now,
       }),
       ...(liked ? { liked: liked.has(entry.address) } : {}),
+      ...(saved ? { saved: saved.has(entry.address) } : {}),
     })),
     nextCursor,
   };

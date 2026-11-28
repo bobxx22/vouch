@@ -34,9 +34,10 @@ export const en = {
     send: (amount: string | null) => (amount ? `Send ${amount}` : "Send"),
     yourMoney: "What happens to your money",
     theMoney: "What happens to the money",
-    usdcDevnet: "USDC (devnet)",
+    /** The token's name: "Test USDC" on a test network, plain "USDC" on mainnet. */
+    usdc: (test: boolean): string => (test ? "Test USDC" : "USDC"),
     solForFees: "SOL for fees",
-    confirmedOnDevnet: "Confirmed on Solana devnet",
+    confirmed: "Confirmed on Solana",
     lowBalance: (balance: string) => `You have ${balance}. Get more test USDC on the Faucet page.`,
     enterAmount: "Enter an amount.",
     minimum: (amount: string) => `The minimum is ${amount}.`,
@@ -58,14 +59,14 @@ export const en = {
     expand: "Expand",
     collapseSidebar: "Collapse sidebar",
     expandSidebar: "Expand sidebar",
-    devnetNote: "Running on Solana devnet. All money here is test money.",
   },
 
   wallet: {
     buttonAria: (address: string) => `Wallet ${address}. Open wallet panel.`,
     couldNotConnect: (name: string) => `Could not connect ${name}`,
     title: "Your wallet",
-    connectedWith: (name: string) => `Connected with ${name} on devnet.`,
+    connectedWith: (name: string, network: string | null) =>
+      network ? `Connected with ${name} on ${network}.` : `Connected with ${name}.`,
     account: "Account",
     accountNumber: (index: number) => `Account ${index}`,
     switchHint: "Switch accounts to play both sides: publish with one, support with another.",
@@ -76,8 +77,10 @@ export const en = {
     settingsHint: "Profile, privacy, preferences and your data",
     disconnect: "Disconnect",
     connectTitle: "Connect a wallet",
-    connectDescription:
-      "Your wallet signs every payment. Vouch never holds your keys, and everything here runs on Solana devnet with test money.",
+    connectDescription: (network: string | null) =>
+      network
+        ? `Your wallet signs every payment. Vouch never holds your keys, and everything here runs on Solana ${network} with test money.`
+        : "Your wallet signs every payment. Vouch never holds your keys.",
     looking: "Looking for wallets…",
     noneFound: "No Solana wallet found in this browser. Install one, then reload this page.",
     get: (name: string) => `Get ${name}`,
@@ -94,8 +97,8 @@ export const en = {
     almostFunded: "Almost funded",
     sort: "Sort by",
     layout: "Feed layout",
-    layoutList: "List: full posts, one after another",
-    layoutSwipe: "Swipe: one post at a time",
+    layoutList: "Cards: full posts, one after another",
+    layoutCompact: "Compact: one line per post",
     layoutGrid: "Grid: many posts at a glance",
     tabs: "Feed",
     explore: "Explore",
@@ -106,16 +109,10 @@ export const en = {
     emptyTitle: "Nothing here yet.",
     emptyBody: "Be the first: ask for help, make a promise, or let people vote with a wheel.",
     caughtUpTitle: "You're all caught up.",
-    caughtUpBody: "That was every open post matching these filters.",
-    startOver: "Start over",
     posts: "Posts",
-    skipAria: "Skip this post",
-    keysHint: "Swipe, or use the arrow keys: left to skip, right to support.",
-    about: "About this post",
     kind: "Kind",
     closesIn: "Closes in",
     supporters: "Supporters",
-    openFull: "Open the full post",
     openPost: (title: string) => `Open the post: ${title}`,
     more: "more",
     likeAria: "Like",
@@ -249,7 +246,7 @@ export const en = {
     pickOption: "Pick an option.",
     sending: (amount: string) => `Sending ${amount}…`,
     sent: (amount: string, handle: string) => `${amount} sent to ${handle}`,
-    heldInEscrow: "Held in escrow on Solana devnet",
+    heldInEscrow: "Held in escrow on Solana",
     feeNote:
       "Network fee under $0.01, paid in SOL. Your first contribution to a post also sets aside about 0.0023 SOL for its on-chain records.",
     option: "Option",
@@ -291,6 +288,9 @@ export const en = {
     sections: "Profile sections",
     posts: "Posts",
     backing: "Backing",
+    saved: "Saved",
+    savedEmptyTitle: "Nothing saved yet.",
+    savedEmptyBody: "Use the … menu of a post to save it for later. Only you see this list.",
     ownEmptyTitle: "You have not posted yet.",
     emptyTitle: "No posts yet.",
     ownEmptyBody: "Ask for help, put a bond behind a promise, or let people vote with a wheel.",
@@ -357,6 +357,50 @@ export const en = {
     },
   },
 
+  postMenu: {
+    open: "More actions",
+    title: "Post",
+    save: "Save",
+    unsave: "Remove from saved",
+    saved: "Saved. Find it on your profile.",
+    unsaved: "Removed from saved",
+    hide: "Hide this post",
+    hidden: "Post hidden from your feed",
+    mute: (handle: string) => `Not interested in ${handle}`,
+    muted: (handle: string) => `You won't see posts by ${handle} in your feed`,
+    undo: "Undo",
+    copyLink: "Copy link",
+    linkCopied: "Link copied",
+    shareBlink: "Share or copy the Blink",
+    report: "Report",
+    failed: "That did not work",
+    reportTitle: "Report this post",
+    reportBody: (handle: string) =>
+      `The moderator sees your report next to the post. ${handle} is not told who reported it.`,
+    reasonLabel: "What is wrong with it?",
+    reasons: {
+      scam: "Scam or fraud",
+      spam: "Spam",
+      inappropriate: "Inappropriate content",
+      impersonation: "Pretends to be someone else",
+      other: "Something else",
+    },
+    noteLabel: "Anything the moderator should know (optional)",
+    send: "Send report",
+    reported: "Report sent. Thank you.",
+  },
+
+  moderation: {
+    title: "Reports",
+    description: "Posts people reported, newest first. Only the moderator wallet sees this page.",
+    notModerator: "Only the moderator wallet (the admin of the program's config) can see reports.",
+    none: "No reports.",
+    by: (handle: string) => `reported by ${handle}`,
+    against: (handle: string) => `post by ${handle}`,
+    link: "Moderation: reports",
+    linkHint: "You are the moderator. Reports people filed are listed here.",
+  },
+
   claim: {
     claiming: (name: string) => `Claiming @${name}…`,
     claimed: (name: string) => `@${name} is yours`,
@@ -406,7 +450,7 @@ export const en = {
     noProfile: (handle: string) =>
       `${handle} has not claimed a username yet, so tips can't be counted for them.`,
     self: "You can't tip yourself.",
-    paidStraight: "Paid straight to their wallet on Solana devnet",
+    paidStraight: "Paid straight to their wallet on Solana",
     feeNote:
       "Network fee under $0.01, paid in SOL. Your first tip to a creator also sets aside about 0.0012 SOL for the on-chain record of your support.",
     rule: (handle: string) =>
@@ -934,9 +978,9 @@ export const en = {
     dimmed: "Dimmed",
     feed: "Feed layout",
     feedHint:
-      "List scrolls through full posts. Swipe shows one post at a time. Grid shows many at a glance.",
-    list: "List",
-    swipe: "Swipe",
+      "Cards show full posts one after another. Compact shows one line per post. Grid shows many at a glance.",
+    list: "Cards",
+    compact: "Compact",
     grid: "Grid",
     sound: "Sound",
     wheelSound: "Wheel sound",
@@ -944,7 +988,7 @@ export const en = {
     wallet: "Wallet and session",
     noWallet:
       "No wallet is connected. Browsing works without one; paying, posting and signing in need a wallet.",
-    connectedWith: (name: string | undefined) => `Connected with ${name ?? "a wallet"} on devnet`,
+    connectedWith: (name: string | undefined) => `Connected with ${name ?? "a wallet"}`,
     viewOnExplorer: "View on Solana Explorer",
     session: "Session",
     signedIn:
@@ -1089,7 +1133,7 @@ export const en = {
       "Your comments, likes, follows and stories belong to your wallet. Signing in is free and sends no transaction.",
     payments: "Payments",
     paymentsHint:
-      "Read from your latest 50 transactions on Solana devnet. They are on-chain and permanent; each one opens on Explorer.",
+      "Read from your latest 50 transactions on Solana. They are on-chain and permanent; each one opens on Explorer.",
     noPayments: "No contributions, tips, refunds or claims in your latest transactions.",
     loadFailed: "This did not load. Try again in a moment.",
     retry: "Try again",

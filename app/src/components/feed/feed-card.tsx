@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { AuctionBars, FundingFigure, PostBackdrop } from "@/components/post/post-bits";
+import { PostMenu } from "@/components/post/post-menu";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/misc";
@@ -33,9 +34,11 @@ type CardProps = {
 };
 
 /**
- * One post of the list view, in the structure people know from photo feeds: who and when,
- * the picture, a row of actions, then the words. The money sits between the actions and the
- * words as the largest type on the card, because on Vouch it is what the post is about.
+ * One post of the card view, in the order people read a social feed: who and when, the
+ * title, the picture (or the start of the words, like a text post), the actions, the money.
+ * The whole card fits on one screen, on a phone and on a computer: a picture is never taller
+ * than a little over half of the window, and a picture of another shape is fitted on a
+ * blurred copy of itself instead of being cropped.
  *
  * On phones the picture runs edge to edge; from the tablet width up the card is a framed
  * panel. Only the card in focus plays its video and wears the gradient on its funding bar.
@@ -48,7 +51,7 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
   const href = `/p/${post.address}`;
   const profileHref = `/u/${post.author.username ?? post.author.wallet}`;
   const streamer = useStreamer();
-  const hasMedia = !streamer && Boolean(post.content?.media[0]);
+  const media = streamer ? undefined : post.content?.media[0];
   const liked = Boolean(post.liked);
 
   // A burst of the heart over the picture, once per double tap.
@@ -78,11 +81,11 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
       aria-label={maskIfStreamer(post.title)}
       className={clsx(
         // Cards far off screen skip rendering; their last measured height holds their place.
-        "[contain-intrinsic-size:auto_760px] [content-visibility:auto]",
-        "border-b border-line pb-6 sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-section sm:pb-5",
+        "[contain-intrinsic-size:auto_620px] [content-visibility:auto]",
+        "border-b border-line pb-5 sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-section sm:pb-4",
       )}
     >
-      <header className="flex items-center gap-3 py-3 sm:px-4">
+      <header className="flex items-center gap-3 pt-3 pb-2 sm:pl-4 sm:pr-2">
         <Link href={profileHref} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg">
           <Avatar author={post.author} size={36} />
           <span className="min-w-0">
@@ -97,17 +100,37 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
           <span className="sr-only">{t.feed.closesIn}</span>
           <Countdown to={post.deadlineTs} />
         </span>
+        <PostMenu post={post} onShare={onShare} className="-mr-2 sm:mr-0" />
       </header>
 
-      <div
-        // The picture is a gesture surface, not a control: the title below and the actions
-        // are the keyboard's way in.
-        onClick={onMediaTap}
-        className="relative -mx-4 aspect-[4/5] cursor-pointer overflow-hidden bg-section select-none sm:mx-0"
-      >
-        <FeedMedia post={post} focused={focused} />
-        <HeartBurst burst={burst} />
+      <div className="sm:px-4">
+        <h2 className="display line-clamp-3 text-[19px] text-balance wrap-anywhere sm:text-[21px]">
+          <Link href={href} className="rounded-sm hover:underline">
+            <Highlight text={post.title} />
+          </Link>
+        </h2>
+        {/* No picture: the start of the words, like a text post, instead of an empty frame. */}
+        {media ? null : <Caption post={post} lines={4} withHandle={false} />}
       </div>
+
+      {media ? (
+        <div
+          // The picture is a gesture surface, not a control: the title above and the actions
+          // below are the keyboard's way in.
+          onClick={onMediaTap}
+          // An explicit width keeps the frame full-width when the height limit kicks in (with
+          // `auto` the browser would narrow it to keep the ratio); the picture is fitted inside.
+          className="relative -mx-4 mt-3 w-[calc(100%+2rem)] cursor-pointer overflow-hidden bg-section select-none sm:mx-0 sm:w-full"
+          style={{
+            aspectRatio: media.width && media.height ? `${media.width} / ${media.height}` : "4 / 3",
+            maxHeight: "min(55dvh, 640px)",
+            minHeight: "180px",
+          }}
+        >
+          <FeedMedia post={post} focused={focused} />
+          <HeartBurst burst={burst} />
+        </div>
+      ) : null}
 
       <div className="sm:px-4">
         <div className="@container -ml-2.5 flex items-center gap-0.5 pt-1.5">
@@ -157,13 +180,13 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
         </div>
 
         {/* The money, as the largest type on the card; it opens the post. */}
-        <Link href={href} className="mt-3 block rounded-lg" aria-label={t.feed.openPost(maskIfStreamer(post.title))}>
-          <FundingFigure post={post} />
+        <Link href={href} className="mt-2 block rounded-lg" aria-label={t.feed.openPost(maskIfStreamer(post.title))}>
+          <FundingFigure post={post} size="md" />
           {post.kind === "auction" ? (
-            <AuctionBars post={post} rows={3} phoneRows={3} />
+            <AuctionBars post={post} rows={2} phoneRows={2} />
           ) : (
             <Progress
-              className="mt-3.5"
+              className="mt-3"
               percent={percentOf(post.raisedAmount, post.goalAmount)}
               tone={focused ? "gradient" : "muted"}
               label={t.post.funded}
@@ -171,14 +194,7 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
           )}
         </Link>
 
-        {hasMedia ? (
-          <h2 className="display mt-4 text-[20px] text-balance wrap-anywhere">
-            <Link href={href} className="rounded-sm hover:underline">
-              <Highlight text={post.title} />
-            </Link>
-          </h2>
-        ) : null}
-        <Caption post={post} />
+        {media ? <Caption post={post} lines={2} withHandle /> : null}
 
         {post.comments > 0 ? (
           <Link
@@ -193,8 +209,8 @@ export const FeedCard = memo(function FeedCard({ post, tracker, onSupport, onSha
   );
 });
 
-/** The description under the card: two lines, and "more" to read the rest in place. */
-function Caption({ post }: { post: PostDto }) {
+/** The description: a few lines, and "more" to read the rest in place. */
+function Caption({ post, lines, withHandle }: { post: PostDto; lines: 2 | 4; withHandle: boolean }) {
   const t = useT();
   const text = post.content?.description?.trim();
   const [expanded, setExpanded] = useState(false);
@@ -218,10 +234,11 @@ function Caption({ post }: { post: PostDto }) {
         ref={body}
         className={clsx(
           "text-[15px] leading-relaxed wrap-anywhere whitespace-pre-line text-ink/85",
-          !expanded && "line-clamp-2",
+          !expanded && (lines === 2 ? "line-clamp-2" : "line-clamp-4"),
         )}
       >
-        <span className="font-medium text-ink">{handleOf(post.author)}</span> <Highlight text={text} />
+        {withHandle ? <span className="font-medium text-ink">{handleOf(post.author)} </span> : null}
+        <Highlight text={text} />
       </p>
       {overflows && !expanded ? (
         <button
@@ -288,57 +305,46 @@ function HeartBurst({ burst }: { burst: number }) {
 // ---------------------------------------------------------------------------
 
 /**
- * The 4:5 picture of a card: the post's image or video, or, without one, its title set large
- * on the glow of its kind. Pictures load lazily; a video gets its source only when the card
- * comes near the screen, and plays only while its card is the one in focus.
+ * The picture of a card, fitted whole into its frame: whatever does not fill the frame shows a
+ * blurred, dimmed copy of the same picture, so a portrait photo or a screenshot is never cut.
+ * Pictures load lazily; a video gets its source only when the card comes near the screen, and
+ * plays only while its card is the one in focus. A picture that fails falls back to the glow
+ * of the post's kind.
  */
 function FeedMedia({ post, focused }: { post: PostDto; focused: boolean }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  // Streamer mode: no picture or video of a post (it may show who is asking).
-  const streamer = useStreamer();
-  const first = streamer ? undefined : post.content?.media[0];
+  const first = post.content?.media[0];
   const media = first && first.url !== failedUrl ? first : undefined;
 
   if (media?.kind === "image") {
     return (
-      <img
-        src={media.url}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        draggable={false}
-        sizes="(min-width: 640px) 520px, 100vw"
-        onError={() => setFailedUrl(media.url)}
-        className="absolute inset-0 size-full object-cover"
-      />
+      <>
+        <img
+          src={media.url}
+          alt=""
+          aria-hidden
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="absolute inset-0 size-full scale-110 object-cover opacity-45 blur-2xl"
+        />
+        <img
+          src={media.url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          sizes="(min-width: 640px) 560px, 100vw"
+          onError={() => setFailedUrl(media.url)}
+          className="absolute inset-0 size-full object-contain"
+        />
+      </>
     );
   }
   if (media?.kind === "video") {
     return <FeedVideo src={media.url} active={focused} onError={() => setFailedUrl(media.url)} />;
   }
-  return <TitleArt post={post} />;
-}
-
-/** A post without a picture: the generated glow of its kind with the title set large on it. */
-function TitleArt({ post }: { post: PostDto }) {
-  const length = Array.from(post.title).length;
-  // The box is a size container: the title scales with the card, shorter titles larger.
-  const size =
-    length <= 28
-      ? "clamp(30px, 11cqw, 52px)"
-      : length <= 56
-        ? "clamp(26px, 8.6cqw, 42px)"
-        : "clamp(22px, 6.8cqw, 34px)";
-  return (
-    <div className="absolute inset-0 [container-type:inline-size]">
-      <PostBackdrop post={post} />
-      <div className="relative flex h-full items-end p-5 pb-6 sm:p-6">
-        <p className="display line-clamp-5 text-balance wrap-anywhere" style={{ fontSize: size }}>
-          <Highlight text={post.title} />
-        </p>
-      </div>
-    </div>
-  );
+  return <PostBackdrop post={post} />;
 }
 
 function FeedVideo({ src, active, onError }: { src: string; active: boolean; onError: () => void }) {
@@ -381,7 +387,7 @@ function FeedVideo({ src, active, onError }: { src: string; active: boolean; onE
         playsInline
         preload={near ? "metadata" : "none"}
         onError={onError}
-        className="absolute inset-0 size-full object-cover"
+        className="absolute inset-0 size-full bg-black object-contain"
       />
       <button
         type="button"

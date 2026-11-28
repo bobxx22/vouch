@@ -86,6 +86,12 @@ export type UserDataExport = {
   }[];
   /** Kinds of notification this wallet switched off. */
   mutedNotifications: string[];
+  /** Posts this wallet saved, hid, and creators it muted (the "…" menu of a post). */
+  savedPosts: { post: string; at: string }[];
+  hiddenPosts: { post: string; at: string }[];
+  mutedCreators: { wallet: string; at: string }[];
+  /** Reports this wallet filed. They stay with the moderator after a deletion. */
+  reports: { post: string; reason: string; note: string | null; at: string }[];
   files: {
     key: string;
     contentType: string;

@@ -123,7 +123,7 @@ export function ContributeSheet({ post, open, onOpenChange, initialOption, onDon
         success: t.contribute.sent(formatUsd(amount), handleOf(post.author)),
         successDescription:
           post.kind === "ask" && post.fundingMode === "keepWhatYouRaise"
-            ? t.common.confirmedOnDevnet
+            ? t.common.confirmed
             : t.contribute.heldInEscrow,
         invalidate: [["post", post.address], ["feed"], ["supporters", post.address], ["support"]],
       },

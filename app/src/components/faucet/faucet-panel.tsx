@@ -16,6 +16,7 @@ import { useBalances, useTx, useWallet } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 import { claimFaucet } from "@/lib/solana/actions";
 import { explorerTxUrl, USDC_MINT } from "@/lib/solana/deployment";
+import { IS_TEST_NETWORK } from "@/lib/solana/deployment";
 
 /** Wallets below this cannot pay for a transaction themselves. */
 const MIN_SOL_TO_SELF_CLAIM = 3_000_000n;
@@ -52,7 +53,7 @@ export function FaucetPanel() {
           ? fc.moreIn(Math.ceil(result.usdcWaitSecs / 60))
           : sol > 0n
             ? fc.plusSol(formatSol(sol))
-            : t.common.confirmedOnDevnet;
+            : t.common.confirmed;
       toast.success(title, {
         id,
         description,
@@ -96,7 +97,7 @@ export function FaucetPanel() {
           <>
             <dl className="cells grid-cols-2">
               {[
-                { label: t.common.usdcDevnet, value: balances.data ? formatUsd(balances.data.usdc) : "—" },
+                { label: t.common.usdc(IS_TEST_NETWORK), value: balances.data ? formatUsd(balances.data.usdc) : "—" },
                 { label: t.common.solForFees, value: balances.data ? formatSol(balances.data.sol) : "—" },
               ].map((balance) => (
                 <div key={balance.label} className="p-5">

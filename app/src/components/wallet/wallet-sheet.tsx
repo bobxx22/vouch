@@ -19,6 +19,7 @@ import { describeError } from "@/lib/client/errors";
 import { formatSol, formatUsd, handleOf, shortAddress } from "@/lib/client/format";
 import { useBalances, useDisconnectWallet, useMyProfile, useWallet } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
+import { IS_TEST_NETWORK, NETWORK_LABEL } from "@/lib/solana/deployment";
 
 const INSTALL_LINKS = [
   { name: "Phantom", href: "https://phantom.com/download" },
@@ -67,7 +68,7 @@ export function WalletSheet({
         open={open}
         onOpenChange={onOpenChange}
         title={t.wallet.title}
-        description={t.wallet.connectedWith(walletName ?? "")}
+        description={t.wallet.connectedWith(walletName ?? "", NETWORK_LABEL)}
       >
         <AddressPill value={address} className="text-[15px]" />
 
@@ -108,7 +109,7 @@ export function WalletSheet({
 
         <dl className="cells mt-5 grid-cols-2 border-y border-line [--cell-bg:var(--color-elev)]">
           {[
-            { label: t.common.usdcDevnet, value: balances.data ? formatUsd(balances.data.usdc) : "—" },
+            { label: t.common.usdc(IS_TEST_NETWORK), value: balances.data ? formatUsd(balances.data.usdc) : "—" },
             { label: t.common.solForFees, value: balances.data ? formatSol(balances.data.sol) : "—" },
           ].map((balance, index) => (
             <div key={balance.label} className={index === 0 ? "py-4 pr-4" : "py-4 pl-4"}>
@@ -165,7 +166,7 @@ export function WalletSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={t.wallet.connectTitle}
-      description={t.wallet.connectDescription}
+      description={t.wallet.connectDescription(NETWORK_LABEL)}
     >
       {status === "pending" || status === "reconnecting" ? (
         <p className="py-6 text-muted">{t.wallet.looking}</p>
