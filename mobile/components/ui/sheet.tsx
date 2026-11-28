@@ -1,5 +1,15 @@
 import { PropsWithChildren, useEffect, useRef, useState } from 'react'
-import { Animated, Dimensions, Easing, Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native'
+import {
+  Animated,
+  Dimensions,
+  Easing,
+  Modal,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { colors, radius } from '@/constants/theme'
@@ -108,7 +118,15 @@ export function Sheet({
           <View {...responder.panHandlers} style={styles.grabArea}>
             <View style={styles.handle} />
           </View>
-          {children}
+          {/* On a short screen the content scrolls instead of leaving the screen. */}
+          <ScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            style={{ maxHeight: SCREEN_HEIGHT - insets.top - 96 }}
+          >
+            {children}
+          </ScrollView>
         </Animated.View>
       </View>
     </Modal>

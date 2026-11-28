@@ -13,6 +13,7 @@ re-computed by anyone from on-chain data.
 | Demo video | **https://www.youtube.com/watch?v=wkcfUwxY0wo** (2:41, real footage of the live app on devnet) |
 | Program (devnet) | [`BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk`](https://explorer.solana.com/address/BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk?cluster=devnet) |
 | Test USDC mint (devnet) | [`75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc`](https://explorer.solana.com/address/75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc?cluster=devnet) |
+| Android app | [mobile/](mobile): native, signs through Mobile Wallet Adapter ([notes for the Solana Mobile track](docs/mobile-app.md)) |
 | How it works | [docs/architecture.md](docs/architecture.md) |
 | How it looks, and why | [docs/design-system.md](docs/design-system.md) |
 
@@ -126,6 +127,37 @@ unlock" button that sends a real on-chain tip.
 - **Sign-In With Solana** sessions; an RPC proxy so the keyed endpoint never ships to the browser.
   Transactions are confirmed by polling that proxy, so no payment waits on a WebSocket.
 - Explorer links on every money action; the escrow vault of every post is one tap away.
+- **A native Android app** ([mobile/](mobile)) that builds the same program instructions on the phone and
+  has them signed by the wallet app through **Seeker Connect / Mobile Wallet Adapter**.
+
+## Android app (Solana Mobile)
+
+Vouch is also a native Android app: Expo and React Native, started from the official Solana Mobile
+template (`npx solana-mobile@latest create`, `expo-kit-minimal`). It is not a WebView and not the PWA in
+a wrapper; every screen is native, and every payment is a transaction of the Vouch program that the
+wallet app on the phone signs.
+
+- **Wallet through Mobile Wallet Adapter** (Seeker Connect): the Seeker's own wallet, Phantom, Solflare
+  or Backpack. Connect, disconnect, the address, SOL and test USDC balances.
+- **A faucet button** for test USDC and SOL, so a new wallet can pay within a minute.
+- **The feed** of asks, promises and auctions with filters, pull to refresh and endless scrolling.
+- **A post**: picture, terms, the amount raised as the largest thing on the screen, supporters, and
+  **Support** (`supporter_contribute` into the post's escrow vault; for an auction, on the option picked).
+- **A profile** by `@username` with the reputation the program counted, and **Tip**
+  (`supporter_tip_creator`).
+- **Solana Explorer** one tap after every confirmed payment.
+
+The instructions are built on the phone with the same Codama-generated client and `@solana/kit` as the
+web app, simulated before the wallet opens (so a refusal is a sentence, not a failed transaction),
+signed through MWA and confirmed by polling. The app runs on devnet against the program and the mint
+listed above.
+
+**Install:** copy `vouch.apk` (attached to the GitHub release) to an Android phone and open it. Put the
+wallet on devnet first (Phantom: Settings → Developer Settings → Testnet Mode → Solana Devnet), then in
+Vouch: Wallet → Connect wallet → Get test USDC → Feed → a post → Support → View on Solana Explorer.
+
+How it is built, how to build the APK and how a payment travels: [mobile/README.md](mobile/README.md).
+A 45-second script for the phone video and the track entry: [docs/mobile-app.md](docs/mobile-app.md).
 
 ## Repository
 
@@ -144,8 +176,12 @@ app/                 Next.js 16 app (App Router, React 19, Tailwind 4)
   src/lib/server/      chain reads, database, storage, sessions, story gating
   src/generated/vouch/ generated program client (do not edit)
   scripts/             devnet setup, smoke test, seeding, arbiter tool
+mobile/              native Android app (Expo, React Native, Seeker Connect / Mobile Wallet Adapter)
+  app/, features/      routes and screens: feed, post, profile, people, wallet, the payment sheet
+  solana/              PDAs, instruction builders, simulate / sign / send / confirm
+  generated/vouch/     the same generated program client as the web app
 db/schema.sql        off-chain schema (same statements the app applies on start)
-docs/                architecture, design system, demo script
+docs/                architecture, design system, demo script, notes on the Android app
 ```
 
 ## Run it locally
@@ -242,6 +278,10 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
   on-chain VRF, the promise flow with proofs, votes and disputes, profiles with follows and tips,
   supporter-only stories, Blinks, seed data, CI and this documentation.
 - **During the hackathon (27–29 November 2026):**
+  - **Android app** ([mobile/](mobile), 28–29 Nov): a native Expo / React Native client from the
+    official Solana Mobile template. Wallet connection through Seeker Connect / Mobile Wallet Adapter,
+    the feed, post and profile screens, contributions and tips built on the phone with the generated
+    program client and signed in the wallet app, a devnet faucet button, Explorer links, a signed APK.
   - **Collapsible navigation rail** on wide screens: a button and the `[` key, icons with tooltips when
     collapsed, the state remembered per browser and applied before the first paint.
   - **Settings as a page** (`/settings`): sections with their own addresses (Account, Notifications,
@@ -336,7 +376,7 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
   - Cloud deployment, testing on real phones and wallets, the demo video. _Updated at submission._
 
 Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and
-`create-next-app`.
+`create-next-app`, and the Android app from the Solana Mobile template named above.
 
 ## Roadmap
 

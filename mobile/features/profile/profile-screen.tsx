@@ -17,6 +17,7 @@ import { PressableScale } from '@/components/ui/pressable-scale'
 import { BackButton, IconButton, Notice, Skeleton, StatCell, StatGrid } from '@/components/ui/states'
 import { AppConfig } from '@/constants/app-config'
 import { colors, fonts, kindColor, kindLabel, type } from '@/constants/theme'
+import { setTab } from '@/features/home/tab-store'
 import { PaySheet } from '@/features/pay/pay-sheet'
 import { tip } from '@/solana/actions'
 import { formatUsd, formatUsdCompact, handleOf, nameOf, percentOf, statusLabel } from '@/utils/format'
@@ -234,7 +235,8 @@ export function ProfileScreen({ handle }: { handle: string }) {
         onClose={() => setTipping(false)}
         onFaucet={() => {
           setTipping(false)
-          router.navigate({ params: { tab: 'wallet' }, pathname: '/' })
+          setTab('wallet')
+          router.dismissAll()
         }}
         rule={`A tip goes straight to ${handleOf(profile)}'s wallet: no escrow and no refund. The program adds it to your lifetime support of this creator, the number their supporter-only stories check.`}
         title={nameOf(profile)}

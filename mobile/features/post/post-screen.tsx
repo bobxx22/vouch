@@ -19,6 +19,7 @@ import { BackButton, IconButton, Notice, Skeleton, StatCell, StatGrid } from '@/
 import { AppConfig } from '@/constants/app-config'
 import { colors, fonts, kindLabel, radius, type } from '@/constants/theme'
 import { PostMedia } from '@/features/feed/post-card'
+import { setTab } from '@/features/home/tab-store'
 import { PaySheet } from '@/features/pay/pay-sheet'
 import { contribute } from '@/solana/actions'
 import {
@@ -333,7 +334,8 @@ export function PostScreen({ address }: { address: string }) {
         onClose={() => setPaying(false)}
         onFaucet={() => {
           setPaying(false)
-          router.navigate({ params: { tab: 'wallet' }, pathname: '/' })
+          setTab('wallet')
+          router.dismissAll()
         }}
         rule={escrowRule(post)}
         title={post.title}

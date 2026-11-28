@@ -4,8 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { colors, fonts } from '@/constants/theme'
-
-export type TabName = 'feed' | 'people' | 'wallet'
+import type { TabName } from '@/features/home/tab-store'
 
 const TABS: { icon: keyof typeof Feather.glyphMap; label: string; name: TabName }[] = [
   { icon: 'home', label: 'Feed', name: 'feed' },

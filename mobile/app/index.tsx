@@ -1,36 +1,18 @@
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { TabBar, TabName } from '@/components/ui/tab-bar'
+import { TabBar } from '@/components/ui/tab-bar'
 import { colors } from '@/constants/theme'
 import { FeedScreen } from '@/features/feed/feed-screen'
+import { setTab, useTab } from '@/features/home/tab-store'
 import { PeopleScreen } from '@/features/people/people-screen'
 import { WalletScreen } from '@/features/wallet/wallet-screen'
-
-function isTab(value: unknown): value is TabName {
-  return value === 'feed' || value === 'people' || value === 'wallet'
-}
 
 /**
  * Home: the feed, people and the wallet behind one tab bar. The three stay mounted, so going
  * back to the feed finds it where it was left.
  */
 export default function HomeScreen() {
-  const params = useLocalSearchParams<{ tab?: string }>()
-  const router = useRouter()
-  const [tab, setTab] = useState<TabName>('feed')
-
-  // Other screens send people here with `?tab=wallet` (for the faucet): apply it when it
-  // arrives, then clear it so that the same request works a second time.
-  const [seenParam, setSeenParam] = useState<string | undefined>(undefined)
-  if (params.tab !== seenParam) {
-    setSeenParam(params.tab)
-    if (isTab(params.tab)) setTab(params.tab)
-  }
-  useEffect(() => {
-    if (params.tab) router.setParams({ tab: undefined })
-  }, [params.tab, router])
+  const tab = useTab()
 
   return (
     <View style={styles.root}>
