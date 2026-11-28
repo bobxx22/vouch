@@ -85,7 +85,7 @@ export function FeedHero({
       </button>
 
       <div className="relative px-5 pt-5 pb-5 sm:px-7 sm:pt-8 sm:pb-6">
-        <h1 className="display max-w-[15ch] pr-6 text-[clamp(25px,8vw,34px)] text-balance sm:pr-8 sm:text-[44px] lg:text-[48px]">
+        <h1 className="display max-w-[15ch] pr-6 text-[clamp(25px,8vw,34px)] text-balance sm:max-w-none sm:pr-8 sm:text-[44px] lg:text-[48px]">
           {h.claim} <span className="font-light text-white/72">{h.claimLight}</span>
         </h1>
         <p className="mt-3 max-w-[46ch] text-[14px] leading-relaxed text-white/80 sm:text-[16px]">{h.lead}</p>
