@@ -91,12 +91,12 @@ function Wheel({
           <SvgText
             fill={colors.bg}
             fontFamily={fonts.semibold}
-            fontSize={15}
+            fontSize={18}
             key={`label-${candidate.index}`}
             opacity={opacity}
             textAnchor="middle"
             x={point(center, rim * 0.68, middle).split(' ')[0]}
-            y={Number(point(center, rim * 0.68, middle).split(' ')[1]) + 5}
+            y={Number(point(center, rim * 0.68, middle).split(' ')[1]) + 6}
           >
             {candidate.index + 1}
           </SvgText>

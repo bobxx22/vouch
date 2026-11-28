@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather'
 import type { Address } from '@solana/kit'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -116,10 +117,20 @@ export function PostScreen({ address }: { address: string }) {
   const [option, setOption] = useState<number | null>(null)
   const [pulled, setPulled] = useState(false)
 
+  // The post itself does not depend on who is looking. Keeping the viewer out of this key
+  // matters: a wallet that connects in the middle of a payment must not blank the screen (and
+  // with it the payment sheet) while the same post is fetched again under another key.
   const query = useQuery({
-    queryFn: () => api.post(address, account?.address),
-    queryKey: keys.post(address, account?.address),
+    queryFn: () => api.post(address),
+    queryKey: keys.post(address, undefined),
     refetchInterval: 20_000,
+  })
+  // What the connected wallet already has in this post, read from its contribution account.
+  const viewer = account?.address
+  const own = useQuery({
+    enabled: Boolean(viewer),
+    queryFn: () => api.post(address, viewer),
+    queryKey: keys.post(address, viewer),
   })
   const supporters = useQuery({
     queryFn: () => api.supporters(address),
@@ -153,7 +164,7 @@ export function PostScreen({ address }: { address: string }) {
   }
 
   const open = acceptsMoney(post)
-  const own = account?.address === post.creator
+  const isCreator = account?.address === post.creator
   const isAuction = post.kind === 'auction'
   const percent = percentOf(post.raisedAmount, post.goalAmount)
   const options = post.auction?.options ?? []
@@ -163,7 +174,7 @@ export function PostScreen({ address }: { address: string }) {
     0,
   )
   const selected = option ?? leading
-  const mine = query.data?.contribution
+  const mine = viewer ? own.data?.contribution : null
   const minimum = isAuction && post.auction ? BigInt(post.auction.minContribution) : undefined
   const list = supporters.data?.supporters ?? []
 
@@ -176,7 +187,9 @@ export function PostScreen({ address }: { address: string }) {
             colors={[colors.purple, colors.green]}
             onRefresh={() => {
               setPulled(true)
-              void Promise.all([query.refetch(), supporters.refetch()]).finally(() => setPulled(false))
+              void Promise.all([query.refetch(), supporters.refetch(), viewer ? own.refetch() : null]).finally(() =>
+                setPulled(false),
+              )
             }}
             progressBackgroundColor={colors.elev}
             progressViewOffset={insets.top}
@@ -255,7 +268,7 @@ export function PostScreen({ address }: { address: string }) {
 
         {isAuction ? (
           <View style={styles.pad}>
-            <Options onSelect={setOption} open={open && !own} post={post} selected={selected} />
+            <Options onSelect={setOption} open={open && !isCreator} post={post} selected={selected} />
           </View>
         ) : null}
 
@@ -297,6 +310,11 @@ export function PostScreen({ address }: { address: string }) {
         ) : null}
       </ScrollView>
 
+      <LinearGradient
+        colors={['rgba(0, 0, 0, 0.94)', 'rgba(0, 0, 0, 0.7)', 'rgba(0, 0, 0, 0)']}
+        pointerEvents="none"
+        style={[styles.topScrim, { height: insets.top + 84 }]}
+      />
       <View style={[styles.topBar, styles.topBarFloating, { top: insets.top + 8 }]}>
         <BackButton />
         <IconButton
@@ -310,7 +328,7 @@ export function PostScreen({ address }: { address: string }) {
       </View>
 
       <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12) + 4 }]}>
-        {open && !own ? (
+        {open && !isCreator ? (
           <Button
             onPress={() => setPaying(true)}
             testID="post-support"
@@ -318,7 +336,7 @@ export function PostScreen({ address }: { address: string }) {
           />
         ) : (
           <Text style={[type.small, styles.closed]}>
-            {own ? 'This is your post: supporters fund it, you cannot.' : 'This post no longer accepts money.'}
+            {isCreator ? 'This is your post: supporters fund it, you cannot.' : 'This post no longer accepts money.'}
           </Text>
         )}
       </View>
@@ -489,5 +507,11 @@ const styles = StyleSheet.create({
     left: 0,
     position: 'absolute',
     right: 0,
+  },
+  topScrim: {
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
   },
 })

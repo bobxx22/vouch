@@ -165,12 +165,23 @@ describe('PostScreen', () => {
     await waitFor(() => expect(screen.getByText('This is your post: supporters fund it, you cannot.')).toBeTruthy())
   })
 
-  it('connects first when nobody is connected, and shows what the viewer already put in', async () => {
-    wallet = walletMock({ connected: false })
-    vi.mocked(api.post).mockResolvedValue({ contribution: { amount: '7000000', approved: false }, post: ASK })
+  it('shows what the connected wallet already put in', async () => {
+    vi.mocked(api.post).mockImplementation(async (_address, viewer) => ({
+      contribution: viewer ? { amount: '7000000', approved: false } : null,
+      post: ASK,
+    }))
     const screen = await renderScreen(<PostScreen address={ASK.address} />)
     await waitFor(() => expect(screen.getByText('You put in')).toBeTruthy())
     expect(screen.getByText('$7')).toBeTruthy()
+  })
+
+  it('opens the wallet from the sheet when nobody is connected', async () => {
+    wallet = walletMock({ connected: false })
+    const screen = await renderScreen(<PostScreen address={ASK.address} />)
+    await waitFor(() => expect(screen.getByTestId('post-support')).toBeTruthy())
+    // The post is asked for once, without a viewer.
+    expect(api.post).toHaveBeenCalledTimes(1)
+    expect(api.post).toHaveBeenCalledWith(ASK.address)
 
     await fireEvent.press(screen.getByTestId('post-support'))
     await waitFor(() => expect(screen.getByText('Your wallet opens when you confirm')).toBeTruthy())

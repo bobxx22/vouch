@@ -65,7 +65,7 @@ describe('FeedScreen', () => {
 
     await waitFor(() => expect(feed).toHaveBeenCalledWith({ cursor: null, kind: 'auction' }))
     await waitFor(() => expect(screen.queryByText('A second monitor for streaming code')).toBeNull())
-    expect(screen.getByText('What should I play next?')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('What should I play next?')).toBeTruthy())
   })
 
   it('opens a post and its author', async () => {

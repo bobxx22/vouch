@@ -14,9 +14,6 @@ import { Notice } from '@/components/ui/states'
 import { colors, fonts, radius, type } from '@/constants/theme'
 import { handleOf, nameOf, plural, profileRoute } from '@/utils/format'
 
-/** Creators of the demo content, shown before anything is typed if the API suggests nobody. */
-const KNOWN = ['nova', 'sam', 'lena', 'tomas']
-
 function useDebounced(value: string, ms: number): string {
   const [settled, setSettled] = useState(value)
   useEffect(() => {
@@ -70,14 +67,16 @@ export function PeopleScreen() {
     queryKey: keys.people(query),
   })
   const suggested = useQuery({
-    queryFn: async () => {
-      const { people } = await api.suggestedPeople()
-      if (people.length >= 3) return people
-      // Fall back to the demo creators, looked up by their on-chain usernames.
-      const found = await Promise.all(KNOWN.map((name) => api.profile(name).catch(() => null)))
-      const extra = found.flatMap((entry) => (entry ? [entry.profile as PersonDto] : []))
-      const wallets = new Set(people.map((person) => person.wallet))
-      return [...people, ...extra.filter((person) => !wallets.has(person.wallet))]
+    queryFn: async (): Promise<PersonDto[]> => {
+      // Creators who have something open right now: the authors of the newest posts.
+      const { posts } = await api.feed({})
+      const authors = [...new Map(posts.map((post) => [post.author.wallet, post.author])).values()].slice(0, 6)
+      const found = await Promise.all(
+        authors.map((author) => api.profile(author.username ?? author.wallet).catch(() => null)),
+      )
+      const people = found.flatMap((entry) => (entry ? [entry.profile] : []))
+      // Nothing open: fall back to the creators the API ranks by their on-chain record.
+      return people.length > 0 ? people : (await api.suggestedPeople()).people
     },
     queryKey: keys.suggested(),
   })
@@ -116,7 +115,7 @@ export function PeopleScreen() {
         ) : null}
       </View>
 
-      <Text style={[type.eyebrow, styles.section]}>{searching ? 'Results' : 'Creators on Vouch'}</Text>
+      <Text style={[type.eyebrow, styles.section]}>{searching ? 'Results' : 'Creators with open posts'}</Text>
       {loading ? (
         <ActivityIndicator color={colors.muted} style={styles.spinner} />
       ) : (

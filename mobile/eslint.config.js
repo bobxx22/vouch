@@ -6,6 +6,6 @@ module.exports = defineConfig([
   expoConfig,
   {
     // Build output, the generated native project and the generated program client.
-    ignores: ['dist/*', 'android/*', 'generated/*'],
+    ignores: ['dist/*', 'android/*', 'generated/*', '.expo/*'],
   },
 ])

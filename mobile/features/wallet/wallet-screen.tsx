@@ -21,7 +21,7 @@ import { openExplorerAddress, openExplorerTx } from '@/utils/links'
 
 const STEPS = [
   ['Connect', 'Phantom, Solflare, Backpack or the Seeker wallet, set to devnet.'],
-  ['Get test USDC', 'The faucet below sends 1,000 test USDC and a little SOL for fees.'],
+  ['Get test USDC', 'One tap sends this wallet 1,000 test USDC and a little SOL for fees.'],
   ['Support a post', 'Pick one in the feed. Your wallet signs; the money sits in escrow on-chain.'],
   ['Tip a creator', 'Open a profile and tip. Every payment links to Solana Explorer.'],
 ] as const

@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather'
 import type { Address } from '@solana/kit'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -202,6 +203,11 @@ export function ProfileScreen({ handle }: { handle: string }) {
         </View>
       </ScrollView>
 
+      <LinearGradient
+        colors={['rgba(0, 0, 0, 0.94)', 'rgba(0, 0, 0, 0.7)', 'rgba(0, 0, 0, 0)']}
+        pointerEvents="none"
+        style={[styles.topScrim, { height: insets.top + 84 }]}
+      />
       <View style={[styles.topBar, styles.topBarFloating, { top: insets.top + 8 }]}>
         <BackButton />
         <IconButton
@@ -355,5 +361,11 @@ const styles = StyleSheet.create({
     left: 0,
     position: 'absolute',
     right: 0,
+  },
+  topScrim: {
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
   },
 })
