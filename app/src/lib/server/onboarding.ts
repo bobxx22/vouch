@@ -51,7 +51,7 @@ export async function onboardingOf(wallet: Address): Promise<OnboardingDto> {
     const stories = await query<{ creator: string; min_support: string | number | bigint }>(
       `select creator, min_support from stories
        where access = 'supporters' and expires_at > now()
-         and creator in (select jsonb_array_elements_text($1::jsonb))`,
+         and creator in (select jsonb_array_elements_text($1::text::jsonb))`,
       [JSON.stringify([...totals.keys()])],
     );
     const opened = stories.find((story) => (totals.get(story.creator) ?? 0n) >= BigInt(story.min_support));

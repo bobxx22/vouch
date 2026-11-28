@@ -366,7 +366,7 @@ const DELETE_ROWS_SQL = /* sql */ `
     gone_muted as (delete from muted_creators where wallet = $1 returning 1),
     gone_files as (
       delete from media
-      where owner = $1 and key in (select jsonb_array_elements_text($2::jsonb))
+      where owner = $1 and key in (select jsonb_array_elements_text($2::text::jsonb))
       returning 1
     )
   select

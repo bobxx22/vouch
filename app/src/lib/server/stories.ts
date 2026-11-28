@@ -59,7 +59,7 @@ export async function createStory(creator: Address, story: NewStory): Promise<st
   const expires = new Date(Date.now() + STORY_TTL_HOURS * 60 * 60 * 1000);
   await query(
     `insert into stories (id, creator, kind, media_key, preview, body, background, access, min_support, post, overlay, expires_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)`,
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text::jsonb, $12)`,
     [
       id,
       creator,

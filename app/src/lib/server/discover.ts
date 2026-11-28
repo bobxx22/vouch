@@ -122,7 +122,7 @@ export async function suggestedCreators(viewer: Address | undefined, limit = 3):
     loadProfileRows(wallets),
     query<{ followee: string; total: number | string }>(
       `select followee, count(*) as total from follows
-       where followee in (select jsonb_array_elements_text($1::jsonb)) group by followee`,
+       where followee in (select jsonb_array_elements_text($1::text::jsonb)) group by followee`,
       [JSON.stringify(wallets)],
     ),
   ]);

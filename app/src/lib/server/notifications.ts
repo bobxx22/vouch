@@ -49,15 +49,15 @@ export async function notify(items: NewNotification[]): Promise<number> {
   const json = JSON.stringify(recipients);
   const [muted, blocks, closed] = await Promise.all([
     query<{ wallet: string; muted: unknown }>(
-      "select wallet, muted from notification_settings where wallet in (select jsonb_array_elements_text($1::jsonb))",
+      "select wallet, muted from notification_settings where wallet in (select jsonb_array_elements_text($1::text::jsonb))",
       [json],
     ),
     query<{ blocker: string; blocked: string }>(
-      "select blocker, blocked from blocks where blocker in (select jsonb_array_elements_text($1::jsonb))",
+      "select blocker, blocked from blocks where blocker in (select jsonb_array_elements_text($1::text::jsonb))",
       [json],
     ),
     query<{ wallet: string }>(
-      "select wallet from closed_accounts where wallet in (select jsonb_array_elements_text($1::jsonb))",
+      "select wallet from closed_accounts where wallet in (select jsonb_array_elements_text($1::text::jsonb))",
       [json],
     ),
   ]);
@@ -72,7 +72,7 @@ export async function notify(items: NewNotification[]): Promise<number> {
     if (item.actor && blockedPairs.has(`${item.recipient}>${item.actor}`)) continue;
     const rows = await query(
       `insert into notifications (recipient, kind, actor, post, amount, detail, dedupe)
-       values ($1, $2, $3, $4, $5, $6::jsonb, $7)
+       values ($1, $2, $3, $4, $5, $6::text::jsonb, $7)
        on conflict (recipient, dedupe) do nothing
        returning id`,
       [
@@ -309,7 +309,7 @@ export async function mutedKinds(wallet: string): Promise<NotificationKind[]> {
 
 export async function setMutedKinds(wallet: string, kinds: NotificationKind[]): Promise<void> {
   await query(
-    `insert into notification_settings (wallet, muted, updated_at) values ($1, $2::jsonb, now())
+    `insert into notification_settings (wallet, muted, updated_at) values ($1, $2::text::jsonb, now())
      on conflict (wallet) do update set muted = excluded.muted, updated_at = now()`,
     [wallet, JSON.stringify([...new Set(kinds)])],
   );
@@ -317,7 +317,7 @@ export async function setMutedKinds(wallet: string, kinds: NotificationKind[]): 
 
 /** The filter every read shares: the wallet's own rows, minus muted kinds and blocked actors. */
 const VISIBLE = `recipient = $1
-  and not (kind in (select jsonb_array_elements_text($2::jsonb)))
+  and not (kind in (select jsonb_array_elements_text($2::text::jsonb)))
   and (actor is null or actor not in (select blocked from blocks where blocker = $1))`;
 
 export const PAGE_SIZE = 30;
@@ -388,7 +388,7 @@ export async function markRead(wallet: string, ids: string[] | "all"): Promise<v
   await query(
     `update notifications set read_at = now()
      where recipient = $1 and read_at is null
-       and id in (select (jsonb_array_elements_text($2::jsonb))::bigint)`,
+       and id in (select (jsonb_array_elements_text($2::text::jsonb))::bigint)`,
     [wallet, JSON.stringify(valid)],
   );
 }

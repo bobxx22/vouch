@@ -194,7 +194,7 @@ export async function saveContent(
 ): Promise<void> {
   const description = (content as { description?: unknown } | null)?.description;
   await query(
-    `insert into post_content (content_hash, creator, content, search_text) values ($1, $2, $3::jsonb, $4)
+    `insert into post_content (content_hash, creator, content, search_text) values ($1, $2, $3::text::jsonb, $4)
      on conflict (content_hash) do nothing`,
     [contentHash, creator, JSON.stringify(content), normalizeSearch(String(description ?? ""))],
   );

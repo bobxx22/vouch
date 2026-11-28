@@ -142,7 +142,11 @@ begin
     'stories', 'story_views', 'proofs', 'dispute_notes', 'faucet_grants', 'signin_nonces',
     'schema_migrations'
   ] loop
-    execute format('alter table %I enable row level security', t);
+    -- Only when it is not on yet: the statement takes an exclusive lock, and several server
+    -- instances starting at once would otherwise deadlock on it.
+    if not (select relrowsecurity from pg_class where oid = t::regclass) then
+      execute format('alter table %I enable row level security', t);
+    end if;
   end loop;
 end $$;
 `;
@@ -308,5 +312,17 @@ alter table saved_posts enable row level security;
 alter table hidden_posts enable row level security;
 alter table muted_creators enable row level security;
 alter table reports enable row level security;`,
+  },
+  {
+    // The Postgres driver serialises a parameter cast to jsonb itself, so a JSON string passed
+    // as `$n::jsonb` was stored as a JSON *string* rather than the value it encodes (the
+    // embedded database did not do that). Parameters are now cast as `$n::text::jsonb`; this
+    // unwraps the rows written before.
+    id: "2026-11-28-unwrap-json-strings",
+    sql: `update post_content set content = (content #>> '{}')::jsonb where jsonb_typeof(content) = 'string';
+update profiles set links = (links #>> '{}')::jsonb where jsonb_typeof(links) = 'string';
+update stories set overlay = (overlay #>> '{}')::jsonb where jsonb_typeof(overlay) = 'string';
+update notifications set detail = (detail #>> '{}')::jsonb where jsonb_typeof(detail) = 'string';
+update notification_settings set muted = (muted #>> '{}')::jsonb where jsonb_typeof(muted) = 'string';`,
   },
 ];

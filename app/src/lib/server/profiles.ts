@@ -73,7 +73,7 @@ export async function saveProfile(wallet: Address, edit: ProfileEdit): Promise<v
   const displayName = pick(edit.displayName, current?.display_name ?? null);
   await query(
     `insert into profiles (wallet, username, display_name, bio, avatar_key, links, search_text, updated_at)
-     values ($1, $2, $3, $4, $5, $6::jsonb, $7, now())
+     values ($1, $2, $3, $4, $5, $6::text::jsonb, $7, now())
      on conflict (wallet) do update set
        username = excluded.username,
        display_name = excluded.display_name,

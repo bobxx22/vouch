@@ -61,7 +61,7 @@ export async function feedFiltersOf(
 export async function savedAmong(wallet: string, posts: string[]): Promise<Set<string>> {
   if (posts.length === 0) return new Set();
   const rows = await query<{ post: string }>(
-    "select post from saved_posts where wallet = $1 and post in (select jsonb_array_elements_text($2::jsonb))",
+    "select post from saved_posts where wallet = $1 and post in (select jsonb_array_elements_text($2::text::jsonb))",
     [wallet, JSON.stringify(posts)],
   );
   return new Set(rows.map((row) => row.post));
