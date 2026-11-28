@@ -10,9 +10,12 @@ import {
 } from "@/lib/shared/notifications";
 import type { PostDto, StoryAccess } from "@/lib/shared/types";
 
+import { CHANNELS, type RealtimeHint } from "@/lib/shared/realtime";
+
 import { getPost, listContributions, listPosts } from "./chain";
 import { query } from "./db";
 import { loadAuthors } from "./mappers";
+import { broadcast } from "./realtime";
 import { transactionEvents } from "./tx-events";
 
 /**
@@ -66,6 +69,7 @@ export async function notify(items: NewNotification[]): Promise<number> {
   const closedSet = new Set(closed.map((row) => row.wallet));
 
   let created = 0;
+  const reached = new Set<string>();
   for (const item of candidates) {
     if (closedSet.has(item.recipient)) continue;
     if (mutedBy.get(item.recipient)?.includes(item.kind)) continue;
@@ -86,7 +90,10 @@ export async function notify(items: NewNotification[]): Promise<number> {
       ],
     );
     created += rows.length;
+    if (rows.length > 0) reached.add(item.recipient);
   }
+  // Each recipient's bell refreshes at once instead of at its next poll.
+  await broadcast([...reached].map((wallet) => ({ channel: CHANNELS.wallet(wallet), event: "notification" as const })));
   return created;
 }
 
@@ -158,6 +165,18 @@ export async function notifyFromTransaction(signature: string): Promise<number> 
   const tx = await transactionEvents(signature);
   if (!tx) return 0;
   const items: NewNotification[] = [];
+  // Pages showing what this transaction changed refetch now.
+  const hints: RealtimeHint[] = [];
+  for (const event of tx.events) {
+    if (event.kind === "contributed") {
+      hints.push({ channel: CHANNELS.post(event.post), event: "money" }, { channel: CHANNELS.feed, event: "money" });
+    } else if (event.kind === "tipped") {
+      hints.push({ channel: CHANNELS.feed, event: "money" });
+    } else if ("post" in event) {
+      hints.push({ channel: CHANNELS.post(event.post), event: "status" });
+    }
+  }
+  await broadcast(hints);
   for (const [index, event] of tx.events.entries()) {
     const dedupe = `tx:${signature}:${index}`;
     switch (event.kind) {
@@ -264,6 +283,7 @@ export async function notifyWheelSettled(
     `wheel-settled:${post}`,
   ]);
   if (known.length > 0) return;
+  await broadcast([{ channel: CHANNELS.post(post), event: "status" }]);
   const recipients = new Set([creator, ...(await backersOf(post as Address))]);
   await notify(
     [...recipients].map((recipient) => ({

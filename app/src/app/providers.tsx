@@ -6,6 +6,7 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 import { Toaster } from "sonner";
 
 import { DataToggle } from "@/components/dev/data-toggle";
+import { RealtimeSync } from "@/components/shell/realtime-sync";
 import { StreamerSync } from "@/components/shell/streamer";
 import { WalletSheet } from "@/components/wallet/wallet-sheet";
 import { registerDemoWallet } from "@/lib/client/demo-wallet";
@@ -92,6 +93,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <SessionGuard />
           <LocaleSync />
           <StreamerSync />
+          <RealtimeSync />
           {children}
           <WalletSheet open={walletOpen} onOpenChange={setWalletOpen} />
           {process.env.NODE_ENV === "production" ? null : <DataToggle />}

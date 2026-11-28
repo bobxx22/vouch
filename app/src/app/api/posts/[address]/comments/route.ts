@@ -17,6 +17,8 @@ import { getSessionWallet } from "@/lib/server/session";
 import { query, queryOne } from "@/lib/server/db";
 import { loadAuthors } from "@/lib/server/mappers";
 import { notifyComment } from "@/lib/server/notifications";
+import { broadcast } from "@/lib/server/realtime";
+import { CHANNELS } from "@/lib/shared/realtime";
 import type { CommentDto } from "@/lib/shared/types";
 
 type CommentRow = {
@@ -76,7 +78,12 @@ export const POST = route(
       [post, wallet, body],
     );
     // The creator hears about it after the answer has gone out.
-    later(() => notifyComment(wallet, post, String(rows[0]!.id), body));
+    later(() =>
+      Promise.all([
+        notifyComment(wallet, post, String(rows[0]!.id), body),
+        broadcast([{ channel: CHANNELS.post(post), event: "comment" }]),
+      ]),
+    );
     return Response.json({ comment: (await toDtos(rows))[0] });
   },
 );

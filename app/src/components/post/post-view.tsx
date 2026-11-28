@@ -5,6 +5,9 @@ import { address as toAddress } from "@solana/kit";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, Share2, Users } from "lucide-react";
 
+import { useRealtime } from "@/lib/client/realtime";
+import { CHANNELS } from "@/lib/shared/realtime";
+
 import { PayWithPhone } from "./pay-with-phone";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -59,6 +62,13 @@ export function PostView({ address }: { address?: string } = {}) {
   const { address: wallet } = useWallet();
   const query = usePost(postAddress, wallet);
   const config = useConfig();
+  // Live updates of this post: money, comments and status changes refetch what they changed.
+  const liveQueries = useQueryClient();
+  useRealtime(postAddress ? CHANNELS.post(postAddress) : null, () => {
+    for (const key of ["post", "supporters", "comments", "history", "proof"]) {
+      void liveQueries.invalidateQueries({ queryKey: [key, postAddress] });
+    }
+  });
   const now = useNow();
   const t = useT();
   const streamer = useStreamer();
