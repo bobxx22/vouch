@@ -9,7 +9,6 @@ import {
 import { ChevronRight, Droplets, LogOut, Settings, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
-import { useUi } from "@/app/providers";
 import { Button } from "@/components/ui/button";
 import { figureSize } from "@/components/ui/figure";
 import { AddressPill } from "@/components/ui/misc";
@@ -37,7 +36,6 @@ export function WalletSheet({
   const { client, address, walletName, wallets, status } = useWallet();
   const { dispatchAsync: connect, isRunning: connecting } = useConnect(client);
   const disconnect = useDisconnectWallet();
-  const { openSettings } = useUi();
   const connected = useConnectedWallet(client);
   const selectAccount = useSelectAccount(client);
   const balances = useBalances(open ? address : undefined);
@@ -60,11 +58,6 @@ export function WalletSheet({
     } finally {
       onOpenChange(false);
     }
-  };
-
-  const onSettings = () => {
-    onOpenChange(false);
-    openSettings();
   };
 
   if (address) {
@@ -145,16 +138,13 @@ export function WalletSheet({
             hint={t.wallet.faucetHint}
             onNavigate={() => onOpenChange(false)}
           />
-          <button type="button" onClick={onSettings} className={SHEET_ROW}>
-            <span className="text-muted">
-              <Settings className="size-5" aria-hidden />
-            </span>
-            <span className="flex-1">
-              <span className="block font-medium">{t.common.settings}</span>
-              <span className="block text-[13px] text-muted">{t.wallet.settingsHint}</span>
-            </span>
-            <ChevronRight className="size-5 text-muted" aria-hidden />
-          </button>
+          <SheetLink
+            href="/settings"
+            icon={<Settings className="size-5" aria-hidden />}
+            label={t.common.settings}
+            hint={t.wallet.settingsHint}
+            onNavigate={() => onOpenChange(false)}
+          />
         </nav>
 
         <Button

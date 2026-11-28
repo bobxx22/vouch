@@ -1,0 +1,73 @@
+import { Database, EyeOff, SlidersHorizontal, UserRound } from "lucide-react";
+import type { ReactNode } from "react";
+
+import type { Dictionary } from "@/lib/i18n";
+import { normalizeSearch } from "@/lib/shared/search";
+import { SETTINGS_SECTIONS, type SettingsSectionId } from "@/lib/shared/settings";
+
+/** The icon of each section, the same in the navigation and in the list on phones. */
+export const SECTION_ICONS: Record<SettingsSectionId, (className: string) => ReactNode> = {
+  account: (className) => <UserRound className={className} aria-hidden />,
+  privacy: (className) => <EyeOff className={className} aria-hidden />,
+  preferences: (className) => <SlidersHorizontal className={className} aria-hidden />,
+  data: (className) => <Database className={className} aria-hidden />,
+};
+
+/** One entry of the settings search: a setting, the section it lives in, its anchor there. */
+export type SettingEntry = {
+  section: SettingsSectionId;
+  /** Element id inside the section; empty for the section itself. */
+  anchor: string;
+  label: string;
+  /** Other words people may type for it. */
+  keywords: string;
+};
+
+/**
+ * Everything the search can find, in the language on screen. Built from the same dictionary
+ * the sections render, so a result always reads like the row it leads to.
+ */
+export function settingsIndex(t: Dictionary): SettingEntry[] {
+  const n = t.settingsNav;
+  const s = t.settings;
+  const entries: SettingEntry[] = [
+    { section: "account", anchor: "profile", label: n.profile, keywords: `${t.editProfile.name} ${t.editProfile.bio} ${t.editProfile.links} ${t.editProfile.changePicture} avatar` },
+    { section: "account", anchor: "wallet", label: n.wallet, keywords: `${s.viewOnExplorer} address` },
+    { section: "account", anchor: "session", label: n.session, keywords: `${s.signOut} ${t.common.signIn} logout` },
+    { section: "account", anchor: "disconnect", label: n.disconnect, keywords: t.wallet.disconnect },
+    { section: "privacy", anchor: "streamer", label: n.streamer, keywords: `${t.streamer.section} stream obs twitch` },
+    { section: "preferences", anchor: "language", label: n.language, keywords: "english русский locale" },
+    { section: "preferences", anchor: "theme", label: n.theme, keywords: `${s.dark} ${s.dimmed} dark` },
+    { section: "preferences", anchor: "motion", label: n.motion, keywords: "animation motion" },
+    { section: "preferences", anchor: "feed", label: n.feed, keywords: `${s.list} ${s.swipe} ${s.grid}` },
+    { section: "preferences", anchor: "sound", label: n.sound, keywords: `${s.sound} audio` },
+    { section: "data", anchor: "download", label: n.download, keywords: "export json" },
+    { section: "data", anchor: "delete", label: n.delete, keywords: "erase remove gdpr" },
+  ];
+  // Every section is a result of its own, found by its title and its hint.
+  for (const section of SETTINGS_SECTIONS) {
+    entries.push({
+      section,
+      anchor: "",
+      label: n.sections[section].title,
+      keywords: n.sections[section].hint,
+    });
+  }
+  return entries.filter((entry) => SETTINGS_SECTIONS.includes(entry.section));
+}
+
+/** Entries whose label or keywords contain every word of the query, the closest first. */
+export function searchSettings(entries: SettingEntry[], query: string): SettingEntry[] {
+  const words = normalizeSearch(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const scored: { entry: SettingEntry; score: number }[] = [];
+  for (const entry of entries) {
+    const label = normalizeSearch(entry.label);
+    const haystack = `${label} ${normalizeSearch(entry.keywords)}`;
+    if (!words.every((word) => haystack.includes(word))) continue;
+    const first = words[0]!;
+    const score = label.startsWith(first) ? 0 : label.includes(first) ? 1 : 2;
+    scored.push({ entry, score });
+  }
+  return scored.sort((a, b) => a.score - b.score).slice(0, 12).map((item) => item.entry);
+}

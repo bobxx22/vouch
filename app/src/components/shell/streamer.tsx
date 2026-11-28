@@ -4,7 +4,7 @@ import { EyeOff } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useLayoutEffect } from "react";
 
-import { useUi } from "@/app/providers";
+import { AppLink as Link } from "@/components/ui/sensitive";
 import { useWallet } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 import { usePrefs } from "@/lib/client/prefs";
@@ -101,18 +101,16 @@ export function PseudonymRoute({ token, target }: { token: string; target: strin
  */
 export function StreamerIndicator() {
   const on = useStreamer();
-  const { openSettings } = useUi();
   const t = useT();
   if (!on) return null;
   return (
-    <button
-      type="button"
-      onClick={openSettings}
+    <Link
+      href="/settings/privacy#streamer"
       aria-label={t.streamer.indicatorAria}
       className="pressable inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-warn/45 px-3 text-warn transition-colors duration-200 hover:border-warn/70 max-sm:w-9 max-sm:justify-center max-sm:px-0"
     >
       <EyeOff className="size-4 shrink-0" aria-hidden />
       <span className="eyebrow max-sm:hidden">{t.streamer.indicator}</span>
-    </button>
+    </Link>
   );
 }

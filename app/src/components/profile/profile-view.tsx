@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   HandCoins,
   Link2,
+  Menu,
   Pencil,
   Plus,
   Settings,
@@ -22,7 +23,7 @@ import { PostTile } from "@/components/post/post-tile";
 import { StoryEditor } from "@/components/stories/story-editor";
 import { StoryViewer } from "@/components/stories/story-viewer";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { AddressPill, EmptyState, Skeleton } from "@/components/ui/misc";
 import { TitleTab } from "@/components/ui/title-tabs";
 import {
@@ -58,7 +59,7 @@ export function ProfileView({ handle: given }: { handle?: string } = {}) {
   const handle = decodeURIComponent(given ?? params.handle ?? "me");
   const navigate = useAppNavigate();
   const { address: wallet, ready } = useWallet();
-  const { openWallet, openSettings } = useUi();
+  const { openWallet } = useUi();
   const t = useT();
 
   // "/u/me" is a shortcut to the connected wallet's profile.
@@ -79,14 +80,10 @@ export function ProfileView({ handle: given }: { handle?: string } = {}) {
           <div className="flex flex-wrap gap-2">
             <Button onClick={openWallet}>{t.common.connectWallet}</Button>
             {/* Phones have no rail, so this page is where Settings lives for them. */}
-            <Button
-              variant="secondary"
-              className="lg:hidden"
-              icon={<Settings className="size-4" aria-hidden />}
-              onClick={openSettings}
-            >
+            <Link href="/settings" className={buttonClasses({ variant: "secondary", className: "gap-2 lg:hidden" })}>
+              <Settings className="size-4" aria-hidden />
               {t.common.settings}
-            </Button>
+            </Link>
           </div>
         }
       >
@@ -134,7 +131,6 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
   const navigate = useAppNavigate();
   const queryClient = useQueryClient();
   const { address: wallet } = useWallet();
-  const { openSettings } = useUi();
   const t = useT();
   const session = useSession();
   const ensureSession = useEnsureSession();
@@ -188,7 +184,18 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
 
   return (
     <div>
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-7">
+      <header className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-7">
+        {isOwn ? (
+          // The way to Settings from one's own profile, where a photo app keeps its menu.
+          <Link
+            href="/settings"
+            aria-label={t.common.settings}
+            title={t.common.settings}
+            className="pressable absolute top-0 right-0 flex size-11 items-center justify-center rounded-full text-muted hover:bg-white/6 hover:text-ink"
+          >
+            <Menu className="size-6" aria-hidden />
+          </Link>
+        ) : null}
         {storyCount > 0 ? (
           <button
             type="button"
@@ -202,7 +209,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
           <span className="shrink-0 self-start">{avatar}</span>
         )}
 
-        <div className="min-w-0 flex-1">
+        <div className={isOwn ? "min-w-0 flex-1 sm:pr-14" : "min-w-0 flex-1"}>
           <h1 className="display text-[34px] wrap-anywhere sm:text-[52px]">{nameOf(profile)}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             {/* Without a display name the heading already is the @username. */}
@@ -304,16 +311,6 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
             >
               <span className="max-sm:sr-only">{t.common.share}</span>
             </Button>
-            {isOwn ? (
-              // On wide screens Settings is in the left rail; phones reach it from here.
-              <Button
-                variant="ghost"
-                className="!px-3.5 lg:hidden"
-                aria-label={t.common.settings}
-                icon={<Settings className="size-4" aria-hidden />}
-                onClick={openSettings}
-              />
-            ) : null}
           </div>
         </div>
       </header>

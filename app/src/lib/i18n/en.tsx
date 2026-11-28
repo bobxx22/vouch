@@ -73,7 +73,7 @@ export const en = {
     claimHint: "Claim a username to start posting",
     getTestFunds: "Get test funds",
     faucetHint: "Free devnet USDC and SOL",
-    settingsHint: "Appearance, sound, session and your data",
+    settingsHint: "Profile, privacy, preferences and your data",
     disconnect: "Disconnect",
     connectTitle: "Connect a wallet",
     connectDescription:
@@ -952,6 +952,52 @@ export const en = {
       ].filter((part): part is string => part !== null);
       return list.length > 0 ? `Removed: ${list.join(", ")}.` : "There was nothing stored to remove.";
     },
+  },
+
+  settingsNav: {
+    title: "Settings",
+    back: "Settings",
+    sectionsAria: "Settings sections",
+    search: "Search settings",
+    clearSearch: "Clear the search",
+    noResults: (query: string) => `No setting matches “${query}”.`,
+    resultsAria: "Matching settings",
+    sections: {
+      account: {
+        title: "Account",
+        hint: "Profile, wallet and session",
+        description: "How you appear to others, and the wallet this browser is connected with.",
+      },
+      privacy: {
+        title: "Privacy and safety",
+        hint: "Streamer mode",
+        description: "What this screen shows while you stream or share it.",
+      },
+      preferences: {
+        title: "Preferences",
+        hint: "Language, theme, motion, feed, sound",
+        description: "How the app looks and sounds. Saved in this browser, never sent anywhere.",
+      },
+      data: {
+        title: "Your data",
+        hint: "Download or delete it",
+        description: "What Vouch keeps about you, where, and how to take it or delete it.",
+      },
+    },
+    profile: "Profile",
+    profileHint: "Name, bio, picture and links. Your @username is on-chain and cannot be renamed.",
+    claimHint: "Claim a username first: your profile hangs off it.",
+    wallet: "Wallet and session",
+    language: "Language",
+    theme: "Theme",
+    motion: "Reduce motion",
+    feed: "Feed layout",
+    sound: "Wheel sound",
+    streamer: "Streamer mode",
+    session: "Session",
+    disconnect: "Disconnect wallet",
+    download: "Download my data",
+    delete: "Delete my data",
   },
 
   time: {

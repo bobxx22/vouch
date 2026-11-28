@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useCallback, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Avatar } from "@/components/ui/avatar";
@@ -35,33 +35,43 @@ function normalizeLink(input: string): string | null {
   }
 }
 
+export type ProfileEditor = {
+  /** The form's fields: picture, name, bio, links. */
+  fields: ReactNode;
+  /** Saves; resolves to `true` when the profile was stored. */
+  save: () => Promise<boolean>;
+  saving: boolean;
+  uploading: boolean;
+  /** Puts the saved values back into the fields. */
+  reset: () => void;
+};
+
 /**
- * Edits the off-chain part of a profile: name, bio, picture and links. The username lives
- * on-chain and is not editable here.
+ * The off-chain part of a profile as a form: name, bio, picture and links. The username lives
+ * on-chain and is not editable here. Used by the profile page's sheet and by Settings.
  */
-export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
+export function useProfileEditor(profile: ProfileDto): ProfileEditor {
   const ensureSession = useEnsureSession();
   const queryClient = useQueryClient();
   const t = useT();
-  const streamer = useStreamer();
   const fileInput = useRef<HTMLInputElement>(null);
+  const ids = useId();
 
-  const [displayName, setDisplayName] = useState("");
-  const [bio, setBio] = useState("");
-  const [links, setLinks] = useState("");
+  const [displayName, setDisplayName] = useState(profile.displayName ?? "");
+  const [bio, setBio] = useState(profile.bio ?? "");
+  const [links, setLinks] = useState(profile.links.join("\n"));
   const [avatar, setAvatar] = useState<{ key: string; url: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
 
-  // Only when the sheet opens: typing must not be reset by background refetches.
-  useResetOnOpen(open, () => {
+  const reset = useCallback(() => {
     setDisplayName(profile.displayName ?? "");
     setBio(profile.bio ?? "");
     setLinks(profile.links.join("\n"));
     setAvatar(null);
     setLinkError(null);
-  });
+  }, [profile.displayName, profile.bio, profile.links]);
 
   const pickAvatar = async (file: File | undefined) => {
     if (!file) return;
@@ -81,19 +91,25 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
     }
   };
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     const parsed = links
       .split(/\s+/)
       .filter(Boolean)
       .map((link) => ({ raw: link, url: normalizeLink(link) }));
     const broken = parsed.find((link) => !link.url);
-    if (broken) return setLinkError(t.editProfile.notALink(broken.raw));
-    if (parsed.length > 4) return setLinkError(t.editProfile.tooManyLinks);
+    if (broken) {
+      setLinkError(t.editProfile.notALink(broken.raw));
+      return false;
+    }
+    if (parsed.length > 4) {
+      setLinkError(t.editProfile.tooManyLinks);
+      return false;
+    }
     setLinkError(null);
 
     setSaving(true);
     try {
-      if (!(await ensureSession())) return;
+      if (!(await ensureSession())) return false;
       await api.saveProfile({
         displayName: displayName.trim() || null,
         bio: bio.trim() || null,
@@ -106,13 +122,102 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
         queryClient.invalidateQueries({ queryKey: ["feed"] }),
       ]);
       toast.success(t.editProfile.saved);
-      onOpenChange(false);
+      return true;
     } catch (error) {
       toast.error(t.editProfile.saveFailed, { description: describeError(error) });
+      return false;
     } finally {
       setSaving(false);
     }
   };
+
+  const fields = (
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center gap-4">
+        <Avatar author={{ ...profile, avatarUrl: avatar?.url ?? profile.avatarUrl }} size={72} />
+        <div>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(event) => {
+              void pickAvatar(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={uploading}
+            icon={<Camera className="size-4" aria-hidden />}
+            onClick={() => fileInput.current?.click()}
+          >
+            {t.editProfile.changePicture}
+          </Button>
+          <p className="mt-2 text-[12px] text-faint">{t.editProfile.pictureHint}</p>
+        </div>
+      </div>
+
+      <Field label={t.editProfile.name} htmlFor={`${ids}-name`}>
+        <input
+          id={`${ids}-name`}
+          value={displayName}
+          onChange={(event) => setDisplayName(event.target.value)}
+          maxLength={40}
+          autoComplete="off"
+          enterKeyHint="next"
+          placeholder={profile.username ? `@${profile.username}` : t.editProfile.namePlaceholder}
+          className={inputClass}
+        />
+      </Field>
+
+      <Field label={t.editProfile.bio} htmlFor={`${ids}-bio`} hint={`${bio.length}/240`}>
+        <textarea
+          id={`${ids}-bio`}
+          value={bio}
+          onChange={(event) => setBio(event.target.value)}
+          maxLength={240}
+          rows={3}
+          placeholder={t.editProfile.bioPlaceholder}
+          className={inputClass}
+        />
+      </Field>
+
+      <Field
+        label={t.editProfile.links}
+        htmlFor={`${ids}-links`}
+        hint={t.editProfile.linksHint}
+        error={linkError}
+      >
+        <textarea
+          id={`${ids}-links`}
+          value={links}
+          onChange={(event) => setLinks(event.target.value)}
+          rows={3}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder={"twitch.tv/you\nx.com/you"}
+          className={inputClass}
+        />
+      </Field>
+    </div>
+  );
+
+  return { fields, save, saving, uploading, reset };
+}
+
+/** The profile form in a sheet, opened from the profile page. */
+export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
+  const t = useT();
+  const streamer = useStreamer();
+  const editor = useProfileEditor(profile);
+
+  // Only when the sheet opens: typing must not be reset by background refetches.
+  useResetOnOpen(open, editor.reset);
 
   // Streamer mode: the form would show the real name, bio and links.
   if (streamer) {
@@ -129,84 +234,18 @@ export function EditProfileSheet({ profile, open, onOpenChange }: Props) {
       onOpenChange={onOpenChange}
       title={t.editProfile.title}
       footer={
-        <Button full size="lg" loading={saving} disabled={uploading} onClick={save}>
+        <Button
+          full
+          size="lg"
+          loading={editor.saving}
+          disabled={editor.uploading}
+          onClick={() => void editor.save().then((saved) => saved && onOpenChange(false))}
+        >
           {t.editProfile.save}
         </Button>
       }
     >
-      <div className="flex flex-col gap-5">
-        <div className="flex items-center gap-4">
-          <Avatar author={{ ...profile, avatarUrl: avatar?.url ?? profile.avatarUrl }} size={72} />
-          <div>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden
-              onChange={(event) => {
-                void pickAvatar(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={uploading}
-              icon={<Camera className="size-4" aria-hidden />}
-              onClick={() => fileInput.current?.click()}
-            >
-              {t.editProfile.changePicture}
-            </Button>
-            <p className="mt-2 text-[12px] text-faint">{t.editProfile.pictureHint}</p>
-          </div>
-        </div>
-
-        <Field label={t.editProfile.name} htmlFor="profile-name">
-          <input
-            id="profile-name"
-            value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-            maxLength={40}
-            autoComplete="off"
-            enterKeyHint="next"
-            placeholder={profile.username ? `@${profile.username}` : t.editProfile.namePlaceholder}
-            className={inputClass}
-          />
-        </Field>
-
-        <Field label={t.editProfile.bio} htmlFor="profile-bio" hint={`${bio.length}/240`}>
-          <textarea
-            id="profile-bio"
-            value={bio}
-            onChange={(event) => setBio(event.target.value)}
-            maxLength={240}
-            rows={3}
-            placeholder={t.editProfile.bioPlaceholder}
-            className={inputClass}
-          />
-        </Field>
-
-        <Field
-          label={t.editProfile.links}
-          htmlFor="profile-links"
-          hint={t.editProfile.linksHint}
-          error={linkError}
-        >
-          <textarea
-            id="profile-links"
-            value={links}
-            onChange={(event) => setLinks(event.target.value)}
-            rows={3}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder={"twitch.tv/you\nx.com/you"}
-            className={inputClass}
-          />
-        </Field>
-      </div>
+      {editor.fields}
     </Sheet>
   );
 }

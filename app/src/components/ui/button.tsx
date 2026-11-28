@@ -46,6 +46,30 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   arrow?: boolean;
 };
 
+/**
+ * The classes of a button, for a link that should look like one (a link inside a `<button>`,
+ * or the other way round, is not allowed).
+ */
+export function buttonClasses({
+  variant = "primary",
+  size = "md",
+  full = false,
+  className,
+}: {
+  variant?: Variant;
+  size?: Size;
+  full?: boolean;
+  className?: string;
+} = {}): string {
+  return clsx(
+    "pressable relative inline-flex shrink-0 items-center justify-center rounded-full font-medium tracking-[-0.01em] whitespace-nowrap",
+    VARIANTS[variant],
+    SIZES[size],
+    full && "w-full",
+    className,
+  );
+}
+
 export function Button({
   variant = "primary",
   size = "md",
@@ -65,14 +89,12 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={clsx(
-        "pressable relative inline-flex shrink-0 items-center justify-center rounded-full font-medium tracking-[-0.01em] whitespace-nowrap",
-        "disabled:pointer-events-none disabled:opacity-40",
-        VARIANTS[variant],
-        SIZES[size],
-        full && "w-full",
-        className,
-      )}
+      className={buttonClasses({
+        variant,
+        size,
+        full,
+        className: clsx("disabled:pointer-events-none disabled:opacity-40", className),
+      })}
       {...rest}
     >
       {loading ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : icon}

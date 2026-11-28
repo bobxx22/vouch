@@ -13,7 +13,6 @@ import {
 import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense, useEffect } from "react";
 
-import { useUi } from "@/app/providers";
 import { WalletButton } from "@/components/wallet/wallet-button";
 
 import { StreamerIndicator } from "./streamer";
@@ -186,20 +185,35 @@ function RailToggle() {
   );
 }
 
-function RailSettings() {
-  const { openSettings } = useUi();
+function RailSettingsView({ pathname }: { pathname: string | null }) {
   const t = useT();
+  const active = pathname !== null && pathname.startsWith("/settings");
   return (
-    <button
-      type="button"
-      onClick={openSettings}
-      aria-haspopup="dialog"
-      className={clsx(RAIL_ITEM, "text-muted hover:bg-white/5 hover:text-ink")}
+    <Link
+      href="/settings"
+      aria-current={active ? "page" : undefined}
+      className={clsx(
+        RAIL_ITEM,
+        active ? "bg-white/8 text-ink" : "text-muted hover:bg-white/5 hover:text-ink",
+      )}
     >
       <Settings className="size-[22px] shrink-0" aria-hidden />
       <RailLabel>{t.common.settings}</RailLabel>
       <RailTip>{t.common.settings}</RailTip>
-    </button>
+    </Link>
+  );
+}
+
+function RailSettingsWithPath() {
+  return <RailSettingsView pathname={usePathname()} />;
+}
+
+/** Settings in the rail; the path is read behind a boundary, like the navigation's. */
+function RailSettings() {
+  return (
+    <Suspense fallback={<RailSettingsView pathname={null} />}>
+      <RailSettingsWithPath />
+    </Suspense>
   );
 }
 

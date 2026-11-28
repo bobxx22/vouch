@@ -377,3 +377,22 @@ html[data-motion="reduce"] :is([data-vaul-drawer], [data-vaul-overlay], [data-so
   transition-duration: 0.01ms !important;
   animation-duration: 0.01ms !important;
 }
+
+/* ------------------------------------------------------------------ */
+/* Settings                                                            */
+/* ------------------------------------------------------------------ */
+
+/* The row a settings search result led to: a short green wash, the colour of state. */
+[data-setting][data-highlight] {
+  animation: setting-found 1.6s var(--ease-quiet);
+}
+
+@keyframes setting-found {
+  0%,
+  35% {
+    background-color: rgb(20 241 149 / 0.09);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
