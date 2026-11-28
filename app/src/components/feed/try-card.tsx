@@ -2,12 +2,15 @@
 
 import { useConnect } from "@solana/kit-plugin-wallet/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { clsx } from "clsx";
 import { ArrowRight, Check, ChevronDown, ChevronUp, ExternalLink, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { KindGlyph } from "@/components/post/post-bits";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { AppLink as Link, useAppNavigate } from "@/components/ui/sensitive";
+import { ShaderArt } from "@/components/ui/shader-art";
 import { api } from "@/lib/client/api";
 import { DEMO_WALLET_NAME } from "@/lib/client/demo-wallet";
 import { describeError } from "@/lib/client/errors";
@@ -18,57 +21,127 @@ import { useStreamer } from "@/lib/client/streamer";
 import { ONBOARDING_STEPS } from "@/lib/shared/onboarding";
 import { explorerTxUrl, IS_TEST_NETWORK } from "@/lib/solana/deployment";
 
-/**
- * "open", "collapsed" or "closed"; kept in this browser only. With nothing saved the card is
- * folded to its one-line form (the progress and the next step with its button), so the feed
- * starts on the first screen; the whole list is one tap away.
- */
+/** "collapsed" or "closed"; nothing means open. Kept in this browser only. */
 const STATE_KEY = "vouch.try-card";
+/** "closed" once the visitor dismissed the introduction. */
+const INTRO_KEY = "vouch.intro-card";
 /** Set once the demo wallet was connected for a first visit, so it never happens twice. */
 const AUTOCONNECT_KEY = "vouch.try-autoconnected";
 const listeners = new Set<() => void>();
 
-function readState(): string {
-  let saved: string | null = null;
+function readState(key: string): string {
   try {
-    saved = window.localStorage.getItem(STATE_KEY);
+    return window.localStorage.getItem(key) ?? "";
   } catch {
-    // Without storage the defaults apply.
+    return "";
   }
-  return saved || "collapsed";
 }
 
-function writeState(value: string): void {
+function writeState(key: string, value: string): void {
   try {
-    if (value) window.localStorage.setItem(STATE_KEY, value);
-    else window.localStorage.removeItem(STATE_KEY);
+    if (value) window.localStorage.setItem(key, value);
+    else window.localStorage.removeItem(key);
   } catch {
     // Without storage the choice lasts until the page reloads.
   }
   listeners.forEach((listener) => listener());
 }
 
-function useCardState(): string {
+function useCardState(key: string): string {
   return useSyncExternalStore(
     (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    readState,
+    () => readState(key),
     // The server and the first render agree on "closed": the card appears after hydration.
     () => "closed",
   );
 }
 
+const iconButtonClass =
+  "pressable flex size-9 items-center justify-center rounded-full text-muted hover:bg-white/8 hover:text-ink";
+
 /**
- * The first thing a new visitor sees on the feed: try the whole product in half a minute. The
+ * What Vouch is, in one claim and one line, over the brand's artwork, with the three kinds of
+ * post as shortcuts into the feed. Shown to every visitor until they close it.
+ */
+export function IntroCard({ onPickKind }: { onPickKind?: (kind: "ask" | "promise" | "auction") => void }) {
+  const t = useT();
+  const c = t.tryCard;
+  const state = useCardState(INTRO_KEY);
+  if (state === "closed") return null;
+  return (
+    <section
+      aria-label={`${c.claim} ${c.claimRest}`}
+      className="relative mt-4 overflow-hidden rounded-2xl border border-line-strong bg-bg lg:mt-0"
+    >
+      {/* The artwork of the first screen: the brand's ribbons, quiet behind the copy. */}
+      <ShaderArt variant="hero" />
+      {/* Keeps the copy on the left at 4.5:1 or better over the brightest ribbon. In the page's
+          own colour, so the card belongs to either theme. */}
+      <div
+        className="absolute inset-0 bg-[linear-gradient(105deg,color-mix(in_srgb,var(--color-bg)_86%,transparent)_0%,color-mix(in_srgb,var(--color-bg)_62%,transparent)_48%,color-mix(in_srgb,var(--color-bg)_18%,transparent)_100%)]"
+        aria-hidden
+      />
+
+      <div className="relative px-4 pt-4 pb-4 sm:px-6 sm:pb-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="eyebrow flex items-center gap-2 text-muted">
+            <span className="size-1.5 rounded-full bg-green" aria-hidden />
+            {c.eyebrow}
+          </p>
+          <button
+            type="button"
+            onClick={() => writeState(INTRO_KEY, "closed")}
+            aria-label={c.close}
+            className={clsx("-mr-2", iconButtonClass)}
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+
+        <h2 className="display mt-3 text-[30px] text-balance min-[390px]:text-[34px] sm:text-[42px]">
+          {c.claim}
+          <span className="block font-light text-ink/60">{c.claimRest}</span>
+        </h2>
+        <p className="mt-3 max-w-[34rem] text-[15px] leading-relaxed text-ink/80 sm:text-[16px]">{c.lead}</p>
+
+        {/* The three kinds of post, each a shortcut to its part of the feed. */}
+        <ul aria-label={c.kindsAria} className="mt-4 grid grid-cols-3 gap-2 sm:mt-5 sm:gap-3">
+          {KINDS.map((kind) => (
+            <li key={kind} className="min-w-0">
+              <button
+                type="button"
+                onClick={() => onPickKind?.(kind)}
+                className="pressable flex h-full w-full flex-col items-start gap-1 rounded-xl border border-white/12 bg-black/50 p-3 text-left transition-colors duration-200 hover:border-white/30 hover:bg-black/70 sm:p-3.5"
+              >
+                <span className="flex min-w-0 items-center gap-2 text-[14px] font-medium">
+                  <KindGlyph kind={kind} className="size-4" />
+                  <span className="truncate">{t.post.kinds[kind]}</span>
+                </span>
+                <span className="hidden text-[12.5px] leading-snug text-muted sm:block">{c.kinds[kind]}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The whole product to try in half a minute, in a card of its own below the introduction. The
  * demo wallet is one tap, test money another, and then four things to do, each checked off by
  * itself when its transaction is confirmed on-chain, with a link to that transaction.
+ *
+ * Collapsed it is a single row with the meter; closed (or finished) it is gone for good, and
+ * the feed starts with the posts.
  */
 export function TryCard() {
   const t = useT();
   const c = t.tryCard;
-  const state = useCardState();
+  const state = useCardState(STATE_KEY);
   const streamer = useStreamer();
   const { client, address, wallets, ready } = useWallet();
   const { dispatchAsync: connect, isRunning: connecting } = useConnect(client);
@@ -76,6 +149,8 @@ export function TryCard() {
   const queryClient = useQueryClient();
   const navigate = useAppNavigate();
   const [funding, setFunding] = useState(false);
+  // Phones show the next step only, until the visitor asks for the list.
+  const [showAll, setShowAll] = useState(false);
 
   const steps = useQuery({
     queryKey: ["onboarding", address],
@@ -134,8 +209,6 @@ export function TryCard() {
   const completed = (address ? 1 : 0) + (usdc > 0n ? 1 : 0) + onChainDone;
   if (completed === total) return null;
   const collapsed = state === "collapsed";
-  // The first step still to do, for the folded card: its words and its one action.
-  const nextOnChain = ONBOARDING_STEPS.find((step) => !done || done[step] === null);
 
   const connectDemo = async () => {
     const demo = wallets.find((wallet) => wallet.name === DEMO_WALLET_NAME);
@@ -166,173 +239,200 @@ export function TryCard() {
     }
   };
 
-  const nextStep = !address
-    ? {
-        label: c.wallet,
-        action: (
+  // Every step with what it asks for; the first one not done yet is the card's call to action.
+  const items: StepItem[] = [
+    {
+      key: "wallet",
+      done: Boolean(address),
+      label: address ? c.walletDone : c.wallet,
+      action: () =>
+        address ? null : (
           <Button size="sm" loading={connecting} onClick={() => void connectDemo()}>
             {c.useDemo}
           </Button>
         ),
-      }
-    : usdc === 0n
-      ? {
-          label: c.funds,
-          action: (
-            <Button size="sm" variant="secondary" loading={funding} onClick={() => void getFunds()}>
-              {c.getFunds}
-            </Button>
+    },
+    {
+      key: "funds",
+      done: usdc > 0n,
+      label: usdc > 0n ? c.fundsDone(formatUsd(usdc)) : c.funds,
+      action: (isNext) =>
+        usdc > 0n || !address ? null : (
+          <Button size="sm" variant={isNext ? "primary" : "secondary"} loading={funding} onClick={() => void getFunds()}>
+            {c.getFunds}
+          </Button>
+        ),
+    },
+    ...ONBOARDING_STEPS.map((step): StepItem => {
+      const signature = done?.[step] ?? null;
+      return {
+        key: step,
+        done: signature !== null,
+        label: c.steps[step],
+        action: (isNext) =>
+          signature ? (
+            <a
+              href={explorerTxUrl(signature)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-muted underline decoration-white/25 underline-offset-4 hover:text-ink"
+            >
+              {c.viewTx}
+              <ExternalLink className="size-3.5" aria-hidden />
+            </a>
+          ) : signature === "" ? null : isNext ? (
+            <Link href={targets.data?.[step] ?? "/"} className={buttonClasses({ size: "sm" })}>
+              {c.go}
+              <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          ) : (
+            <Link
+              href={targets.data?.[step] ?? "/"}
+              className="text-[13px] font-medium text-ink underline decoration-white/25 underline-offset-4 hover:decoration-white"
+            >
+              {c.go}
+            </Link>
           ),
-        }
-      : nextOnChain
-        ? {
-            label: c.steps[nextOnChain],
-            action: (
-              <Link
-                href={targets.data?.[nextOnChain] ?? "/"}
-                className="pressable inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line-strong px-4 text-[13px] font-medium text-ink transition-colors duration-200 hover:border-white/50"
-              >
-                {c.go}
-                <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
-            ),
-          }
-        : null;
+      };
+    }),
+  ];
+  const nextIndex = items.findIndex((item) => !item.done);
 
+  const controls = (
+    <div className="-mr-2 flex shrink-0 items-center gap-0.5">
+      <button
+        type="button"
+        onClick={() => writeState(STATE_KEY, collapsed ? "" : "collapsed")}
+        aria-label={collapsed ? c.expand : c.collapse}
+        aria-expanded={!collapsed}
+        className={iconButtonClass}
+      >
+        {collapsed ? <ChevronDown className="size-4" aria-hidden /> : <ChevronUp className="size-4" aria-hidden />}
+      </button>
+      <button
+        type="button"
+        onClick={() => writeState(STATE_KEY, "closed")}
+        aria-label={c.close}
+        className={iconButtonClass}
+      >
+        <X className="size-4" aria-hidden />
+      </button>
+    </div>
+  );
+
+  // Six short segments: how far the visitor is, readable at a glance. In the collapsed row on a
+  // phone the title leaves them a few pixels each, so there the count stands alone.
+  const meter = (
+    <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
+      <div className={clsx("flex flex-1 gap-1", collapsed && "max-sm:hidden")} aria-hidden>
+        {items.map((item) => (
+          <span
+            key={item.key}
+            className={clsx(
+              "h-1 flex-1 rounded-full transition-colors duration-300",
+              item.done ? "bg-green" : "bg-white/16",
+            )}
+          />
+        ))}
+      </div>
+      <span className="nums shrink-0 text-[12px] text-muted">{c.progress(completed, total)}</span>
+    </div>
+  );
+
+  if (collapsed) {
+    return (
+      <section
+        aria-label={c.title}
+        className="mt-4 flex items-center gap-4 rounded-2xl border border-line-strong bg-section py-2 pr-3 pl-4 lg:mt-6"
+      >
+        <h2 className="shrink-0 text-[14px] font-medium">{c.tour}</h2>
+        {meter}
+        {controls}
+      </section>
+    );
+  }
+
+  const next = nextIndex >= 0 ? items[nextIndex] : null;
   return (
     <section
       aria-label={c.title}
-      className="relative mt-4 overflow-hidden rounded-2xl border border-line-strong bg-section lg:mt-5"
+      className="mt-4 rounded-2xl border border-line-strong bg-section px-4 pt-3 pb-1 sm:px-5 lg:mt-6"
     >
-      {/* The one gradient of this card: a hairline along its top edge. */}
-      <div className="bg-gradient-brand absolute inset-x-0 top-0 h-px" aria-hidden />
-      <div className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-5">
-        <div className="min-w-0">
-          <h2 className="display text-[18px] sm:text-[22px]">{c.title}</h2>
-          {collapsed ? null : <p className="mt-1 text-[13px] leading-snug text-muted">{c.body}</p>}
-        </div>
-        <div className="-mt-1 -mr-2 flex shrink-0 items-center gap-0.5">
-          <span className="nums mr-1 text-[12px] text-muted">{c.progress(completed, total)}</span>
-          <button
-            type="button"
-            onClick={() => writeState(collapsed ? "open" : "collapsed")}
-            aria-label={collapsed ? c.expand : c.collapse}
-            aria-expanded={!collapsed}
-            className="pressable flex size-8 items-center justify-center rounded-md text-muted hover:bg-white/6 hover:text-ink"
-          >
-            {collapsed ? <ChevronDown className="size-4" aria-hidden /> : <ChevronUp className="size-4" aria-hidden />}
-          </button>
-          <button
-            type="button"
-            onClick={() => writeState("closed")}
-            aria-label={c.close}
-            className="pressable flex size-8 items-center justify-center rounded-md text-muted hover:bg-white/6 hover:text-ink"
-          >
-            <X className="size-4" aria-hidden />
-          </button>
-        </div>
+      {/* A meter, then the next thing to do; every step on wide screens. */}
+      <div className="flex items-center gap-4">
+        <h2 className="shrink-0 text-[15px] font-medium">{c.tour}</h2>
+        {meter}
+        {controls}
       </div>
 
-      {collapsed ? (
-        <div className="px-4 pt-3 pb-4 sm:px-5">
-          {/* One segment per step, green when it is done: the colour of state. */}
-          <div className="flex gap-1" aria-hidden>
-            {Array.from({ length: total }, (_, index) => (
-              <span
-                key={index}
-                className={index < completed ? "h-1 flex-1 rounded-full bg-green" : "h-1 flex-1 rounded-full bg-white/12"}
-              />
-            ))}
-          </div>
-          {nextStep ? (
-            <div className="mt-3 flex min-h-9 items-center gap-3">
-              <p className="min-w-0 flex-1 text-[14px] leading-snug">
-                <span className="text-muted">{c.next}: </span>
-                <span className="font-medium">{nextStep.label}</span>
-              </p>
-              {nextStep.action}
-            </div>
-          ) : null}
+      {next ? (
+        <div className="flex min-h-12 items-center gap-3 py-2 sm:hidden">
+          <StepBadge number={nextIndex + 1} done={false} current />
+          <span className="min-w-0 flex-1 text-[14px] font-medium">{next.label}</span>
+          {next.action(true)}
         </div>
-      ) : (
-        <ol className="mt-3 border-t border-line px-4 sm:px-5">
-          <Step number={1} done={Boolean(address)} label={address ? c.walletDone : c.wallet}>
-            {address ? null : (
-              <Button size="sm" loading={connecting} onClick={() => void connectDemo()}>
-                {c.useDemo}
-              </Button>
-            )}
-          </Step>
-          <Step
-            number={2}
-            done={usdc > 0n}
-            label={usdc > 0n ? c.fundsDone(formatUsd(usdc)) : c.funds}
-          >
-            {usdc > 0n || !address ? null : (
-              <Button size="sm" variant="secondary" loading={funding} onClick={() => void getFunds()}>
-                {c.getFunds}
-              </Button>
-            )}
-          </Step>
-          {ONBOARDING_STEPS.map((step, index) => {
-            const signature = done?.[step] ?? null;
-            return (
-              <Step key={step} number={index + 3} done={signature !== null} label={c.steps[step]}>
-                {signature ? (
-                  <a
-                    href={explorerTxUrl(signature)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[13px] font-medium text-muted underline decoration-white/25 underline-offset-4 hover:text-ink"
-                  >
-                    {c.viewTx}
-                    <ExternalLink className="size-3.5" aria-hidden />
-                  </a>
-                ) : signature === "" ? null : (
-                  <Link
-                    href={targets.data?.[step] ?? "/"}
-                    className="text-[13px] font-medium text-ink underline decoration-white/25 underline-offset-4 hover:decoration-white"
-                  >
-                    {c.go}
-                  </Link>
-                )}
-              </Step>
-            );
-          })}
-        </ol>
-      )}
+      ) : null}
+
+      <ol
+        className={clsx(
+          "mt-1 grid-cols-2 gap-x-6 sm:grid",
+          showAll ? "grid max-sm:grid-cols-1 max-sm:border-t max-sm:border-white/10" : "hidden",
+        )}
+      >
+        {items.map((item, index) => (
+          <li key={item.key} className="flex min-h-11 items-center gap-3 border-b border-white/8 py-1 sm:[&:nth-last-child(-n+2)]:border-b-0 max-sm:last:border-b-0">
+            <StepBadge number={index + 1} done={item.done} current={index === nextIndex} />
+            <span
+              className={clsx(
+                "min-w-0 flex-1 text-[13.5px] leading-snug",
+                item.done ? "text-muted" : "font-medium",
+              )}
+            >
+              {item.label}
+              {item.done ? <span className="sr-only"> ✓</span> : null}
+            </span>
+            {item.action(index === nextIndex)}
+          </li>
+        ))}
+      </ol>
+
+      <button
+        type="button"
+        onClick={() => setShowAll((value) => !value)}
+        aria-expanded={showAll}
+        className="pressable -mx-1 mb-1 flex h-9 items-center gap-1 rounded-full px-1 text-[13px] font-medium text-muted hover:text-ink sm:hidden"
+      >
+        {showAll ? c.hideSteps : c.allSteps}
+        {showAll ? <ChevronUp className="size-3.5" aria-hidden /> : <ChevronDown className="size-3.5" aria-hidden />}
+      </button>
     </section>
   );
 }
 
-function Step({
-  number,
-  done,
-  label,
-  children,
-}: {
-  number: number;
+const KINDS = ["ask", "promise", "auction"] as const;
+
+type StepItem = {
+  key: string;
   done: boolean;
   label: string;
-  children?: ReactNode;
-}) {
+  /** What the step offers; `isNext` makes it the card's one filled button. */
+  action: (isNext: boolean) => ReactNode;
+};
+
+function StepBadge({ number, done, current }: { number: number; done: boolean; current: boolean }) {
   return (
-    <li className="flex min-h-12 items-center gap-3 border-b border-line py-2 last:border-b-0">
-      <span
-        className={
-          done
-            ? "flex size-6 shrink-0 items-center justify-center rounded-full bg-green text-black"
-            : "nums flex size-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-[12px] text-muted"
-        }
-        aria-hidden
-      >
-        {done ? <Check className="size-3.5" /> : number}
-      </span>
-      <span className={done ? "min-w-0 flex-1 text-[14px] text-muted" : "min-w-0 flex-1 text-[14px] font-medium"}>
-        {label}
-        {done ? <span className="sr-only"> ✓</span> : null}
-      </span>
-      {children}
-    </li>
+    <span
+      className={clsx(
+        "flex size-6 shrink-0 items-center justify-center rounded-full",
+        done
+          ? "bg-green text-black"
+          : current
+            ? "nums border border-white text-[12px] text-ink"
+            : "nums border border-line-strong text-[12px] text-muted",
+      )}
+      aria-hidden
+    >
+      {done ? <Check className="size-3.5" /> : number}
+    </span>
   );
 }

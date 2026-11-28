@@ -27,6 +27,12 @@ export const KIND_TEXT: Record<PostDto["kind"], string> = {
   auction: "text-kind-auction",
 };
 
+/** The icon of a kind in its colour: the quick way to tell an ask from a promise or a wheel. */
+export function KindGlyph({ kind, className }: { kind: PostDto["kind"]; className?: string }) {
+  const Icon = KIND_ICON[kind];
+  return <Icon className={clsx("shrink-0", KIND_TEXT[kind], className)} aria-hidden />;
+}
+
 export function KindTag({ kind, onMedia = false }: { kind: PostDto["kind"]; onMedia?: boolean }) {
   const t = useT();
   const Icon = KIND_ICON[kind];

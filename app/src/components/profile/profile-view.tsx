@@ -1,8 +1,8 @@
 "use client";
 
-import { clsx } from "clsx";
 import { address as toAddress } from "@solana/kit";
 import { useQueryClient } from "@tanstack/react-query";
+import { clsx } from "clsx";
 import {
   Ban,
   Ellipsis,
@@ -197,6 +197,9 @@ function Profile({
     }
   };
 
+  // Someone else's open profile: the actions are tip, follow, share, Solana Pay and the menu.
+  const visitorRow = !isOwn && !profile.closed && !blocked;
+
   const avatar = (
     <Avatar
       author={profile}
@@ -209,13 +212,12 @@ function Profile({
     <div>
       <header className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-7">
         {isOwn ? (
-          // The way to Settings from one's own profile, where a photo app keeps its menu. Wide
-          // screens have Settings in the rail, and the wallet floats over this corner there.
+          // The way to Settings from one's own profile, where a photo app keeps its menu.
           <Link
             href="/settings"
             aria-label={t.common.settings}
             title={t.common.settings}
-            className="pressable absolute top-0 right-0 flex size-11 items-center justify-center rounded-full text-muted hover:bg-white/6 hover:text-ink lg:hidden"
+            className="pressable absolute top-0 right-0 flex size-11 items-center justify-center rounded-full text-muted hover:bg-white/6 hover:text-ink"
           >
             <Menu className="size-6" aria-hidden />
           </Link>
@@ -233,7 +235,7 @@ function Profile({
           <span className="shrink-0 self-start">{avatar}</span>
         )}
 
-        <div className={isOwn ? "min-w-0 flex-1 sm:pr-14 lg:pr-0" : "min-w-0 flex-1"}>
+        <div className={isOwn ? "min-w-0 flex-1 sm:pr-14" : "min-w-0 flex-1"}>
           <h1 className="display text-[34px] wrap-anywhere sm:text-[52px]">{nameOf(profile)}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             {/* Without a display name the heading already is the @username. */}
@@ -296,9 +298,11 @@ function Profile({
             </ul>
           ) : null}
 
-          {/* On phones the two actions share the row equally; the icon actions of someone
-              else's profile move up beside the picture, where the row has no room for them. */}
-          <div className="mt-5 flex flex-wrap gap-2 max-sm:[&>button]:px-5">
+          {/* Wide screens: one line. Phones, on someone else's profile: the tip and follow pair
+              fills the first line, and sharing, Solana Pay and the menu follow as a quiet second
+              line, instead of whatever happened to wrap. On one's own profile the row fits as is. */}
+          <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <div className={clsx("flex gap-2 empty:hidden", visitorRow ? "max-sm:w-full max-sm:*:flex-1" : "max-sm:*:px-5")}>
             {isOwn && profile.closed ? (
               // A closed account writes nothing off-chain until it is reopened.
               <Link href="/settings/data#close" className={buttonClasses({ variant: "secondary" })}>
@@ -323,16 +327,11 @@ function Profile({
               </>
             ) : profile.closed || blocked ? null : (
               <>
-                <Button
-                  icon={<HandCoins className="size-4" aria-hidden />}
-                  className="max-sm:flex-1"
-                  onClick={() => setTipOpen(true)}
-                >
+                <Button icon={<HandCoins className="size-4" aria-hidden />} onClick={() => setTipOpen(true)}>
                   {t.profile.sendTip}
                 </Button>
                 <Button
                   variant="secondary"
-                  className="max-sm:flex-1"
                   loading={followBusy}
                   icon={
                     following ? (
@@ -348,26 +347,22 @@ function Profile({
                 </Button>
               </>
             )}
+            </div>
             {/* Sharing and settings are text: the row has one filled action at most. */}
-            <div
-              className={clsx(
-                "flex gap-1 sm:gap-2",
-                !isOwn && "max-sm:absolute max-sm:top-0 max-sm:right-0 max-sm:-mr-2",
-              )}
-            >
+            <div className={clsx("flex items-center gap-2", visitorRow && "max-sm:-ml-3 max-sm:gap-0")}>
               <Button
                 variant="ghost"
                 aria-label={t.profile.shareAria}
                 icon={<Share2 className="size-4" aria-hidden />}
-                className="max-sm:!px-3.5"
+                className={visitorRow ? "max-sm:!h-10 max-sm:!px-3" : "max-sm:!px-3.5"}
                 onClick={() => setShareOpen(true)}
               >
-                <span className="max-sm:sr-only">{t.common.share}</span>
+                <span className={visitorRow ? undefined : "max-sm:sr-only"}>{t.common.share}</span>
               </Button>
-              {!isOwn && profile.onChain && profile.username && !profile.closed && !blocked ? (
+              {visitorRow && profile.onChain && profile.username ? (
                 <PayWithPhone
                   target={{ kind: "profile", username: profile.username, handle: handleOf(profile) }}
-                  className="max-sm:!px-3.5"
+                  className="max-sm:!h-10 max-sm:!px-3"
                 />
               ) : null}
               {isOwn ? null : (
@@ -375,7 +370,7 @@ function Profile({
                   variant="ghost"
                   aria-label={t.blocking.more(handleOf(profile))}
                   icon={<Ellipsis className="size-4" aria-hidden />}
-                  className="!px-3.5"
+                  className="!px-3.5 max-sm:!h-10"
                   onClick={() => setMoreOpen(true)}
                 />
               )}

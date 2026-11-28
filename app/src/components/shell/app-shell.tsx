@@ -246,15 +246,7 @@ function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: st
                 active ? "bg-white/8 text-ink" : "text-muted hover:bg-white/5 hover:text-ink",
               )}
             >
-              {/* As in the tab bar on phones: creating is the action, so its icon sits on the
-                  white pill. Same footprint as the other icons, so nothing moves in the rail. */}
-              {item.id === "create" ? (
-                <span className="flex size-[22px] shrink-0 items-center justify-center rounded-[7px] bg-white text-black [&>svg]:size-4">
-                  {item.icon}
-                </span>
-              ) : (
-                item.icon
-              )}
+              {item.icon}
               <RailLabel>{item.label}</RailLabel>
               <RailTip>{item.label}</RailTip>
             </Link>
@@ -277,15 +269,7 @@ function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: st
                 active ? "text-ink" : "text-faint hover:text-muted",
               )}
             >
-              {/* Creating is the action of the bar, not just a place: its icon sits on the
-                  one white pill, as the primary action does everywhere else. */}
-              {item.id === "create" ? (
-                <span className="flex h-[26px] w-10 items-center justify-center rounded-[9px] bg-white text-black [&>svg]:size-[18px]">
-                  {item.icon}
-                </span>
-              ) : (
-                item.icon
-              )}
+              {item.icon}
               <span className="max-w-full truncate px-1">{item.label}</span>
             </Link>
           </li>

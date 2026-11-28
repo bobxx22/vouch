@@ -3,10 +3,9 @@
 import { clsx } from "clsx";
 import { animate, motion, useMotionValue } from "motion/react";
 import { FastForward, RotateCcw, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ShaderBackdrop } from "@/components/ui/shader-backdrop";
 import { useT } from "@/lib/client/i18n";
 import { setPref, usePrefs, useReduceMotion } from "@/lib/client/prefs";
 import { wheelSound } from "@/lib/client/sound";
@@ -87,17 +86,12 @@ type WheelProps = {
   className?: string;
 };
 
-/**
- * Colour of an option on the wheel: a step on the brand gradient, stable across rounds. The
- * steps are mixed the way the gradient itself is drawn everywhere else (in sRGB), so the
- * middle of the wheel is the gradient's own steel blue rather than the neon blue and cyan a
- * hue-based mix swings through.
- */
+/** Colour of an option on the wheel: a step on the brand gradient, stable across rounds. */
 export function sliceColor(position: number, count: number): { fill: string; ink: string } {
   const t = count <= 1 ? 1 : position / (count - 1);
   return {
-    fill: `color-mix(in srgb, #9945ff ${Math.round((1 - t) * 100)}%, #14f195)`,
-    ink: t < 0.55 ? "#ffffff" : "#04120b",
+    fill: `color-mix(in oklch, #9945ff ${Math.round((1 - t) * 100)}%, #14f195)`,
+    ink: t < 0.5 ? "#ffffff" : "#04120b",
   };
 }
 
@@ -139,8 +133,6 @@ function openingCandidates(options: WheelOption[], mode: AuctionModeName): Wheel
 export function Wheel({ options, mode, phase, randomness, onStageChange, className }: WheelProps) {
   const reduceMotion = useReduceMotion();
   const w = useT().wheel;
-  // Ids of the gradients inside this wheel's SVG, safe to use in `url(#...)`.
-  const uid = `wheel${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const rotation = useMotionValue(0);
   const runId = useRef(0);
   const playing = useRef<ReturnType<typeof animate> | null>(null);
@@ -389,31 +381,9 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
           ? w.waiting
           : "";
 
-  const celebrating = stage.name === "done" && Boolean(winner);
-
   return (
     <div className={clsx("flex flex-col items-center", className)}>
       <div className="relative aspect-square w-full max-w-[440px]">
-        {/* Light behind the wheel: a quiet glow in the brand colours, and once a winner is
-            on-chain, slow rays from behind the hub (a live shader; the same light in CSS
-            without WebGPU or with reduced motion). Faded out at the edges into the panel. */}
-        <div
-          className="pointer-events-none absolute -inset-[14%] [mask-image:radial-gradient(closest-side,black_55%,transparent_100%)]"
-          aria-hidden
-        >
-          <div
-            className={clsx(
-              "absolute inset-0 transition-opacity duration-700",
-              celebrating ? "opacity-0" : "opacity-100",
-            )}
-            style={{
-              background:
-                "radial-gradient(closest-side, rgb(153 69 255 / 0.22) 0%, rgb(20 241 149 / 0.08) 60%, transparent 100%)",
-            }}
-          />
-          {celebrating ? <ShaderBackdrop scene="burst" resolution={0.5} /> : null}
-        </div>
-
         {/* Pointer: fixed, the wheel turns under it. */}
         <svg
           viewBox="0 0 40 34"
@@ -424,50 +394,20 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
         </svg>
 
         <motion.div
-          className="relative size-full"
+          className="size-full"
           style={{ rotate: rotation, willChange: isBusy || stage.name === "waiting" ? "transform" : "auto" }}
           aria-hidden
         >
           <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full">
-            <defs>
-              {/* Depth without a light source that would turn with the wheel: a little
-                  darker towards the hub, a breath of light at the rim. */}
-              <radialGradient id={`${uid}-shade`} cx="50%" cy="50%" r="50%">
-                <stop offset="0.28" stopColor="#000" stopOpacity="0.42" />
-                <stop offset="0.62" stopColor="#000" stopOpacity="0.1" />
-                <stop offset="0.94" stopColor="#000" stopOpacity="0" />
-                <stop offset="1" stopColor="#fff" stopOpacity="0.1" />
-              </radialGradient>
-              <linearGradient id={`${uid}-rim`} x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#9945ff" />
-                <stop offset="1" stopColor="#14f195" />
-              </linearGradient>
-            </defs>
             {/* Surfaces come from the theme, so the wheel sits right on either background. */}
             <circle
               cx={CENTER}
               cy={CENTER}
               r={RADIUS + 8}
               fill="var(--color-elev)"
-              stroke={`url(#${uid}-rim)`}
-              strokeOpacity={0.55}
-              strokeWidth={1.5}
+              stroke="var(--color-line-strong)"
+              strokeWidth={1}
             />
-            {/* Studs on the rim, one every ten degrees, so the turning reads even on a wheel
-                with a single slice. */}
-            {Array.from({ length: 36 }, (_, index) => {
-              const [x, y] = polar(index * 10, RADIUS + 4.5);
-              return (
-                <circle
-                  key={index}
-                  cx={x}
-                  cy={y}
-                  r={index % 3 === 0 ? 1.6 : 1}
-                  fill="#fff"
-                  fillOpacity={index % 3 === 0 ? 0.5 : 0.22}
-                />
-              );
-            })}
             {slices.length === 0 ? (
               <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="var(--color-elev-2)" />
             ) : slices.length === 1 ? (
@@ -513,25 +453,7 @@ export function Wheel({ options, mode, phase, randomness, onStageChange, classNa
                 );
               })
             )}
-            {slices.length > 0 ? (
-              <circle cx={CENTER} cy={CENTER} r={RADIUS} fill={`url(#${uid}-shade)`} pointerEvents="none" />
-            ) : null}
-            <circle
-              cx={CENTER}
-              cy={CENTER}
-              r={HUB_RADIUS + 6}
-              fill="var(--color-bg)"
-              stroke="rgb(255 255 255 / 0.14)"
-              strokeWidth={1}
-            />
-            <circle
-              cx={CENTER}
-              cy={CENTER}
-              r={HUB_RADIUS + 12}
-              fill="none"
-              stroke="rgb(0 0 0 / 0.35)"
-              strokeWidth={6}
-            />
+            <circle cx={CENTER} cy={CENTER} r={HUB_RADIUS + 6} fill="var(--color-bg)" />
           </svg>
         </motion.div>
 

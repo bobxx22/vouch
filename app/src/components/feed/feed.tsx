@@ -20,17 +20,16 @@ import { isCurated, useCuration } from "@/lib/client/curation";
 import { useEnsureSession, useSession } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 import { type FeedParams, useFeedPages } from "@/lib/client/posts";
-import { setPref, usePrefs } from "@/lib/client/prefs";
+import { setPref, usePrefs, useReduceMotion } from "@/lib/client/prefs";
 import { useStreamer } from "@/lib/client/streamer";
 import { normalizeSearch, SEARCH_MAX_CHARS } from "@/lib/shared/search";
 import type { PostDto } from "@/lib/shared/types";
 
 import { CompactList, CompactSkeleton } from "./compact-list";
-import { FeedHero } from "./feed-hero";
 import { FeedCardSkeleton, FeedList, NextPage } from "./feed-list";
 import { useFeedPosition } from "./position";
 import { PeopleResults, SearchField, SearchQueryProvider } from "./search";
-import { TryCard } from "./try-card";
+import { IntroCard, TryCard } from "./try-card";
 
 const KINDS = [
   { value: "", label: "everything" },
@@ -166,6 +165,9 @@ export function Feed() {
 
   // Every view comes back to the post that was at the top of the screen.
   const listRef = useRef<HTMLDivElement>(null);
+  // Where a kind picked in the intro card scrolls to: the row of kinds, above the posts.
+  const kindsRow = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReduceMotion();
   const addresses = useMemo(() => posts.map((post) => post.address), [posts]);
   useFeedPosition({
     key: `${view}|${tab}|${kind}|${sort}|${q}`,
@@ -239,11 +241,12 @@ export function Feed() {
 
   return (
     <div>
-      {/* What Vouch is, for someone who just arrived: only on the open feed, not on a search
-          or on the people one follows. */}
-      {searching || tab !== "explore" ? null : (
-        <FeedHero kind={kind} onKind={(value) => changeFilters({ kind: value })} />
-      )}
+      <IntroCard
+        onPickKind={(value) => {
+          changeFilters({ kind: value });
+          kindsRow.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+        }}
+      />
       <StoryTray />
       <TryCard />
 
@@ -341,8 +344,9 @@ export function Feed() {
 
       {/* Kinds are underlined tabs on a hairline; the chosen one is marked in green, the colour of state. */}
       <div
+        ref={kindsRow}
         className={clsx(
-          "mt-3 flex items-end justify-between gap-4 border-b border-line lg:mt-5",
+          "mt-3 flex scroll-mt-20 items-end justify-between gap-4 border-b border-line lg:mt-5",
           // People have no kinds: on phones the row has nothing left to show.
           peopleScope && "max-lg:hidden",
         )}
