@@ -10,6 +10,7 @@ moment, how the wheel is fair, and how supporter-only stories are gated.
 - [The wheel and the VRF](#the-wheel-and-the-vrf)
 - [Supporter-only stories](#supporter-only-stories)
 - [Reputation on a profile](#reputation-on-a-profile)
+- [Settings, notifications and safety](#settings-notifications-and-safety)
 - [Sign-in, content and proofs](#sign-in-content-and-proofs)
 - [Your data: download and delete](#your-data-download-and-delete)
 - [Preferences](#preferences)
@@ -293,6 +294,62 @@ delivery, giving up after funding, or a ruling for the supporters). Open posts d
 either figure. The two formulas live in `app/src/lib/shared/reputation.ts`; anyone can recompute
 them from the account.
 
+## Settings, notifications and safety
+
+`/settings` is a page with one address per section (`/settings/account`, `/settings/notifications`,
+...). On a computer the sections are listed on the left and the open one is on the right; on a
+phone `/settings` is the list and each section is a page with a way back. A search over the
+labels of every setting leads to its row and marks it. Only sections that work are listed
+(`SETTINGS_SECTIONS` in `app/src/lib/shared/settings.ts`).
+
+### Notifications
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant C as Chain
+  participant S as Server
+  participant D as Database
+  B->>C: transaction (contribute, tip, proof, vote, spin...)
+  C-->>B: confirmed, signature
+  B->>S: POST /api/notifications/tx {signature}
+  S->>C: getTransaction(signature)
+  C-->>S: logs with the program's events
+  S->>D: one row per person concerned (deduplicated)
+  B->>S: GET /api/notifications/count (every 30 s)
+```
+
+- **Money and on-chain progress** (a contribution, a tip, a proof, an approval, a dispute, a
+  ruling, a spin) are read back from the chain. The browser only reports the signature of a
+  transaction it sent; the server fetches that transaction and decodes the program's own events
+  from its logs, walking the log as a call stack so that only lines printed by the Vouch program
+  count (`app/src/lib/shared/vouch-events.ts`). A failed transaction changes nothing and notifies
+  nobody; reporting a signature twice changes nothing either (`dedupe` per recipient and event).
+- **A wheel that stops** is settled by the VRF oracle's own transaction, which no client of ours
+  sends; the first read of a settled auction notifies its creator and backers, once.
+- **Off-chain events** (a comment, a new follower, a new story) are written by the route that
+  makes them, after the answer has gone out (`later()` in `lib/server/api.ts`).
+- Nobody is notified about their own action, about someone they blocked, about a kind they
+  switched off, or while their account is closed. The same rules filter the inbox when it is read.
+
+### Your activity
+
+Payments come from the chain: the wallet's latest 50 signatures, each transaction decoded the same
+way as above, with a link to Explorer. Comments, likes, follows and stories come from the database
+and can be removed one by one.
+
+### Blocking and closing an account
+
+- **Blocking** is off-chain and silent: it ends the follows between the two wallets, refuses
+  follows and comments from the blocked one, and hides its posts, comments, stories and
+  notifications from the one who blocked. Tips and contributions are transactions; the program
+  cannot refuse them and the app says so.
+- **Closing an account** deletes the off-chain data (the same as "Delete my data") and lists the
+  wallet in `closed_accounts`: its profile and posts leave the feed, the search and the story row,
+  and it cannot write off-chain until it reopens. The username, posts, contributions, tips and
+  reputation stay on-chain; post pages stay reachable, because supporters may need them to take
+  refunds.
+
 ## Sign-in, content and proofs
 
 - **Sign-in:** the server issues a nonce, the wallet signs a readable message ("Sign in to Vouch… it is free
@@ -318,7 +375,8 @@ Settings has two actions for the signed-in wallet, both served by `/api/me/data`
   the ones to private files expire after an hour), the content of its posts, proofs, dispute notes and the
   faucet's grant log.
 - **Delete** (`DELETE`) removes the off-chain part for good: display name, bio, avatar and links, comments,
-  likes, the list of wallets it follows, stories with their media, and its story views. The person types
+  likes, the list of wallets it follows, stories with their media, its story views, the accounts it
+  blocked, and its notifications. The person types
   their @username first, and the server checks that against the chain as well.
 
 Neither handler takes a wallet from the request. The only wallet they can act on is the one the session

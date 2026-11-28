@@ -11,9 +11,11 @@ can resume after an interruption: read this file first, then `git status` and `g
   `/settings` with sections, search and phone subpages (replaces the settings sheet); the profile's
   reputation line (received, followers, reliability, track record, each with an explanation);
   Your activity (on-chain payments + removable comments, likes, follows, stories); closing the
-  account; Help and about; blocking with a list in Privacy and safety. 166 tests.
-  Next, in this order: notifications, display currency, app lock (passkey / PIN). Cut from the
-  end if time runs out.
+  account; Help and about; blocking with a list in Privacy and safety; notifications (bell, inbox,
+  switches; on-chain events read back from confirmed transactions). 175 tests.
+  **Cut** from that list (it said to cut from the end): the display currency and the app lock
+  (passkey / PIN), when the priorities of 28 Nov, 11:45 UTC arrived (feed fixes, right column,
+  the judge path and seed data, Solana Pay, Supabase Realtime; hard stop 20:00 UTC).
 - **Built on 28 Nov (morning):** the feed as a list of full cards with cursor pagination (the new
   default; swipe and grid remain), a full-screen story editor (canvas, text, stickers, gestures, baked
   photos, gated JSON layers), search for fundraisers and people, and streamer mode (masked identities,
@@ -379,6 +381,14 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
 77. **Blocking is off-chain and silent.** Blocks end follows both ways, refuse follows and comments
     from the blocked side, and hide the blocked creator's posts, comments and stories from the
     blocker. Tips and contributions are transactions and cannot be refused; the sheet says so.
+
+78. **Notifications are rows, written where the event is known.** Off-chain events by their
+    routes (after the response, `later()`); on-chain ones from a signature the browser reports
+    after a confirmed transaction, read back and decoded on the server; a settled wheel on its
+    first read. One `dedupe` key per recipient and event makes every path idempotent. The bell
+    polls the unread count every 30 s (Realtime may replace the poll).
+79. **Display currency and app lock were not built.** Both were the last items of the settings list
+    and were cut for the next priorities; nothing of them is in the app.
 
 ## Plan
 

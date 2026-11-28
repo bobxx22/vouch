@@ -166,3 +166,47 @@ create table if not exists streamer_links (
 create index if not exists streamer_links_secret_idx on streamer_links (secret_hash, target);
 alter table streamer_links enable row level security;
 insert into schema_migrations (id) values ('2026-11-28-streamer-links') on conflict (id) do nothing;
+
+-- 2026-11-28-closed-accounts
+create table if not exists closed_accounts (
+  wallet     text primary key,
+  closed_at  timestamptz not null default now()
+);
+alter table closed_accounts enable row level security;
+insert into schema_migrations (id) values ('2026-11-28-closed-accounts') on conflict (id) do nothing;
+
+-- 2026-11-28-blocks
+create table if not exists blocks (
+  blocker     text not null,
+  blocked     text not null,
+  created_at  timestamptz not null default now(),
+  primary key (blocker, blocked)
+);
+create index if not exists blocks_blocked_idx on blocks (blocked);
+alter table blocks enable row level security;
+insert into schema_migrations (id) values ('2026-11-28-blocks') on conflict (id) do nothing;
+
+-- 2026-11-28-notifications
+create table if not exists notifications (
+  id          bigserial primary key,
+  recipient   text not null,
+  kind        text not null,
+  actor       text,
+  post        text,
+  amount      bigint,
+  detail      jsonb not null default '{}'::jsonb,
+  dedupe      text not null,
+  created_at  timestamptz not null default now(),
+  read_at     timestamptz,
+  unique (recipient, dedupe)
+);
+create index if not exists notifications_recipient_idx on notifications (recipient, id desc);
+create index if not exists notifications_dedupe_idx on notifications (dedupe);
+create table if not exists notification_settings (
+  wallet      text primary key,
+  muted       jsonb not null default '[]'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+alter table notifications enable row level security;
+alter table notification_settings enable row level security;
+insert into schema_migrations (id) values ('2026-11-28-notifications') on conflict (id) do nothing;

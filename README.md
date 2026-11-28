@@ -213,9 +213,22 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
 - **During the hackathon (27–29 November 2026):**
   - **Collapsible navigation rail** on wide screens: a button and the `[` key, icons with tooltips when
     collapsed, the state remembered per browser and applied before the first paint.
-  - **Settings** (from the rail, the wallet panel, and the profile page on phones): reduced motion
-    (system / on / off), feed layout (swipe deck or grid), language, theme, wheel sound, the connected
-    address with copy and Explorer links, sign out of the session, disconnect.
+  - **Settings as a page** (`/settings`): sections with their own addresses (Account, Notifications,
+    Privacy and safety, Preferences, Your activity, Your data, Help and about), a search that finds
+    any setting and marks its row, and on phones a list of sections with a page for each.
+  - **Reputation that explains itself:** a profile shows money received, followers, reliability
+    (promises kept out of promises judged, "New" until one is) and track record (campaigns carried
+    through to a payout). Each figure opens an explanation with the formula and a link to the
+    on-chain Profile account.
+  - **Notifications:** contributions, tips, comments, followers, promise progress, wheel spins and
+    results, new stories; a bell with the unread count, an inbox and per-kind switches. Money and
+    on-chain progress are read back from confirmed transactions (the program's own events in the
+    logs), never taken from the client.
+  - **Your activity:** payments read from the chain with Explorer links, and the wallet's comments,
+    likes, follows and stories, each removable.
+  - **Blocking** (silent, off-chain) and **closing the account** (off-chain data deleted, profile
+    hidden, on-chain records explained as permanent), plus **Help and about** with FAQ, changelog,
+    terms and privacy notes.
   - **Download my data / Delete my data:** a JSON file with every row stored under the signed-in wallet, and
     a deletion of the off-chain part (profile details, avatar, comments, likes, follows, stories and their
     media, story views) confirmed by typing the @username. The panel says plainly what is on-chain and
