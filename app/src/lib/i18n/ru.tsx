@@ -173,7 +173,7 @@ export const ru: Dictionary = {
       kindsAria: "Показать посты одного вида",
       kinds: {
         ask: "Скажите, что нужно",
-        promise: "Под залог до выполнения",
+        promise: "Залог до выполнения",
         auction: "Честное колесо",
       },
     },

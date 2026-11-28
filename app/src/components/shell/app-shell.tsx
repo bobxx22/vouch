@@ -269,7 +269,15 @@ function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: st
                 active ? "text-ink" : "text-faint hover:text-muted",
               )}
             >
-              {item.icon}
+              {/* Creating is the action of the bar, not just a place: its icon sits on the
+                  one white pill, as the primary action does everywhere else. */}
+              {item.id === "create" ? (
+                <span className="flex h-[26px] w-10 items-center justify-center rounded-[9px] bg-white text-black [&>svg]:size-[18px]">
+                  {item.icon}
+                </span>
+              ) : (
+                item.icon
+              )}
               <span className="max-w-full truncate px-1">{item.label}</span>
             </Link>
           </li>

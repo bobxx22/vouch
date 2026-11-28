@@ -43,11 +43,11 @@ export function WalletButton() {
       aria-label={t.wallet.buttonAria(shortAddress(address))}
     >
       <span className="size-1.5 shrink-0 rounded-full bg-green" aria-hidden />
-      <span className="nums font-medium text-ink">
+      <span className="nums font-medium whitespace-nowrap text-ink">
         {balances.data ? formatUsd(balances.data.usdc, { compact: true }) : "…"}
       </span>
-      <span className="h-3.5 w-px shrink-0 bg-line-strong" aria-hidden />
-      <span className="font-mono text-[12px] text-muted">{shortAddress(address, 3)}</span>
+      <span className="h-3.5 w-px shrink-0 bg-line-strong max-[359px]:hidden" aria-hidden />
+      <span className="font-mono text-[12px] whitespace-nowrap text-muted max-[359px]:hidden">{shortAddress(address, 3)}</span>
     </button>
   );
 }

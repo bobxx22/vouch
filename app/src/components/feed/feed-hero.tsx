@@ -79,13 +79,13 @@ export function FeedHero({
         type="button"
         onClick={close}
         aria-label={h.close}
-        className="pressable absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-full text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+        className="pressable absolute top-2 right-2 z-10 flex size-9 items-center justify-center rounded-full text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white sm:top-3 sm:right-3"
       >
         <X className="size-4" aria-hidden />
       </button>
 
       <div className="relative px-5 pt-5 pb-5 sm:px-7 sm:pt-8 sm:pb-6">
-        <h1 className="display max-w-[15ch] pr-8 text-[30px] text-balance min-[390px]:text-[32px] sm:text-[44px] lg:text-[48px]">
+        <h1 className="display max-w-[15ch] pr-6 text-[clamp(25px,8vw,34px)] text-balance sm:pr-8 sm:text-[44px] lg:text-[48px]">
           {h.claim} <span className="font-light text-white/72">{h.claimLight}</span>
         </h1>
         <p className="mt-3 max-w-[46ch] text-[14px] leading-relaxed text-white/80 sm:text-[16px]">{h.lead}</p>
@@ -113,9 +113,11 @@ export function FeedHero({
               )}
             >
               {selected ? <span className="absolute inset-x-0 top-0 h-0.5 bg-green" aria-hidden /> : null}
-              <span className="flex w-full items-center gap-2">
+              {/* Phones stack the icon over the name: three names side by side do not fit
+                  a 320px screen with their icons in front. */}
+              <span className="flex w-full items-center gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-1.5">
                 <Icon className={clsx("size-4 shrink-0", KIND_TEXT[value])} aria-hidden />
-                <span className="truncate text-[14px] font-medium sm:text-[15px]">{t.post.kinds[value]}</span>
+                <span className="max-w-full truncate text-[14px] font-medium sm:text-[15px]">{t.post.kinds[value]}</span>
                 <ArrowRight
                   className="ml-auto hidden size-4 shrink-0 text-white/40 transition-[translate,color] duration-200 group-hover:translate-x-0.5 group-hover:text-white sm:block"
                   aria-hidden
