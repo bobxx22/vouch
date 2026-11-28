@@ -156,7 +156,6 @@ export const en = {
     },
     bond: (amount: string) => `${amount} bond`,
     backers: (count: number) => `${count} ${plural(count, "supporter", "supporters")}`,
-    timeLeft: "Time left",
   },
 
   post: {
