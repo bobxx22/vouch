@@ -5,8 +5,13 @@ can resume after an interruption: read this file first, then `git status` and `g
 
 ## Status
 
-- **Current phase:** 5 — everything is built, verified locally on devnet and pushed; what is left needs
-  accounts (Vercel, Supabase) and a phone.
+- **Current phase:** 5 — everything is built and verified locally on devnet; the work of 28 Nov is
+  committed but not pushed yet; what is left needs accounts (Vercel, Supabase) and a phone.
+- **Built on 28 Nov (morning):** the feed as a list of full cards with cursor pagination (the new
+  default; swipe and grid remain), a full-screen story editor (canvas, text, stickers, gestures, baked
+  photos, gated JSON layers), search for fundraisers and people, and streamer mode (masked identities,
+  pseudonymous links). Decisions 54–72. `pnpm typecheck`, `lint`, `test` (144) and `build` pass.
+  Optional editor extras not built: brush drawing, a poll sticker, photo filters.
 - **Built during the hackathon so far (27 Nov):** collapsible rail, settings sheet (motion, feed layout,
   wheel sound, wallet and session, download / delete my data), feed grid, wheel sound, English + Russian
   with a language switch, a "Dimmed" theme. Verified in the browser at 1280 px, 375 px and 320 px in both
@@ -369,6 +374,9 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - [x] **Decide on the redesign:** kept (28 Nov). Merged into `main`, the branch deleted. Record the demo
       video on the new look.
 - [x] **Push** of the redesign: done 28 Nov (`0000c03..23b8055`), CI green (run 46116787768).
+- [ ] **Push** the work of 28 Nov (feed, story editor, search, streamer mode): waiting for a yes.
+- [ ] After the push, on the deployed app: open a story editor on a real phone (camera input, pinch,
+      keyboard over the canvas), and run streamer mode once over https (the cookie is Secure).
 - [ ] **Supabase project** (free tier). Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
       connection string `DATABASE_URL` (Connect → Transaction pooler) into `.env.local` to test the cloud drivers
       locally first, then into Vercel. The app creates its tables and buckets itself.
