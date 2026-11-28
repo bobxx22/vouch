@@ -30,7 +30,7 @@ export function FeedSidebar() {
   return (
     <aside
       aria-label={t.sidebar.aria}
-      className="no-scrollbar sticky top-[4.75rem] hidden max-h-[calc(100dvh-6rem)] flex-col gap-8 self-start overflow-y-auto pb-4 xl:flex"
+      className="no-scrollbar sticky top-[4.75rem] mt-14 hidden max-h-[calc(100dvh-6rem)] flex-col gap-8 self-start overflow-y-auto pb-4 xl:flex"
     >
       <CompleteProfile />
       <LiveOnChain />

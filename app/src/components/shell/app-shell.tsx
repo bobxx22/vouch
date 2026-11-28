@@ -22,6 +22,7 @@ import { useMyProfile, useWallet } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 import { getPrefs, setPref, usePrefs } from "@/lib/client/prefs";
 
+import { WalletDock } from "./wallet-dock";
 import { Wordmark } from "./wordmark";
 
 type NavItem = {
@@ -335,14 +336,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      {/* Top bar */}
-      <header className="pt-safe chrome sticky top-0 z-20 border-b border-line">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 lg:px-8">
-          <Link href="/" className="rounded-md lg:hidden" aria-label={t.shell.home}>
+      {/* Top bar (phones). Wide screens have no bar: the wordmark is in the rail and the
+          wallet floats in a corner (below), so the page starts at the top of the window. */}
+      <header className="pt-safe chrome sticky top-0 z-20 border-b border-line lg:hidden">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
+          <Link href="/" className="rounded-md" aria-label={t.shell.home}>
             <Wordmark compact />
           </Link>
-          {/* Wide screens have the wordmark in the rail; the bar keeps its actions on the right. */}
-          <span className="hidden lg:block" />
           <div className="flex min-w-0 items-center gap-2">
             <StreamerIndicator />
             <NotificationBell />
@@ -350,6 +350,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
+      <WalletDock>
+        <StreamerIndicator />
+        <NotificationBell />
+        <WalletButton />
+      </WalletDock>
 
       <main
         id="content"

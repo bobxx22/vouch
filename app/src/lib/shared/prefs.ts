@@ -28,6 +28,8 @@ export const PREF_CHOICES = {
   theme: ["dark", "dimmed"],
   /** Streamer mode: hide everything that identifies an account (see lib/client/streamer.ts). */
   streamer: ["off", "on"],
+  /** Corner of the window the floating wallet control is docked to, on wide screens. */
+  dock: ["top-right", "top-left", "bottom-right", "bottom-left"],
 } as const;
 
 export type Prefs = {
@@ -47,7 +49,7 @@ export const DEFAULT_PREFS: Prefs = Object.fromEntries(
  * only while it differs from the default, so the markup the server sends is always valid
  * for someone who never changed anything.
  */
-export const MIRRORED_PREFS = ["sidebar", "motion", "theme", "streamer"] as const satisfies readonly PrefKey[];
+export const MIRRORED_PREFS = ["sidebar", "motion", "theme", "streamer", "dock"] as const satisfies readonly PrefKey[];
 
 /** What the tab title and the link-preview tags say while streamer mode is on. */
 export const STREAMER_TITLE = "Vouch";

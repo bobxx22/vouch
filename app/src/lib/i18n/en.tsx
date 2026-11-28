@@ -59,6 +59,8 @@ export const en = {
     expand: "Expand",
     collapseSidebar: "Collapse sidebar",
     expandSidebar: "Expand sidebar",
+    dockAria: "Wallet and notifications",
+    dockMove: "Move to the next corner (or drag)",
   },
 
   wallet: {

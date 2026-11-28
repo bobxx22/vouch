@@ -253,6 +253,28 @@ html[data-streamer="on"]:not([data-streamer-ready]) body {
   }
 }
 
+/*
+ * The floating wallet control on wide screens, docked to a corner of the window. The corner
+ * comes from `data-dock` on <html> (set before the first paint); top-right is the default.
+ * Left corners keep clear of the rail.
+ */
+.wallet-dock {
+  position: fixed;
+  z-index: 25;
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  right: 1rem;
+}
+html[data-dock="top-left"] .wallet-dock,
+html[data-dock="bottom-left"] .wallet-dock {
+  right: auto;
+  left: calc(var(--rail-w) + 1rem);
+}
+html[data-dock="bottom-right"] .wallet-dock,
+html[data-dock="bottom-left"] .wallet-dock {
+  top: auto;
+  bottom: 1rem;
+}
+
 /* A label that lies on a picture: dark, lightly blurred, hairline. */
 @utility on-media {
   background: rgb(0 0 0 / 0.55);
