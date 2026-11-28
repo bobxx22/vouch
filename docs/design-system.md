@@ -1,7 +1,7 @@
 # Design system
 
-The visual layer of Vouch on the `redesign-solana` branch: what was measured on solana.com, what the
-first version of the app did differently, and the rules the redesign follows.
+The visual layer of Vouch: what was measured on solana.com, what the first version of the app did
+differently, and the rules the current design follows.
 
 - [Reference: what solana.com does](#reference-what-solanacom-does)
 - [Where the first version went wrong](#where-the-first-version-went-wrong)

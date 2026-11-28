@@ -11,12 +11,12 @@ can resume after an interruption: read this file first, then `git status` and `g
   wheel sound, wallet and session, download / delete my data), feed grid, wheel sound, English + Russian
   with a language switch, a "Dimmed" theme. Verified in the browser at 1280 px, 375 px and 320 px in both
   languages; `pnpm typecheck`, `lint`, `test` (76) and `build` pass. Pushed on 27 Nov.
-- **Branch `redesign-solana` (27 Nov, late; local only, not merged, not pushed):** an alternative visual
-  layer drawn after solana.com: black stage, hairline grids, one white pill per screen, mono labels, Geist,
-  round avatars. Tokens, shared components and class names only; no logic, API, program or transaction
-  code. Every screen checked at 1280 / 375 / 320 px, in both themes and both languages, with worst-case
-  data; `pnpm typecheck`, `lint`, `test` (76) and `build` pass. `main` is untouched. See decisions 47–53,
-  `docs/design-system.md` and "Manual actions" for how to compare and merge.
+- **Visual redesign (27 Nov, late; merged into `main` on 28 Nov, the only look now):** drawn after
+  solana.com: black stage, hairline grids, one white pill per screen, mono labels, Geist, round avatars.
+  Tokens, shared components and class names only; no logic, API, program or transaction code. Every
+  screen checked at 1280 / 375 / 320 px, in both themes and both languages, with worst-case data;
+  `pnpm typecheck`, `lint`, `test` (76) and `build` pass. The parallelogram look of 26–27 Nov is gone
+  (it stays in the git history). See decisions 47–53 and `docs/design-system.md`.
 - **Verified in the browser on devnet (26 Nov):** faucet, username, all three kinds of posts, contributions,
   claim, refund (failed, cancelled, broken promise with bond share), cancel, the whole promise flow (proof with
   hash check, approval, dispute, arbiter ruling), all three auction modes (elimination and single spin against
@@ -200,7 +200,7 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
 43. **No flash of the wrong language.** The prerendered shell is English; the start-up script hides the
     page for a visitor who saved another language until the dictionary is active (4 s safety timer). A
     cookie read on the server would have made every page dynamic.
-44. **Cyrillic typeface: Roboto Flex behind Archivo.** Same axes (weight, width), loaded per character
+44. **(Replaced by 48.) Cyrillic typeface: Roboto Flex behind Archivo.** Same axes (weight, width), loaded per character
     range and not preloaded. The loader's automatic stand-in for Archivo claims every character and would
     have caught Cyrillic first, so only Archivo's own name goes into the stack and a Latin-only stand-in is
     declared by hand.
@@ -219,7 +219,7 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
     `/wallets`, whose directory is the closest thing there to a product screen) and written down in
     `docs/design-system.md` before any code changed. The site has no slanted control at all, its primary
     button is a white pill, and its labels are mono uppercase.
-48. **Geist and Geist Mono, for both scripts** (replaces decision 44 on the branch). The site's typeface is
+48. **Geist and Geist Mono, for both scripts** (replaces decision 44). The site's typeface is
     commercial; Geist names it among its influences, has the same plain Swiss construction and ships Latin
     and Cyrillic in one family, so the second font and the hand-made Latin stand-in are gone. Headings are
     500 with −0.03em, the second half of a headline may be 300, nothing is bold.
@@ -251,7 +251,7 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
 | 4 | Stories with supporter gating, full promise flow UI, Blinks (Solana Actions) | done; Blinks verified by simulation, not yet through a Blink client |
 | 5 | Seed data, README, architecture doc, demo script, CI, security and UI stress passes | done locally |
 | 5 | Supabase + Vercel deployment, tests on real wallets and phones, demo video, submission | waiting for accounts (see below) |
-| 5 | Visual redesign after solana.com (branch `redesign-solana`) | done on the branch; waiting for a decision to merge |
+| 5 | Visual redesign after solana.com | done, merged into `main` (28 Nov) |
 
 Cut so far: packaging for the dApp Store (TWA). Everything else in the original scope is in.
 
@@ -263,10 +263,9 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - [x] **Push** of the review fixes of 26 Nov (evening) and the hackathon work of 27 Nov: done 27 Nov
       (29 commits), CI green.
 - [x] **Top up devnet SOL**: done by the user on 26 Nov, deployer now holds 12.18 SOL (a program upgrade is possible again).
-- [ ] **Decide on the redesign.** Compare: `git switch main` and `git switch redesign-solana` (the dev server
-      picks the change up; reload the page). To keep it: `git switch main`, `git merge --no-ff redesign-solana`,
-      `git push`. To drop it: stay on `main`; the branch can be deleted with `git branch -D redesign-solana`.
-      The branch has not been pushed. If it is merged, record the demo video on the new look.
+- [x] **Decide on the redesign:** kept (28 Nov). Merged into `main`, the branch deleted. Record the demo
+      video on the new look.
+- [ ] **Push** the redesign (`git push`); CI then checks it.
 - [ ] **Supabase project** (free tier). Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
       connection string `DATABASE_URL` (Connect → Transaction pooler) into `.env.local` to test the cloud drivers
       locally first, then into Vercel. The app creates its tables and buckets itself.
@@ -411,3 +410,5 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
     filters are not in the URL.
   - Screenshots of every screen before and after are in `shots.local/` (not in git).
   Deployer balance unchanged: 11.90 SOL (the redesign sent no transaction).
+- **28 Nov** — The redesign is kept: merged into `main` (`--no-ff`, so the steps stay readable in the
+  history) and the branch deleted. Not pushed yet.
