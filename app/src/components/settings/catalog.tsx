@@ -1,4 +1,4 @@
-import { Database, EyeOff, SlidersHorizontal, UserRound } from "lucide-react";
+import { Database, EyeOff, History, SlidersHorizontal, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Dictionary } from "@/lib/i18n";
@@ -10,6 +10,7 @@ export const SECTION_ICONS: Record<SettingsSectionId, (className: string) => Rea
   account: (className) => <UserRound className={className} aria-hidden />,
   privacy: (className) => <EyeOff className={className} aria-hidden />,
   preferences: (className) => <SlidersHorizontal className={className} aria-hidden />,
+  activity: (className) => <History className={className} aria-hidden />,
   data: (className) => <Database className={className} aria-hidden />,
 };
 
@@ -43,6 +44,12 @@ export function settingsIndex(t: Dictionary): SettingEntry[] {
     { section: "preferences", anchor: "sound", label: n.sound, keywords: `${s.sound} audio` },
     { section: "data", anchor: "download", label: n.download, keywords: "export json" },
     { section: "data", anchor: "delete", label: n.delete, keywords: "erase remove gdpr" },
+    { section: "data", anchor: "close", label: n.close, keywords: `${t.closeAccount.reopen} account` },
+    { section: "activity", anchor: "payments", label: n.payments, keywords: `${t.activity.kinds.contribution} ${t.activity.kinds.tip} ${t.activity.kinds.refund} history transactions` },
+    { section: "activity", anchor: "comments", label: n.comments, keywords: "comment" },
+    { section: "activity", anchor: "likes", label: n.likes, keywords: "like" },
+    { section: "activity", anchor: "following", label: n.following, keywords: `${t.activity.unfollow} follow` },
+    { section: "activity", anchor: "stories", label: n.stories, keywords: "story" },
   ];
   // Every section is a result of its own, found by its title and its hint.
   for (const section of SETTINGS_SECTIONS) {

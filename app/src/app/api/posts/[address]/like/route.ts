@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { assertSameOrigin, parseAddress, readBody, requireWallet, route } from "@/lib/server/api";
+import { assertOpen } from "@/lib/server/accounts";
 import { query, queryOne } from "@/lib/server/db";
 
 const Body = z.object({ liked: z.boolean() });
@@ -9,6 +10,7 @@ export const POST = route(
   async (request: Request, ctx: RouteContext<"/api/posts/[address]/like">) => {
     assertSameOrigin(request);
     const wallet = await requireWallet();
+    await assertOpen(wallet);
     const post = parseAddress((await ctx.params).address, "post address");
     const { liked } = await readBody(request, Body);
     if (liked) {

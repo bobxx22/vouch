@@ -30,6 +30,8 @@ type NavItem = {
   label: string;
   icon: ReactNode;
   match: (path: string) => boolean;
+  /** The bottom tab bar's own rule, where it differs (phones have no Settings item). */
+  tabMatch?: (path: string) => boolean;
 };
 
 function useNavItems(): NavItem[] {
@@ -66,6 +68,8 @@ function useNavItems(): NavItem[] {
       label: t.shell.profile,
       icon: <UserRound className="size-[22px] shrink-0" aria-hidden />,
       match: (path) => path.startsWith("/u/"),
+      // Phones reach Settings from the profile, so the tab stays lit there.
+      tabMatch: (path) => path.startsWith("/u/") || path.startsWith("/settings"),
     },
   ];
 }
@@ -271,7 +275,7 @@ function NavView({ variant, pathname }: { variant: "rail" | "tabs"; pathname: st
   return (
     <ul className="mx-auto flex h-[var(--tabbar-h)] max-w-md items-stretch">
       {items.map((item) => {
-        const active = pathname !== null && item.match(pathname);
+        const active = pathname !== null && (item.tabMatch ?? item.match)(pathname);
         return (
           <li key={item.id} className="min-w-0 flex-1">
             <Link

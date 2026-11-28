@@ -189,7 +189,9 @@ export async function listStories(creator: Address, viewer: string | undefined):
 /** Creators with active stories: the viewer's own first, then followed creators, then the rest. */
 export async function storyTray(viewer: string | undefined): Promise<StoryTrayItem[]> {
   const rows = await query<{ creator: string; id: string; access: StoryAccess }>(
-    "select creator, id, access from stories where expires_at > now() order by created_at desc",
+    `select creator, id, access from stories
+     where expires_at > now() and creator not in (select wallet from closed_accounts)
+     order by created_at desc`,
   );
   if (rows.length === 0) return [];
 

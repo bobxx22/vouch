@@ -33,6 +33,8 @@ export type FeedOptions = {
   cursor?: FeedCursor;
   /** The signed-in wallet: each post then says whether this wallet liked it. */
   viewer?: string;
+  /** Creators whose posts are left out (closed accounts, people the viewer blocked). */
+  hideCreators?: Set<string>;
 };
 
 const KIND_FILTER: Record<PostKindName, PostKind> = {
@@ -62,6 +64,10 @@ export async function getFeedPage(
   if (options.creators) {
     const creators = new Set(options.creators);
     selected = selected.filter((entry) => creators.has(entry.data.creator));
+  }
+  if (options.hideCreators?.size) {
+    const hidden = options.hideCreators;
+    selected = selected.filter((entry) => !hidden.has(entry.data.creator));
   }
   if (!options.includeClosed) {
     // The feed is for posts that can be backed right now. Posts that are funded and in

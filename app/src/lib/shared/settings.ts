@@ -5,7 +5,13 @@
  * Only sections that work end to end are listed. A section joins the list in the same change
  * that builds it.
  */
-export const SETTINGS_SECTIONS = ["account", "privacy", "preferences", "data"] as const;
+export const SETTINGS_SECTIONS = [
+  "account",
+  "privacy",
+  "preferences",
+  "activity",
+  "data",
+] as const;
 
 export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number];
 

@@ -1,5 +1,6 @@
 import { isAddress } from "@solana/kit";
 
+import { closedWallets } from "@/lib/server/accounts";
 import { fail, route } from "@/lib/server/api";
 import { getFeedPage, matchPosts } from "@/lib/server/posts";
 import { listFollowing } from "@/lib/server/profiles";
@@ -61,6 +62,9 @@ export const GET = route(async (request: Request) => {
     creators = viewer ? await listFollowing(viewer) : [];
   }
 
+  // A creator's own page lists everything; the feed and the search leave closed accounts out.
+  const hideCreators = creators && creator ? undefined : await closedWallets();
+
   const page = await getFeedPage({
     kind: kind && KINDS.has(kind) ? (kind as PostKindName) : undefined,
     sort,
@@ -69,6 +73,7 @@ export const GET = route(async (request: Request) => {
     limit,
     cursor,
     viewer,
+    hideCreators,
     match: normalizeSearch(search) ? matchPosts(search) : undefined,
   });
   return Response.json(page satisfies FeedPageDto);

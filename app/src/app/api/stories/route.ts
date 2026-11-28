@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { assertOpen } from "@/lib/server/accounts";
 import {
   assertSameOrigin,
   fail,
@@ -57,6 +58,7 @@ const Body = z
 export const POST = route(async (request: Request) => {
   assertSameOrigin(request);
   const creator = await requireWallet();
+  await assertOpen(creator);
   const story = await readBody(request, Body);
 
   const active = await queryOne<{ total: number | string }>(

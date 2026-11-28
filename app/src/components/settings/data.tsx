@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/misc";
 import { api, downloadMyData } from "@/lib/client/api";
 import { describeError } from "@/lib/client/errors";
-import { useEnsureSession, useMyProfile, useWallet } from "@/lib/client/hooks";
+import { useEnsureSession, useMe, useMyProfile, useWallet } from "@/lib/client/hooks";
 import { useT } from "@/lib/client/i18n";
 import { confirmsDeletion, deletionPhrase } from "@/lib/shared/user-data";
 
@@ -39,7 +39,143 @@ export function DataSettings() {
       </SettingsGroup>
 
       <DataActions />
+      <CloseAccount />
     </div>
+  );
+}
+
+/**
+ * Closing the account: the off-chain deletion plus a listing that hides the profile, confirmed
+ * with the @username like the deletion. A closed account can be reopened here.
+ */
+function CloseAccount() {
+  const { address } = useWallet();
+  const profile = useMyProfile();
+  const me = useMe();
+  const ensureSession = useEnsureSession();
+  const queryClient = useQueryClient();
+  const inputId = useId();
+  const t = useT();
+  const c = t.closeAccount;
+  const [confirming, setConfirming] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (!address) return null;
+  const username = profile.data?.username ?? null;
+  const phrase = deletionPhrase(username);
+  const phraseKnown = !profile.isLoading;
+  const closed = me.data?.closed === true;
+
+  const close = async () => {
+    setBusy(true);
+    try {
+      if (!(await ensureSession())) return;
+      const { deleted } = await api.closeAccount(typed);
+      setConfirming(false);
+      setTyped("");
+      await queryClient.invalidateQueries();
+      toast.success(c.closed, { description: t.settings.removed(deleted) });
+    } catch (error) {
+      toast.error(c.failed, { description: describeError(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reopen = async () => {
+    setBusy(true);
+    try {
+      if (!(await ensureSession())) return;
+      await api.reopenAccount();
+      await queryClient.invalidateQueries();
+      toast.success(c.reopened);
+    } catch (error) {
+      toast.error(c.reopenFailed, { description: describeError(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SettingsGroup title={t.settingsNav.close} id="close">
+      <div className="py-4">
+        {closed ? (
+          <>
+            <p className="flex gap-2.5 text-[14px] leading-relaxed text-ink">
+              <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-warn" aria-hidden />
+              <span>{c.closedState}</span>
+            </p>
+            <p className="mt-2 text-[14px] leading-relaxed text-muted">{c.reopenNote}</p>
+            <Button className="mt-4" size="sm" variant="secondary" loading={busy} onClick={() => void reopen()}>
+              {c.reopen}
+            </Button>
+          </>
+        ) : (
+          <>
+            <p className="text-[14px] leading-relaxed text-muted">{c.body}</p>
+            <p className="mt-2 text-[14px] leading-relaxed text-muted">{c.stays}</p>
+            {confirming ? (
+              <form
+                className="mt-5 rounded-xl border border-danger/50 p-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (phraseKnown && confirmsDeletion(typed, username) && !busy) void close();
+                }}
+              >
+                <h3 className="text-[15px] font-medium">{c.confirmTitle}</h3>
+                <label htmlFor={inputId} className="mt-3 mb-2 block text-[13px] font-medium">
+                  {t.settings.typeToConfirm(<span className="font-mono">{phrase}</span>)}
+                </label>
+                <input
+                  id={inputId}
+                  className={inputClass}
+                  value={typed}
+                  onChange={(event) => setTyped(event.target.value)}
+                  placeholder={phrase}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                />
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button
+                    type="submit"
+                    variant="danger"
+                    size="sm"
+                    loading={busy}
+                    disabled={!phraseKnown || !confirmsDeletion(typed, username) || busy}
+                  >
+                    {c.confirm}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => {
+                      setConfirming(false);
+                      setTyped("");
+                    }}
+                  >
+                    {t.common.cancel}
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <Button
+                className="mt-4"
+                variant="danger-quiet"
+                size="sm"
+                onClick={() => setConfirming(true)}
+              >
+                {c.button}
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    </SettingsGroup>
   );
 }
 

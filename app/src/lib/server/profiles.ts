@@ -7,13 +7,14 @@ import type { ProfileDto } from "@/lib/shared/types";
 import { containsPattern, normalizeSearch } from "@/lib/shared/search";
 import type { PersonDto } from "@/lib/shared/types";
 
+import { closedWallets, isClosed } from "./accounts";
 import { getProfile, invalidateChainCache, listProfiles } from "./chain";
 import { query, queryOne } from "./db";
 import { loadAuthors, loadProfileRows, toAuthor } from "./mappers";
 import { profileSearchText } from "./schema";
 
 export async function getProfileDto(wallet: Address): Promise<ProfileDto> {
-  const [chainProfile, rows, followers, following] = await Promise.all([
+  const [chainProfile, rows, followers, following, closed] = await Promise.all([
     getProfile(wallet),
     loadProfileRows([wallet]),
     queryOne<{ total: number | string }>(
@@ -24,6 +25,7 @@ export async function getProfileDto(wallet: Address): Promise<ProfileDto> {
       "select count(*) as total from follows where follower = $1",
       [wallet],
     ),
+    isClosed(wallet),
   ]);
   const row = rows.get(wallet);
   const links = Array.isArray(row?.links)
@@ -44,6 +46,7 @@ export async function getProfileDto(wallet: Address): Promise<ProfileDto> {
     auctionsHeld: chainProfile?.auctionsHeld ?? 0,
     followers: Number(followers?.total ?? 0),
     following: Number(following?.total ?? 0),
+    closed,
   };
 }
 
@@ -113,6 +116,8 @@ export async function searchPeople(search: string): Promise<PersonDto[]> {
   for (const [wallet, profile] of chainProfiles) {
     if (normalizeSearch(profile.username).includes(needle)) wallets.add(wallet);
   }
+  // Closed accounts are not found, whoever searches.
+  for (const wallet of await closedWallets()) wallets.delete(wallet);
   if (wallets.size === 0) return [];
 
   const list = [...wallets];

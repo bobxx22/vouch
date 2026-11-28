@@ -226,6 +226,15 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
           {/* Money and followers, then the two reputation figures; each explains itself. */}
           <ProfileMetrics profile={profile} />
 
+          {profile.closed ? (
+            <div className="mt-5 max-w-xl rounded-xl border border-line bg-section p-4">
+              <p className="text-[15px] font-medium">{t.profile.closedTitle}</p>
+              <p className="mt-1 text-[14px] leading-relaxed text-muted">
+                {t.profile.closedBody(handleOf(profile))}
+              </p>
+            </div>
+          ) : null}
+
           {/* Streamer mode: a bio and links say who someone is, so neither is shown. */}
           {streamer && (profile.bio || profile.links.length > 0) ? (
             <div className="mt-4">
@@ -265,7 +274,12 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
 
           {/* On phones the row is tightened, and sharing is its icon, so the three fit one line. */}
           <div className="mt-5 flex flex-wrap gap-2 max-sm:[&>button]:px-5">
-            {isOwn ? (
+            {isOwn && profile.closed ? (
+              // A closed account writes nothing off-chain until it is reopened.
+              <Link href="/settings/data#close" className={buttonClasses({ variant: "secondary" })}>
+                {t.closeAccount.reopen}
+              </Link>
+            ) : isOwn ? (
               <>
                 <Button
                   variant="secondary"
@@ -282,7 +296,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
                   {t.profile.edit}
                 </Button>
               </>
-            ) : (
+            ) : profile.closed ? null : (
               <>
                 <Button icon={<HandCoins className="size-4" aria-hidden />} onClick={() => setTipOpen(true)}>
                   {t.profile.sendTip}
@@ -330,7 +344,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
         </p>
       ) : null}
 
-      {isOwn && !profile.onChain ? (
+      {isOwn && !profile.onChain && !profile.closed ? (
         <section className="mt-8 rounded-2xl border border-line bg-section p-5 sm:p-7">
           <h2 className="display text-[26px]">{t.profile.claimTitle}</h2>
           <p className="mt-2 mb-5 max-w-lg text-[15px] leading-relaxed text-muted">

@@ -1,0 +1,387 @@
+import { rmSync } from "node:fs";
+
+import {
+  generateKeyPair,
+  getAddressFromPublicKey,
+  getBase58Decoder,
+  signBytes,
+} from "@solana/kit";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+/**
+ * The settings routes that act on the signed-in wallet's own social data: "Your activity",
+ * deleting one's comments, closing and reopening the account. Real sign-in with keypairs, real
+ * route handlers and a real embedded database; the chain is a stand-in.
+ */
+
+const { jar, usernames, dataDir, posts, moneyCalls } = vi.hoisted(() => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const fs = require("node:fs") as typeof import("node:fs");
+  const os = require("node:os") as typeof import("node:os");
+  const nodePath = require("node:path") as typeof import("node:path");
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  const dir = fs.mkdtempSync(nodePath.join(os.tmpdir(), "vouch-social-"));
+  process.env.LOCAL_DATA_DIR = dir;
+  process.env.SESSION_SECRET = "test-secret-test-secret-test-secret-test-secret";
+  for (const name of [
+    "DATABASE_URL",
+    "NEXT_PUBLIC_SUPABASE_URL",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "SUPABASE_SECRET_KEY",
+    "NEXT_PUBLIC_APP_URL",
+    "VERCEL",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+  ]) {
+    delete process.env[name];
+  }
+  const values = new Map<string, string>();
+  return {
+    dataDir: dir,
+    usernames: new Map<string, string>(),
+    /** Posts on the stand-in chain: address -> title and creator. */
+    posts: new Map<string, { title: string; creator: string }>(),
+    /** Which wallets the on-chain history was asked for. */
+    moneyCalls: [] as string[],
+    jar: {
+      values,
+      get: (name: string) => (values.has(name) ? { name, value: values.get(name)! } : undefined),
+      set: (name: string, value: string) => void values.set(name, value),
+      delete: (name: string) => void values.delete(name),
+    },
+  };
+});
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ cookies: async () => jar }));
+vi.mock("@/lib/server/chain", () => ({
+  getProfile: async (wallet: string) =>
+    usernames.has(wallet) ? { username: usernames.get(wallet) } : undefined,
+  listProfiles: async () =>
+    new Map(
+      [...usernames.entries()].map(([wallet, username]) => [
+        wallet,
+        { authority: wallet, username, totalReceived: 0n },
+      ]),
+    ),
+  listPosts: async () =>
+    [...posts.entries()].map(([address, post]) => ({
+      address,
+      data: { title: post.title, creator: post.creator },
+    })),
+  invalidateChainCache: () => undefined,
+}));
+vi.mock("@/lib/server/tx-events", () => ({
+  walletMoneyEvents: async (wallet: string) => {
+    moneyCalls.push(wallet);
+    return [
+      {
+        signature: `sig-of-${wallet.slice(0, 6)}`,
+        blockTime: 1_764_300_000,
+        events: [
+          {
+            kind: "contributed",
+            post: POST_OF_BOB,
+            creator: bobAddress(),
+            supporter: wallet,
+            amount: 5_000_000n,
+            optionIndex: 255,
+          },
+        ],
+      },
+    ];
+  },
+}));
+
+import { DELETE as closeAccountRoute, POST as reopenAccountRoute } from "@/app/api/me/account/route";
+import { GET as activityRoute } from "@/app/api/me/activity/route";
+import { GET as historyRoute } from "@/app/api/me/history/route";
+import { POST as followRoute } from "@/app/api/follow/route";
+import {
+  DELETE as deleteCommentRoute,
+  POST as addCommentRoute,
+} from "@/app/api/posts/[address]/comments/route";
+import { query } from "@/lib/server/db";
+import { getProfileDto, searchPeople } from "@/lib/server/profiles";
+import { completeSignIn, issueChallenge } from "@/lib/server/session";
+import { buildSignInMessage } from "@/lib/shared/siws";
+import type { ActivityDto, MoneyEntryDto } from "@/lib/shared/types";
+
+const SESSION_COOKIE = "vouch_session";
+const ORIGIN = "http://localhost:3000";
+// Valid addresses (the routes parse them); no account behind them on the stand-in chain.
+const POST_OF_ALICE = "CPaG3Ltppz5p8JcobUihXd9ud1fj7m6rqC49qW5Udfdn";
+const POST_OF_BOB = "B7JnUxb7GVS7sMiquKEyg1RYXrDpU18yPUZSwjCSkZYL";
+
+type TestWallet = { address: string; keys: CryptoKeyPair };
+
+let alice: TestWallet;
+let bob: TestWallet;
+let carol: TestWallet;
+const sessions: Record<string, string> = {};
+
+function bobAddress(): string {
+  return bob.address;
+}
+
+async function newWallet(): Promise<TestWallet> {
+  const keys = await generateKeyPair();
+  return { keys, address: await getAddressFromPublicKey(keys.publicKey) };
+}
+
+async function signIn(wallet: TestWallet): Promise<string> {
+  jar.values.clear();
+  const challenge = await issueChallenge();
+  const message = buildSignInMessage({ ...challenge, address: wallet.address });
+  const signature = await signBytes(wallet.keys.privateKey, new TextEncoder().encode(message));
+  expect(await completeSignIn(wallet.address, getBase58Decoder().decode(signature))).toBe(
+    wallet.address,
+  );
+  return jar.values.get(SESSION_COOKIE)!;
+}
+
+function browseAs(wallet: TestWallet | null): void {
+  jar.values.clear();
+  if (wallet) jar.set(SESSION_COOKIE, sessions[wallet.address]!);
+}
+
+function request(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) {
+  return new Request(`${ORIGIN}${path}`, {
+    method: init.method ?? "GET",
+    headers: {
+      "x-forwarded-host": "localhost:3000",
+      ...(init.method && init.method !== "GET" ? { origin: ORIGIN } : {}),
+      ...(init.body !== undefined ? { "content-type": "application/json" } : {}),
+      ...init.headers,
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+}
+
+const params = <T extends object>(value: T) => ({ params: Promise.resolve(value) });
+
+async function count(table: string, where: string, values: unknown[]): Promise<number> {
+  const rows = await query<{ total: number | string }>(
+    `select count(*) as total from ${table} where ${where}`,
+    values,
+  );
+  return Number(rows[0]?.total ?? 0);
+}
+
+beforeAll(async () => {
+  [alice, bob, carol] = await Promise.all([newWallet(), newWallet(), newWallet()]);
+  usernames.set(alice.address, "alice");
+  usernames.set(bob.address, "bob");
+  posts.set(POST_OF_ALICE, { title: "Alice's ask", creator: alice.address });
+  posts.set(POST_OF_BOB, { title: "Bob's promise", creator: bob.address });
+  for (const wallet of [alice, bob]) {
+    await query("insert into profiles (wallet, username, display_name) values ($1, $2, $3)", [
+      wallet.address,
+      usernames.get(wallet.address),
+      `${usernames.get(wallet.address)} display`,
+    ]);
+  }
+  await query("insert into follows (follower, followee) values ($1, $2), ($2, $1)", [
+    alice.address,
+    bob.address,
+  ]);
+  await query("insert into likes (wallet, post) values ($1, $2), ($3, $4)", [
+    alice.address,
+    POST_OF_BOB,
+    bob.address,
+    POST_OF_ALICE,
+  ]);
+  await query("insert into comments (post, wallet, body) values ($1, $2, $3), ($4, $5, $6)", [
+    POST_OF_BOB,
+    alice.address,
+    "alice on bob's promise",
+    POST_OF_ALICE,
+    bob.address,
+    "bob on alice's ask",
+  ]);
+  await query(
+    `insert into stories (id, creator, kind, access, expires_at)
+     values ('story-of-alice', $1, 'text', 'public', now() + interval '1 day')`,
+    [alice.address],
+  );
+  for (const wallet of [alice, bob, carol]) sessions[wallet.address] = await signIn(wallet);
+}, 60_000);
+
+afterAll(() => {
+  rmSync(dataDir, { recursive: true, force: true, maxRetries: 3 });
+});
+
+describe("GET /api/me/activity", () => {
+  it("refuses a visitor who is not signed in", async () => {
+    browseAs(null);
+    expect((await activityRoute(request("/api/me/activity"))).status).toBe(401);
+  });
+
+  it("refuses a request another site triggered", async () => {
+    browseAs(alice);
+    const response = await activityRoute(
+      request("/api/me/activity", { headers: { "sec-fetch-site": "cross-site" } }),
+    );
+    expect(response.status).toBe(403);
+  });
+
+  it("lists only the signed-in wallet's own comments, likes, follows and stories", async () => {
+    browseAs(alice);
+    const response = await activityRoute(request("/api/me/activity"));
+    expect(response.status).toBe(200);
+    const { activity } = (await response.json()) as { activity: ActivityDto };
+    expect(activity.comments.map((row) => row.body)).toEqual(["alice on bob's promise"]);
+    expect(activity.comments[0]!.postTitle).toBe("Bob's promise");
+    expect(activity.likes.map((row) => row.post)).toEqual([POST_OF_BOB]);
+    expect(activity.following.map((row) => row.wallet)).toEqual([bob.address]);
+    expect(activity.stories.map((row) => row.id)).toEqual(["story-of-alice"]);
+    // Nothing of Bob's leaks into Alice's page.
+    expect(JSON.stringify(activity)).not.toContain("bob on alice's ask");
+  });
+
+  it("is empty for a wallet that did nothing", async () => {
+    browseAs(carol);
+    const { activity } = (await (await activityRoute(request("/api/me/activity"))).json()) as {
+      activity: ActivityDto;
+    };
+    expect(activity).toEqual({ comments: [], likes: [], following: [], stories: [] });
+  });
+});
+
+describe("GET /api/me/history", () => {
+  it("refuses a visitor who is not signed in, without reading the chain", async () => {
+    moneyCalls.length = 0;
+    browseAs(null);
+    expect((await historyRoute(request("/api/me/history"))).status).toBe(401);
+    expect(moneyCalls).toEqual([]);
+  });
+
+  it("reads the chain for the session's wallet and nobody else", async () => {
+    moneyCalls.length = 0;
+    browseAs(carol);
+    const response = await historyRoute(request(`/api/me/history?wallet=${alice.address}`));
+    expect(response.status).toBe(200);
+    expect(moneyCalls).toEqual([carol.address]);
+    const { entries } = (await response.json()) as { entries: MoneyEntryDto[] };
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      kind: "contribution",
+      amount: "5000000",
+      post: POST_OF_BOB,
+      postTitle: "Bob's promise",
+    });
+    expect(entries[0]!.counterparty?.username).toBe("bob");
+  });
+});
+
+describe("DELETE /api/posts/[address]/comments", () => {
+  async function commentId(wallet: TestWallet): Promise<string> {
+    const rows = await query<{ id: string | number }>("select id from comments where wallet = $1", [
+      wallet.address,
+    ]);
+    return String(rows[0]!.id);
+  }
+
+  it("does not delete another wallet's comment", async () => {
+    const bobs = await commentId(bob);
+    browseAs(alice);
+    const response = await deleteCommentRoute(
+      request(`/api/posts/${POST_OF_ALICE}/comments?id=${bobs}`, { method: "DELETE" }),
+      params({ address: POST_OF_ALICE }),
+    );
+    expect(response.status).toBe(404);
+    expect(await count("comments", "id = $1", [bobs])).toBe(1);
+  });
+
+  it("refuses a cross-site request and a request without a session", async () => {
+    const alices = await commentId(alice);
+    browseAs(alice);
+    const crossSite = await deleteCommentRoute(
+      request(`/api/posts/${POST_OF_BOB}/comments?id=${alices}`, {
+        method: "DELETE",
+        headers: { origin: "https://evil.example" },
+      }),
+      params({ address: POST_OF_BOB }),
+    );
+    expect(crossSite.status).toBe(403);
+    browseAs(null);
+    const anonymous = await deleteCommentRoute(
+      request(`/api/posts/${POST_OF_BOB}/comments?id=${alices}`, { method: "DELETE" }),
+      params({ address: POST_OF_BOB }),
+    );
+    expect(anonymous.status).toBe(401);
+    expect(await count("comments", "id = $1", [alices])).toBe(1);
+  });
+
+  it("deletes the signed-in wallet's own comment", async () => {
+    const alices = await commentId(alice);
+    browseAs(alice);
+    const response = await deleteCommentRoute(
+      request(`/api/posts/${POST_OF_BOB}/comments?id=${alices}`, { method: "DELETE" }),
+      params({ address: POST_OF_BOB }),
+    );
+    expect(response.status).toBe(200);
+    expect(await count("comments", "wallet = $1", [alice.address])).toBe(0);
+    expect(await count("comments", "wallet = $1", [bob.address])).toBe(1);
+  });
+});
+
+describe("closing an account", () => {
+  it("needs the typed @username", async () => {
+    browseAs(bob);
+    const response = await closeAccountRoute(
+      request("/api/me/account", { method: "DELETE", body: { confirm: "@alice" } }),
+    );
+    expect(response.status).toBe(400);
+    expect(await count("closed_accounts", "wallet = $1", [bob.address])).toBe(0);
+  });
+
+  it("deletes the off-chain data, hides the profile and leaves other wallets alone", async () => {
+    browseAs(bob);
+    const response = await closeAccountRoute(
+      request("/api/me/account", { method: "DELETE", body: { confirm: "@bob" } }),
+    );
+    expect(response.status).toBe(200);
+    expect(await count("closed_accounts", "wallet = $1", [bob.address])).toBe(1);
+    expect(await count("comments", "wallet = $1", [bob.address])).toBe(0);
+    expect(await count("follows", "follower = $1", [bob.address])).toBe(0);
+    expect(await count("profiles", "wallet = $1", [bob.address])).toBe(0);
+    // Alice's own rows are untouched, including her follow of Bob (her choice).
+    expect(await count("follows", "follower = $1", [alice.address])).toBe(1);
+    expect((await getProfileDto(bob.address as never)).closed).toBe(true);
+    expect((await getProfileDto(alice.address as never)).closed).toBe(false);
+    // Bob is no longer found by the search; Alice still is.
+    expect((await searchPeople("bob")).map((person) => person.wallet)).not.toContain(bob.address);
+    expect((await searchPeople("alice")).map((person) => person.wallet)).toContain(alice.address);
+  });
+
+  it("keeps a closed account from writing until it is reopened", async () => {
+    browseAs(bob);
+    const comment = await addCommentRoute(
+      request(`/api/posts/${POST_OF_ALICE}/comments`, { method: "POST", body: { body: "still here" } }),
+      params({ address: POST_OF_ALICE }),
+    );
+    expect(comment.status).toBe(403);
+    const follow = await followRoute(
+      request("/api/follow", { method: "POST", body: { wallet: alice.address, follow: true } }),
+    );
+    expect(follow.status).toBe(403);
+
+    expect((await reopenAccountRoute(request("/api/me/account", { method: "POST" }))).status).toBe(200);
+    expect(await count("closed_accounts", "wallet = $1", [bob.address])).toBe(0);
+    const again = await addCommentRoute(
+      request(`/api/posts/${POST_OF_ALICE}/comments`, { method: "POST", body: { body: "back again" } }),
+      params({ address: POST_OF_ALICE }),
+    );
+    expect(again.status).toBe(200);
+  });
+
+  it("cannot close or reopen anything without a session", async () => {
+    browseAs(null);
+    expect(
+      (await closeAccountRoute(request("/api/me/account", { method: "DELETE", body: { confirm: "@alice" } })))
+        .status,
+    ).toBe(401);
+    expect((await reopenAccountRoute(request("/api/me/account", { method: "POST" }))).status).toBe(401);
+    expect(await count("closed_accounts", "true", [])).toBe(0);
+  });
+});

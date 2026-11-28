@@ -275,6 +275,7 @@ const WORST_PROFILE: ProfileDto = {
   auctionsHeld: 5_678,
   followers: 1_284_001,
   following: 12,
+  closed: false,
 };
 
 const EMPTY_PROFILE: ProfileDto = {
@@ -292,6 +293,7 @@ const EMPTY_PROFILE: ProfileDto = {
   auctionsHeld: 0,
   followers: 0,
   following: 0,
+  closed: false,
 };
 
 const ONE_PROFILE: ProfileDto = {
@@ -309,6 +311,7 @@ const ONE_PROFILE: ProfileDto = {
   auctionsHeld: 1,
   followers: 1,
   following: 1,
+  closed: false,
 };
 
 const WORST_SUPPORTERS: SupporterDto[] = [

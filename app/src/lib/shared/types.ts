@@ -130,6 +130,8 @@ export type ProfileDto = AuthorDto & {
   auctionsHeld: number;
   followers: number;
   following: number;
+  /** The owner closed the account: off-chain data deleted, hidden from the feed and search. */
+  closed: boolean;
 };
 
 /** A person in search results: who they are, a line about them, and how many follow them. */
@@ -188,6 +190,34 @@ export type StoryTrayItem = {
   count: number;
   hasUnseen: boolean;
   hasLocked: boolean;
+};
+
+/** "Your activity": what the signed-in wallet did off-chain. */
+export type ActivityDto = {
+  comments: { id: string; post: string; postTitle: string | null; body: string; createdAt: string }[];
+  likes: { post: string; postTitle: string | null; createdAt: string }[];
+  following: (AuthorDto & { since: string })[];
+  stories: {
+    id: string;
+    kind: "image" | "video" | "text";
+    access: StoryAccess;
+    createdAt: string;
+    expiresAt: string;
+  }[];
+};
+
+/** One movement of money by the signed-in wallet, read from a confirmed transaction. */
+export type MoneyEntryDto = {
+  signature: string;
+  /** Unix seconds; 0 when unknown. */
+  blockTime: number;
+  kind: "contribution" | "tip" | "refund" | "claim";
+  /** Base units. A refund includes a share of a slashed bond; a claim a returned bond. */
+  amount: string;
+  post: string | null;
+  postTitle: string | null;
+  /** Who the money went to (contribution, tip) or came from (refund: the post's creator). */
+  counterparty: AuthorDto | null;
 };
 
 export type SessionDto = {

@@ -1,6 +1,8 @@
 import type {
+  ActivityDto,
   CommentDto,
   FeedPageDto,
+  MoneyEntryDto,
   PersonDto,
   PostDto,
   ProfileDto,
@@ -100,7 +102,9 @@ export const api = {
   signOut: () => send<{ wallet: null }>("DELETE", "/api/auth/session"),
 
   me: () =>
-    get<{ wallet: string | null; profile?: ProfileDto; following?: string[] }>("/api/me"),
+    get<{ wallet: string | null; profile?: ProfileDto; following?: string[]; closed?: boolean }>(
+      "/api/me",
+    ),
   saveProfile: (edit: {
     displayName?: string | null;
     bio?: string | null;
@@ -152,6 +156,8 @@ export const api = {
   comments: (address: string) => get<{ comments: CommentDto[] }>(`/api/posts/${address}/comments`),
   addComment: (address: string, body: string) =>
     send<{ comment: CommentDto }>("POST", `/api/posts/${address}/comments`, { body }),
+  deleteComment: (address: string, id: string) =>
+    send<{ ok: true }>("DELETE", `/api/posts/${address}/comments?${new URLSearchParams({ id })}`),
   like: (address: string, liked: boolean) =>
     send<{ liked: boolean; likes: number }>("POST", `/api/posts/${address}/like`, { liked }),
   saveContent: (content: {
@@ -216,6 +222,11 @@ export const api = {
 
   deleteMyData: (confirm: string) =>
     send<{ deleted: DeletionSummary }>("DELETE", "/api/me/data", { confirm }),
+  closeAccount: (confirm: string) =>
+    send<{ closed: true; deleted: DeletionSummary }>("DELETE", "/api/me/account", { confirm }),
+  reopenAccount: () => send<{ closed: false }>("POST", "/api/me/account"),
+  activity: () => get<{ activity: ActivityDto }>("/api/me/activity"),
+  moneyHistory: () => get<{ entries: MoneyEntryDto[] }>("/api/me/history"),
 
   // -- faucet and uploads ----------------------------------------------------
 

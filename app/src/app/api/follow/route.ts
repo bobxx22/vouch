@@ -8,6 +8,7 @@ import {
   requireWallet,
   route,
 } from "@/lib/server/api";
+import { assertOpen } from "@/lib/server/accounts";
 import { setFollow } from "@/lib/server/profiles";
 
 const Body = z.object({ wallet: z.string(), follow: z.boolean() });
@@ -15,6 +16,7 @@ const Body = z.object({ wallet: z.string(), follow: z.boolean() });
 export const POST = route(async (request: Request) => {
   assertSameOrigin(request);
   const follower = await requireWallet();
+  await assertOpen(follower);
   const body = await readBody(request, Body);
   const followee = parseAddress(body.wallet, "wallet");
   if (followee === follower) fail(400, "You cannot follow yourself.");

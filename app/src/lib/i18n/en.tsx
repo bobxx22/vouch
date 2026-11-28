@@ -304,6 +304,9 @@ export const en = {
     refundingAmount: (amount: string) => `Refunding ${amount}…`,
     refundedAmount: (amount: string) => `${amount} is back in your wallet`,
     takeRefund: "Take refund",
+    closedTitle: "This account is closed.",
+    closedBody: (handle: string) =>
+      `${handle} closed this account: what Vouch kept off-chain is deleted. The on-chain record below stays, and supporters can still open these posts to take refunds where they are open.`,
   },
 
   reputation: {
@@ -1026,9 +1029,15 @@ export const en = {
         hint: "Language, theme, motion, feed, sound",
         description: "How the app looks and sounds. Saved in this browser, never sent anywhere.",
       },
+      activity: {
+        title: "Your activity",
+        hint: "Payments, comments, likes, follows, stories",
+        description:
+          "What you did on Vouch. Payments are read from the chain; everything else can be removed here.",
+      },
       data: {
         title: "Your data",
-        hint: "Download or delete it",
+        hint: "Download it, delete it, close the account",
         description: "What Vouch keeps about you, where, and how to take it or delete it.",
       },
     },
@@ -1046,6 +1055,70 @@ export const en = {
     disconnect: "Disconnect wallet",
     download: "Download my data",
     delete: "Delete my data",
+    close: "Close my account",
+    payments: "Payments",
+    comments: "Comments",
+    likes: "Likes",
+    following: "Following",
+    stories: "Stories",
+  },
+
+  activity: {
+    signInTitle: "Sign in to see your activity",
+    signInBody:
+      "Your comments, likes, follows and stories belong to your wallet. Signing in is free and sends no transaction.",
+    payments: "Payments",
+    paymentsHint:
+      "Read from your latest 50 transactions on Solana devnet. They are on-chain and permanent; each one opens on Explorer.",
+    noPayments: "No contributions, tips, refunds or claims in your latest transactions.",
+    loadFailed: "This did not load. Try again in a moment.",
+    retry: "Try again",
+    kinds: { contribution: "Contribution", tip: "Tip", refund: "Refund", claim: "Payout" },
+    tipTo: (handle: string) => `To ${handle}`,
+    fromPost: "Post",
+    unknownPost: "A post that is no longer listed",
+    comments: "Comments",
+    noComments: "You have not commented yet.",
+    likes: "Likes",
+    noLikes: "You have not liked anything yet.",
+    following: "Following",
+    noFollowing: "You do not follow anyone yet.",
+    stories: "Stories",
+    noStories: "You have no stories.",
+    storyLive: (left: string) => `Live, ${left} left`,
+    storyExpired: "Expired",
+    storyKinds: { image: "Photo story", video: "Video story", text: "Words story" },
+    remove: "Delete",
+    unlike: "Unlike",
+    unfollow: "Unfollow",
+    removeAria: (what: string) => `Delete: ${what}`,
+    unlikeAria: (what: string) => `Unlike: ${what}`,
+    unfollowAria: (who: string) => `Unfollow ${who}`,
+    removed: "Removed",
+    removeFailed: "Not removed",
+    showAll: (count: number) => `Show all ${count}`,
+    showFewer: "Show fewer",
+    viewTx: "Open the transaction on Solana Explorer",
+    offChainNote:
+      "Comments, likes, follows and stories are off-chain: removing one here deletes it for good.",
+  },
+
+  closeAccount: {
+    title: "Close your account",
+    body: "Closing deletes everything Vouch keeps about you off-chain (the same as Delete my data), takes your profile and posts out of the feed, the search and the story row, and keeps this wallet from commenting, following, liking or posting stories until you reopen the account.",
+    stays:
+      "Your @username, posts, contributions, tips and reputation are on-chain and stay there for good: the program has no instruction that erases them, so nobody can, including us. Post pages stay reachable by their links, because supporters may still need them to take refunds.",
+    button: "Close my account",
+    confirmTitle: "Close your account?",
+    confirm: "Close for good",
+    closed: "Your account is closed",
+    failed: "The account was not closed",
+    closedState:
+      "This account is closed: its off-chain data is deleted and it is hidden from the feed and search. The on-chain records stay.",
+    reopen: "Reopen my account",
+    reopenNote: "Reopening shows your profile again. What was deleted stays deleted.",
+    reopened: "Your account is open again",
+    reopenFailed: "The account was not reopened",
   },
 
   time: {

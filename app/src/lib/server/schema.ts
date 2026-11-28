@@ -222,4 +222,15 @@ alter table profiles add column if not exists search_text text;`,
 create index if not exists streamer_links_secret_idx on streamer_links (secret_hash, target);
 alter table streamer_links enable row level security;`,
   },
+  {
+    // "Close my account" (see lib/server/accounts.ts): the off-chain data is deleted and the
+    // wallet is listed here, which keeps its profile out of the feed and search. On-chain
+    // records cannot be closed by anyone; reopening deletes the row.
+    id: "2026-11-28-closed-accounts",
+    sql: `create table if not exists closed_accounts (
+  wallet     text primary key,
+  closed_at  timestamptz not null default now()
+);
+alter table closed_accounts enable row level security;`,
+  },
 ];
