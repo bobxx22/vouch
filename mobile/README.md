@@ -1,106 +1,154 @@
-# Example Expo app with Seeker Connect
+# Vouch for Android
 
-This is an example of how to use [`@solana-mobile/seeker-connect-react-native`](https://www.npmjs.com/package/@solana-mobile/seeker-connect-react-native) with Expo. `components/seeker-wallet-provider.tsx` wraps it in a React provider and builds transactions with [`@solana/kit`](https://www.npmjs.com/package/@solana/kit); the RPC client and the cluster definitions come from [`@wallet-ui/react-native-kit`](https://www.npmjs.com/package/@wallet-ui/react-native-kit).
+The native Android client of [Vouch](../README.md): the feed of asks, promises and wheel auctions, escrowed
+contributions and tips, all signed by the wallet app on the phone through **Mobile Wallet Adapter**.
 
-## Reset the project
+It is a real React Native app (Expo, no WebView), scaffolded from the official Solana Mobile template
+(`npx solana-mobile@latest create -t gh:solana-mobile/templates/mobile/expo-kit-minimal`) and built on the
+same on-chain program and the same generated client as the web app.
 
-The account and network screens are here to demonstrate the SDK, not to be built on. When you are ready to start your own app, strip them out:
+| | |
+|---|---|
+| Cluster | devnet |
+| Program | [`BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk`](https://explorer.solana.com/address/BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk?cluster=devnet) |
+| Test USDC mint | `75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc` |
+| Package | `app.vouch.mobile` |
+| Minimum Android | 7.0 (API 24) |
+
+## What it does
+
+- **Wallet** — connect and disconnect through Seeker Connect / Mobile Wallet Adapter (the Seeker's own
+  wallet, Phantom, Solflare, Backpack), the address, SOL and test USDC balances read from the cluster.
+- **Faucet** — one tap asks the sponsored devnet faucet for 1,000 test USDC and a little SOL for fees, so
+  a new wallet can pay within seconds.
+- **Feed** — open posts of all three kinds, newest first, with filters, pull to refresh and endless
+  scrolling. The numbers are the program's accounts, read through the Vouch API.
+- **Post** — picture, terms, the amount raised as the largest thing on the screen, supporters, the rule
+  of its escrow in a sentence, and **Support**: the program's `supporter_contribute`, built on the phone
+  and signed in the wallet. Auctions let you pick the option to back.
+- **Profile** by `@username` (resolved through the on-chain username record) with the reputation the
+  program counted, the creator's posts, and **Tip**: `supporter_tip_creator`.
+- Every confirmed payment links to **Solana Explorer**.
+
+## How a payment travels
+
+```mermaid
+sequenceDiagram
+  participant A as Vouch app
+  participant R as RPC
+  participant W as Wallet app
+  participant C as Solana devnet
+  A->>A: build the instruction (generated client + Solana Kit)
+  A->>R: latest blockhash, simulate
+  R-->>A: ok, or the program's reason in words
+  A->>W: sign (Mobile Wallet Adapter session)
+  W-->>A: signed transaction
+  A->>R: send, re-send until seen
+  R->>C: transaction
+  A->>R: poll the signature status
+  R-->>A: confirmed
+  A->>A: amount, "Confirmed", link to Explorer
+```
+
+- **Instructions** come from the Codama-generated client in [`generated/vouch`](generated/vouch), the
+  same output as `app/src/generated/vouch`. [`solana/actions.ts`](solana/actions.ts) derives the PDAs
+  (vault, contribution, supporter stats, the auction when an option is backed) and returns the
+  instructions; the wallet's address is a signer placeholder until the wallet signs.
+- **Simulation first.** [`solana/send.ts`](solana/send.ts) compiles a v0 transaction and simulates it
+  before the wallet opens, so "not enough test USDC" or "you cannot support your own post" is a sentence
+  in the sheet, not a failed transaction ([`solana/errors.ts`](solana/errors.ts)).
+- **Signing** goes through [`components/seeker-wallet-provider.tsx`](components/seeker-wallet-provider.tsx),
+  a React provider over `@solana-mobile/seeker-connect-react-native`. When the wallet can sign without
+  sending, the app broadcasts the signed transaction itself and keeps re-sending until it lands; a wallet
+  that only offers "sign and send" does that part, and the app only watches for the signature.
+- **Confirmation** is polling over HTTP, never a WebSocket: the wait always ends with "confirmed", the
+  program's error, or "expired, nothing was charged".
+- **RPC** is the Vouch API's proxy with the public devnet endpoint as a fallback
+  ([`solana/rpc.ts`](solana/rpc.ts)). No key ships in the app.
+- **Polyfills** ([`polyfill.js`](polyfill.js)): `react-native-quick-crypto` provides `crypto.subtle`,
+  which Solana Kit uses to hash PDA seeds.
+
+The app holds no key and has no backend of its own. It reads the same JSON API as the browser
+([`api/client.ts`](api/client.ts)) and never sends it a signature.
+
+## Install the APK
+
+1. Copy `vouch.apk` to the phone and open it (allow "install unknown apps" for the file manager or
+   browser when Android asks).
+2. Set the wallet app to **devnet**:
+   - Phantom: Settings → Developer Settings → Testnet Mode → Solana Devnet.
+   - Solflare: Settings → General → Network → Devnet.
+3. Open Vouch → **Wallet** → **Connect wallet** and approve in the wallet.
+4. **Get test USDC** (the faucet also sends SOL for fees).
+5. **Feed** → open a post → **Support** → pick an amount → approve in the wallet → **View on Solana
+   Explorer**.
+6. **People** → a creator (`@nova`) → **Tip**.
+
+## Build it
+
+Requirements: Node 20+, JDK 17 and the Android SDK (platform 37, build-tools 37.0.0, NDK 27.1.12297006,
+CMake 3.22.1; Gradle downloads what is missing once the SDK licences are accepted).
 
 ```bash
-npm run reset-project
-pnpm run reset-project
-bun run reset-project
-yarn reset-project
+cd mobile
+npm install
+npm run typecheck && npm run lint:check && npm test
+
+# a development build on a connected phone or emulator
+npm run android
+
+# the release APK → dist/vouch.apk (+ dist/vouch.apk.sha256)
+npm run apk
+npm run apk -- --archs=arm64-v8a,x86_64   # add x86_64 for an emulator
 ```
 
-Run it with the package manager you created the app with. The script writes the instructions it leaves behind for whichever one invoked it, so reaching for `npm` here in a pnpm app leaves you with a README telling you to run `npm`.
+`npm run apk` runs `expo prebuild` and `gradlew assembleRelease`. The release is signed with the keystore
+named in `~/.config/vouch/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`);
+the [`with-release-signing`](plugins/with-release-signing.js) config plugin writes that into the generated
+Gradle project. Without the file the APK is signed with the debug keystore. No keystore is in the
+repository.
 
-It lists what it is about to delete and asks before touching anything. What it keeps is the wiring — the crypto polyfill, the providers and the app config. What it deletes is everything built on top: the account screens, the network switcher and its read queries, the formatting helpers and the tests covering them.
+On Windows the native build needs long paths: enable `LongPathsEnabled` and use ninja 1.12 or newer (the
+one bundled with the SDK's CMake 3.22.1 is 1.10 and cannot create the deep object directories).
 
-The switcher goes because `SeekerWalletProvider` takes a single cluster, so a blank app has no use for a list to pick from. `constants/app-config.ts` is rewritten to hold one cluster — carried over from whichever network was configured first, so a project already pointed at mainnet stays there — and `components/app-providers.tsx` passes it straight to the provider.
+### Configuration
 
-`app/index.tsx` becomes an empty screen, `components/app-providers.test.tsx` is left behind so the suite still covers the wiring, the demo-only dependency is dropped from `package.json`, and the README is replaced with one describing what is left.
+| Variable | Default | What it is |
+|---|---|---|
+| `EXPO_PUBLIC_API_URL` | `https://vouch-psi-six.vercel.app` | The Vouch web app, whose API serves the feed, profiles and the faucet |
+| `EXPO_PUBLIC_RPC_URL` | `<API URL>/api/rpc` | JSON-RPC endpoint; the public devnet endpoint is the fallback |
 
-Pass `--yes` to skip the prompt. npm needs a `--` separator to forward the flag; the others do not:
+### Tests
 
-```bash
-npm run reset-project -- --yes
-pnpm run reset-project --yes
-```
+`npm test` runs the unit tests (instruction builders, amount parsing and formatting). With
+`VOUCH_LIVE=<a devnet wallet holding SOL and test USDC>` it also builds a contribution to every open kind
+of post and a tip, and runs them through `simulateTransaction` against the deployed program (signature
+checks off, nothing is sent).
 
-If you already know you want a blank app, pass `--reset-project` when you create the project and the reset runs for you,
-before dependencies are installed so the demo-only dependency never gets installed at all:
+## Layout
 
-```bash
-npx create-solana-dapp@latest my-app --template mobile --reset-project
-```
+| Path | What is there |
+|---|---|
+| `app/` | Routes (Expo Router): home with its three tabs, `post/[address]`, `u/[handle]` |
+| `features/` | Screens: feed, post, profile, people, wallet, and the payment sheet |
+| `components/` | The wallet provider and the UI kit (button, sheet, amount pad, progress, avatar) |
+| `solana/` | Deployment constants, PDAs, instruction builders, RPC, send and confirm, errors |
+| `generated/vouch/` | The program client generated by Codama from `idl/vouch.json` |
+| `api/` | The JSON API client, response types and query keys |
+| `constants/theme.ts` | The design tokens of the web app as plain values |
+| `plugins/`, `scripts/` | Release signing and the APK build |
 
-## Testing
+## Design
 
-Tests run on [Vitest](https://vitest.dev) with [React Native Testing Library](https://callstack.github.io/react-native-testing-library/). No emulator, device or wallet app is needed, so the whole suite runs in a couple of seconds and works in CI.
+The same visual language as the web app ([docs/design-system.md](../docs/design-system.md)): a black stage,
+hairline grids, one white pill per screen, mono uppercase labels, Geist, and numbers as the loudest thing
+on a screen. The purple-to-green gradient appears only on the funding bar of the post in focus, the ring
+of a profile picture and the mark. Motion is native: controls sink under the finger, the payment sheet
+follows a drag and closes on a flick, amounts are typed on the app's own pad, and presses, selections,
+confirmations and errors each have their own haptic.
 
-```bash
-npm run test           # run once
-npm run test:watch     # re-run on change
-npm run test:coverage  # run once with a coverage report
-```
+## Credits
 
-`npm run ci` runs the suite alongside the type check, linter and formatter.
-
-### Three layers of tests
-
-L1 and L2 both run on every commit and need nothing but Node. L3 drives the built app on an emulator against a real wallet app, so it runs when you ask for it.
-
-| Layer  | Scope                                         | Example                                                                             |
-| ------ | --------------------------------------------- | ----------------------------------------------------------------------------------- |
-| **L1** | Pure functions, no React                      | [`ellipsify.test.ts`](utils/ellipsify.test.ts)                                      |
-| **L2** | Components and hooks, wallet transport mocked | [`account-feature-index.test.tsx`](features/account/account-feature-index.test.tsx) |
-| **L3** | The built app, a real emulator, a real wallet | [`e2e/fakewallet.sh`](e2e/fakewallet.sh)                                            |
-
-**L1** tests import a function and assert on its output — the formatting helpers in [`utils/`](utils) are the whole of it, because that is the whole of this template's logic that does not need React.
-
-Transaction building is deliberately _not_ tested at L1. Building the memo instruction is a single call into [`@solana-program/memo`](https://www.npmjs.com/package/@solana-program/memo); wrapping it in a function just to unit test it would only assert that a dependency and a template string work. What is worth pinning is that pressing the button hands the wallet the right instruction, and that is an L2 assertion. Extract a helper when a transaction grows logic of its own — branching, several instructions, computed amounts — and test it at L1 then.
-
-**L3** tests are the only ones that prove the app can actually talk to a wallet, because they are the only ones that do not mock the transport. They drive the emulator through `adb`, hand off to [fakewallet](https://github.com/solana-mobile/mobile-wallet-adapter), and come back — including the paths where the wallet declines or fails, which is where unhandled rejections hide. They need an emulator and a wallet APK, so they sit outside `npm run ci`; see [`e2e/README.md`](e2e/README.md).
-
-```bash
-npm run e2e
-```
-
-**L2** tests render real components and press real buttons. The only thing replaced is the Seeker Connect transport — `useSeekerWallet()` is mocked so that no wallet app is launched and no RPC request leaves the process:
-
-```tsx
-vi.mock('@/components/seeker-wallet-provider', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/components/seeker-wallet-provider')>()),
-  useSeekerWallet: () => wallet.current,
-}))
-```
-
-Everything else — `View`, `Text`, `Button`, React Query, the network provider — is the real implementation. Shared helpers live in [`test/test-utils.tsx`](test/test-utils.tsx): `renderWithProviders` wraps a tree in a fresh React Query client, and `createSeekerWalletMock` builds the stand-in wallet.
-
-### Writing tests
-
-A few conventions worth knowing before you add to the suite.
-
-**`render` is async.** React Native Testing Library v14 returns a promise from `render`, `fireEvent` and `rerender`. Await them, and query through the awaited result rather than the `screen` global:
-
-```tsx
-const screen = await renderWithProviders(<AccountFeatureIndex />)
-await fireEvent.press(screen.getByRole('button', { name: /sign transaction/i }))
-```
-
-The `screen` export is reassigned internally by `render`, which a static ESM import will not observe — so it stays stuck on the "render has not been called" stub. The awaited render result carries the same queries and always works.
-
-**Match button labels case-insensitively.** Android's `Button` uppercases its title, so the rendered text is `SIGN TRANSACTION`. A `/sign transaction/i` regex keeps tests readable and platform-independent. Anchor it (`/^connect$/i`) when one label is a substring of another.
-
-**Prefer roles over text.** `getByRole('button', { name: ... })` asserts the element is actually reachable by assistive technology, which `getByText` does not.
-
-### How it works
-
-[`vitest-native`](https://github.com/danfry1/vitest-native) makes React Native loadable under Vitest: it applies the Babel transform React Native's Flow-typed source needs and mocks the native module boundary. Configuration lives in [`vitest.config.mts`](vitest.config.mts).
-
-Tests execute the real `react-native` package rather than a reimplementation, so the rendered tree contains genuine host components (`RCTView`, `RCTText`) with real accessibility props. The platform is pinned to `android`, matching Mobile Wallet Adapter, and presets supply native mocks for Reanimated, Gesture Handler, Safe Area Context and Async Storage.
-
-The config file uses the `.mts` extension because this package is CommonJS; a plain `vitest.config.ts` would be loaded as CJS and fail.
-
-> React Native Testing Library v14 requires Node 22.13 or newer.
+Scaffolded from Solana Mobile's `expo-kit-minimal` template (Apache-2.0, see
+[TEMPLATE-LICENSE](TEMPLATE-LICENSE)). Everything else in this folder is under the repository's
+[MIT licence](../LICENSE).

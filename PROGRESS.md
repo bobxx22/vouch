@@ -511,6 +511,87 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
       form, then replace the two "_added at submission_" cells and the "during the hackathon" list in the README.
 - [ ] Check whether partner tracks (Supabase, Solana Mobile, …) were announced and opt in.
 
+## Android app (branch `mobile`, folder `mobile/`)
+
+Native Android client for the Solana Mobile track ("Best Seeker Mobile App"). Started 28 Nov, 22:15 UTC,
+on its own branch and worktree; the web app (`app/`) and the program are untouched. Hard stop for a signed
+APK that installs and pays through Mobile Wallet Adapter: 29 Nov, 04:00 UTC.
+
+**State (28 Nov, 22:50 UTC):** the app is written and builds into a release APK on this machine. Typecheck,
+lint, formatting and 10 unit tests pass; the transactions it builds (a contribution to an open ask, promise
+and auction, and a tip) pass `simulateTransaction` against the deployed program on devnet. **Not yet run on a
+phone**: this machine has no Android device attached and no hardware virtualisation for an emulator.
+
+**Stopped at about 22:50 UTC on 28 Nov, well before the hard stop, because the working session ran out,
+not because of a blocker.** Left to do, in order:
+
+1. Build the final APK: `cd mobile && npm run apk` → `mobile/dist/vouch.apk` and `vouch.apk.sha256`
+   (JDK 17 and the SDK are installed, see M8). A signed arm64 + x86_64 build
+   (`dist/vouch-universal.apk`) was running when work stopped; check whether it finished.
+2. Install it on a phone and run connect → faucet → support → Explorer → tip. Nothing has run on a
+   device yet. An emulator without hardware acceleration was started but had not finished booting.
+3. Root README: the "Android app (Solana Mobile)" section and the line in "built during the hackathon".
+4. `docs/mobile-app.md`: the 30–60 s phone video script and the text for the Solana Mobile track.
+5. Screenshots for the README.
+
+What is in it:
+
+- Scaffold: `npx solana-mobile@latest create mobile -t gh:solana-mobile/templates/mobile/expo-kit-minimal`
+  (Expo SDK 58, React Native 0.88, Solana Kit 8.6, Seeker Connect 0.2 over Mobile Wallet Adapter).
+- Screens: Feed (kind filters, pull to refresh, endless scroll), Post (media, terms, raised figure,
+  supporters, auction options, Support), Profile by `@username` (reputation figures, posts, Tip), People
+  (search by username or name), Wallet (connect / disconnect, SOL and test USDC, faucet, Explorer).
+- Payments: `supporter_contribute` and `supporter_tip_creator` built on the phone with the generated
+  client (a copy of `app/src/generated/vouch`), simulated, signed by the wallet app, confirmed by polling.
+
+Decisions (mobile):
+
+- **M1. Template `expo-kit-minimal`**, not the web3.js or Uniwind ones: Solana Kit is what the web app and
+  the generated client already use, and plain `StyleSheet` keeps the native build small and predictable.
+- **M2. Seeker Connect for the wallet.** It is what the official template ships: the Seeker's certified
+  wallet when there is one, any Mobile Wallet Adapter wallet (Phantom, Solflare, Backpack) otherwise.
+- **M3. Sign in the wallet, broadcast from the app.** `signTransactions` when the wallet offers it, then
+  our own send / re-send / poll loop (the same as `app/src/lib/solana/send.ts`); `signAndSendTransactions`
+  as the fallback. A wallet left on mainnet therefore cannot send the payment to the wrong cluster.
+- **M4. Simulate before opening the wallet**, so the program's refusals and an empty wallet are sentences in
+  the sheet. The generated client drops its messages in production bundles, so the ones a supporter can
+  meet are spelled out in `mobile/solana/errors.ts`.
+- **M5. RPC through the web app's proxy** (`/api/rpc`, keyed, no key in the APK) with the public devnet
+  endpoint as fallback. Data through the web app's JSON API; no backend of its own.
+- **M6. Core `Animated` and `PanResponder` for motion and the sheet**, and the app's own number pad for
+  amounts: no system keyboard over a bottom sheet, nothing that depends on a brand-new gesture API that
+  could not be tried on a device here.
+- **M7. Own tab bar on one screen** instead of a tabs navigator: three panes kept mounted, so the feed is
+  where it was left; pushed screens (post, profile) are the native stack with the system back gesture.
+- **M8. Local Gradle build, not EAS** (nobody was signed in to Expo). JDK 17 as a zip in `~/.jdks/temurin-17`
+  (the system JDK 25 and `JAVA_HOME` are untouched), Android SDK in `%LOCALAPPDATA%\Android\Sdk`.
+- **M9. Windows path limit.** The NDK build failed in `ninja` 1.10 (bundled with the SDK's CMake 3.22.1) on
+  object directories past 248 characters. A `subst` drive did not help (Expo and the React Native plugin
+  resolve it back to the real path). Fix: long paths were already enabled in Windows, so the newer
+  `ninja.exe` (1.12.1, from the SDK's CMake 3.31.6 package) replaces the old one in
+  `Sdk\cmake\3.22.1\bin` (the old one is kept as `ninja-1.10.2.exe.bak`).
+- **M10. Release signing by a config plugin** (`mobile/plugins/with-release-signing.js`): the keystore is
+  `~/.config/vouch/vouch-release.keystore` with its passwords in `~/.config/vouch/keystore.properties`
+  (a copy of the keystore is in `mobile/`, ignored by git). Certificate SHA-256
+  `57:6D:21:F6:B4:7C:BF:AD:3B:2B:56:70:87:26:27:82:C2:3E:E8:B5:BD:47:6D:06:81:21:AB:00:D3:63:74:FC`.
+- **M11. R8 minification is off** for the APK (`npm run apk -- --minify` turns it on): the unminified
+  build is larger but cannot lose a class that a native module looks up by name, which could not be
+  checked on a device here.
+- **M12. arm64-v8a only** in `dist/vouch.apk` (every current phone and the Seeker);
+  `--archs=arm64-v8a,x86_64` adds emulators.
+
+Build: `cd mobile && npm install && npm run apk` with `JAVA_HOME=C:\Users\bobx\.jdks\temurin-17` and
+`ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk` → `mobile/dist/vouch.apk` and its `.sha256`.
+
+Needs user (mobile):
+
+- [ ] **Install `mobile/dist/vouch.apk` on an Android phone and run the flow** (connect → faucet → support
+      → Explorer → tip). Until that is done the app counts as untested on a device.
+- [ ] Say "yes" to: pushing the branch `mobile`, a GitHub Release with the APK, merging into `main`.
+- [ ] Add the Solana Mobile track to the submission and record the 30–60 s phone video (the track text
+      and the video script are not written yet, see the list above).
+- [ ] Optional, for cloud builds later: `npx eas-cli login` (not needed for the local build).
+
 ## Hackathon rules checked (hack.dev3pack.xyz/faq, 26 Nov)
 
 - Building before kickoff is allowed for Solana projects; the README must be transparent about before vs. during.
