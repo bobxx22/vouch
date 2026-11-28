@@ -7,6 +7,16 @@ can resume after an interruption: read this file first, then `git status` and `g
 
 - **Current phase:** 5 — everything is built and verified locally on devnet; the work of 28 Nov is
   committed but not pushed yet; what is left needs accounts (Vercel, Supabase) and a phone.
+- **28 Nov, evening: design pass on branch `design-855a9` (look and UX only).** A feed introduction
+  (claim, how the money works, the three kinds as filters) over a live WebGPU aurora from the
+  `shaders` package with a CSS light as the fallback (no WebGPU, reduced motion, Save-Data); one
+  colour per kind everywhere; feed cards in the order what / money and terms / actions; the try card
+  folded to its next step; stat-led profile figures; a brand-gradient wheel with rays behind the
+  winner and a flash when a supporter-only story opens; Create on a white pill in the rail and the
+  tab bar; fixes for the phone title row, the wallet over the post panel and 320 px. Checked at
+  1440 / 1280 / 375 px in Dark and Dimmed, English and Russian, streamer mode and reduced motion
+  (no element past the window edge); `typecheck`, `lint`, `test` (182) and `build` pass. Details in
+  `docs/design-system.md` → "Second pass".
 - **28 Nov, 11:45 UTC: new priorities** (hard stop 20:00 UTC, submission 29 Nov 07:00 UTC). Done and
   pushed: the feed without swipes (Cards that fit the window, Compact rows, Grid; a ⋯ menu with
   save / hide / mute / copy / Blink / report and a moderator list), no devnet marks outside the
