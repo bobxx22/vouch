@@ -17,7 +17,7 @@
  * The creators' keys are throw-away devnet keys kept outside the repository in
  * `~/.config/solana/vouch-seed-wallets.json`.
  */
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -37,16 +37,19 @@ import { fetchMaybeToken } from "@solana-program/token";
 import {
   AuctionMode,
   fetchMaybeContribution,
+  fetchMaybePost,
   fetchMaybeProfile,
   FundingMode,
+  PostStatus,
 } from "../src/generated/vouch";
 import { fromHex } from "../src/lib/shared/content";
 import { buildSignInMessage } from "../src/lib/shared/siws";
 import * as actions from "../src/lib/solana/actions";
 import { contributionPda, postPda, profilePda, usdcAta } from "../src/lib/solana/pdas";
 import { sendAndConfirm } from "../src/lib/solana/send";
-import { createDeployerClient, expandHome, RPC_URL, usdc } from "./lib";
+import { createDeployerClient, expandHome, RPC_URL, sleep, usdc } from "./lib";
 import { encodePng } from "./png";
+import { avatar, BLUE, GOLD, GREEN, MAGENTA, type Motif, poster, PURPLE, type Rgb as PosterRgb } from "./posters";
 
 const APP_URL = (
   process.env.SEED_APP_URL ??
@@ -56,6 +59,8 @@ const APP_URL = (
 const WALLETS_FILE = expandHome("~/.config/solana/vouch-seed-wallets.json");
 const DAY = 86_400;
 const storiesOnly = process.argv[2] === "stories";
+/** `pnpm script seed showcase`: only the avatars and the posts with pictures and stages. */
+const showcaseOnly = process.argv[2] === "showcase";
 
 // ---------------------------------------------------------------------------
 // The cast
@@ -437,10 +442,19 @@ class AppSession {
 
   /** Uploads a private file the way the story composer does. */
   async uploadPrivate(data: Buffer, contentType: string): Promise<string> {
+    return this.upload(data, contentType, "private");
+  }
+
+  /** Uploads a public file (an avatar, a post's picture) the way the app does. */
+  async uploadPublic(data: Buffer, contentType: string): Promise<string> {
+    return this.upload(data, contentType, "public");
+  }
+
+  private async upload(data: Buffer, contentType: string, visibility: "public" | "private"): Promise<string> {
     const target = await this.request<{
       key: string;
       upload: { url: string; headers: Record<string, string> };
-    }>("POST", "/api/media/upload-url", { contentType, size: data.length, visibility: "private" });
+    }>("POST", "/api/media/upload-url", { contentType, size: data.length, visibility });
     const url = target.upload.url.startsWith("/") ? `${APP_URL}${target.upload.url}` : target.upload.url;
     const response = await fetch(url, {
       method: "PUT",
@@ -509,6 +523,272 @@ function log(step: string, detail = ""): void {
   console.log(`${step.padEnd(22)} ${detail}`);
 }
 
+
+// ---------------------------------------------------------------------------
+// The showcase: avatars, and posts with pictures at every stage a post goes through
+// ---------------------------------------------------------------------------
+
+const AVATARS: Record<string, { colors: [PosterRgb, PosterRgb]; angle: number }> = {
+  nova: { colors: [PURPLE, MAGENTA], angle: 0.6 },
+  sam: { colors: [BLUE, GREEN], angle: 2.2 },
+  lena: { colors: [GREEN, PURPLE], angle: 1.2 },
+  tomas: { colors: [GOLD, MAGENTA], angle: 3.6 },
+};
+
+type ShowcaseEntry = {
+  creator: string;
+  post: SeedPost;
+  picture: { motif: Motif; width: number; height: number; colors: [PosterRgb, PosterRgb] };
+  /** `[supporter, usd, option index]` */
+  backers: [string, number, number?][];
+  /** Where the post should end up: in review, kept and paid out, or spun by the wheel. */
+  stage?: "inReview" | "kept" | "spun";
+  proofNote?: string;
+};
+
+/** Appended after each creator's first three posts, in this order. */
+const SHOWCASE: ShowcaseEntry[] = [
+  {
+    creator: "sam",
+    post: {
+      kind: "promise",
+      title: "A tip-jar Blink for your stream overlay",
+      description:
+        "A small open-source overlay: viewers scan or click, tip in USDC, and the overlay shows a thank-you within seconds. Proof is the public repository and a recorded stream using it. Funded early, so I shipped early; the proof is up for review.",
+      goal: 30,
+      bondPercent: 10,
+      days: 12,
+      deliveryDays: 10,
+      reviewDays: 3,
+    },
+    picture: { motif: "grid", width: 1200, height: 800, colors: [MAGENTA, PURPLE] },
+    backers: [["nova", 20], ["tomas", 10]],
+    stage: "inReview",
+    proofNote:
+      "Shipped: github.com/samokafor/tip-jar-overlay (tag v1.0.0, MIT). Tested on Nova's stream on 27 Nov: 14 tips, the overlay thanked every one within 3 seconds.",
+  },
+  {
+    creator: "lena",
+    post: {
+      kind: "promise",
+      title: "One hour of rain on a tin roof, recorded and released",
+      description:
+        "Field recording for the tape: a full hour of rain on the shed roof, mastered and free for every supporter. Recorded, accepted by everyone who backed it, and paid out.",
+      goal: 20,
+      bondPercent: 10,
+      days: 12,
+      deliveryDays: 7,
+      reviewDays: 2,
+    },
+    picture: { motif: "waves", width: 1080, height: 1350, colors: [BLUE, GREEN] },
+    backers: [["nova", 10], ["sam", 10]],
+    stage: "kept",
+    proofNote:
+      "rain-on-tin-60min.flac, 48 kHz / 24 bit, 59:58. Download link sent to every supporter.",
+  },
+  {
+    creator: "nova",
+    post: {
+      kind: "auction",
+      title: "Which snack do I eat live tonight?",
+      description:
+        "Four snacks, one wheel, chat's money on the line. The more an option has, the longer it survives; the wheel already spun on stream and the result is on-chain.",
+      mode: AuctionMode.WheelElimination,
+      options: ["Spicy ramen", "Pickled lemons", "Durian candy", "Wasabi peas"],
+      viewerOptions: false,
+      days: 7,
+    },
+    picture: { motif: "wheel", width: 1080, height: 1080, colors: [PURPLE, GREEN] },
+    backers: [["sam", 6, 0], ["lena", 9, 1], ["tomas", 4, 2]],
+    stage: "spun",
+  },
+  {
+    creator: "tomas",
+    post: {
+      kind: "ask",
+      title: "New running shoes after 800 km",
+      description:
+        "My training pair has 800 km on it and the foam is gone. The race is in nine weeks. All or nothing: if we do not reach $120, every supporter takes their money back.",
+      goal: 120,
+      days: 21,
+      allOrNothing: true,
+    },
+    picture: { motif: "hills", width: 1350, height: 1080, colors: [PURPLE, GREEN] },
+    backers: [["lena", 25], ["nova", 15]],
+  },
+  {
+    creator: "sam",
+    post: {
+      kind: "ask",
+      title: "A second monitor for streaming code",
+      description:
+        "Coding streams with one screen means viewers watch me alt-tab. A second monitor keeps the editor on stream and chat on the side. Whatever comes in goes to the monitor.",
+      goal: 150,
+      days: 30,
+      allOrNothing: false,
+    },
+    picture: { motif: "rays", width: 1200, height: 900, colors: [PURPLE, GOLD] },
+    backers: [["nova", 15]],
+  },
+];
+
+type ShowcaseContext = {
+  wallet: (name: string) => KeyPairSigner;
+  session: (name: string) => AppSession;
+  deployer: Awaited<ReturnType<typeof createDeployerClient>>;
+};
+
+async function showcase({ wallet, session, deployer }: ShowcaseContext): Promise<void> {
+  const rpc = deployer.rpc;
+
+  // -- avatars: generated, uploaded once ---------------------------------------
+  for (const creator of CREATORS) {
+    const name = creator.username;
+    const current = await session(name).request<{ profile: { avatarUrl: string | null } }>(
+      "GET",
+      `/api/profiles/${name}`,
+    );
+    if (current.profile.avatarUrl) continue;
+    const look = AVATARS[name]!;
+    const avatarKey = await session(name).uploadPublic(avatar(512, look.colors[0], look.colors[1], look.angle), "image/png");
+    await session(name).request("PUT", "/api/me", { avatarKey });
+    log("avatar", `@${name}`);
+  }
+
+  // -- money for the new posts and their backers -------------------------------
+  for (const name of ["nova", "sam", "lena", "tomas"]) {
+    const address = wallet(name).address;
+    const { value: sol } = await rpc.getBalance(address).send();
+    if (sol < 60_000_000n) {
+      await sendAndConfirm(deployer, [
+        getTransferSolInstruction({ source: deployer.payer, destination: address, amount: lamports(80_000_000n - sol) }),
+      ]);
+      log("funded", `@${name} with SOL`);
+    }
+    const token = await fetchMaybeToken(rpc, await usdcAta(address));
+    if (!token.exists || token.data.amount < usdc(150)) {
+      await sendAndConfirm(deployer, await actions.claimFaucet(deployer.payer, address)).catch(() => undefined);
+    }
+  }
+
+  // -- the posts ---------------------------------------------------------------
+  const nextIndex = new Map<string, number>();
+  const now = Math.floor(Date.now() / 1000);
+  for (const entry of SHOWCASE) {
+    const name = entry.creator;
+    const author = wallet(name);
+    const index = nextIndex.get(name) ?? CREATORS.find((creator) => creator.username === name)!.posts.length;
+    nextIndex.set(name, index + 1);
+    const address = await postPda(author.address, BigInt(index));
+    const existing = await fetchMaybePost(rpc, address);
+    if (!existing.exists) {
+      const { motif, width, height, colors } = entry.picture;
+      const key = await session(name).uploadPublic(poster(motif, width, height, colors[0], colors[1]), "image/png");
+      const { contentHash } = await session(name).request<{ contentHash: string }>("POST", "/api/content", {
+        description: entry.post.description,
+        media: [{ key, kind: "image", width, height }],
+      });
+      const post = entry.post;
+      const base = {
+        postId: BigInt(index),
+        title: post.title,
+        contentHash: fromHex(contentHash),
+        deadlineTs: BigInt(now + post.days * DAY),
+      };
+      const built =
+        post.kind === "ask"
+          ? await actions.createAsk(author, {
+              ...base,
+              goalAmount: usdc(post.goal),
+              fundingMode: post.allOrNothing ? FundingMode.AllOrNothing : FundingMode.KeepWhatYouRaise,
+            })
+          : post.kind === "promise"
+            ? await actions.createPromise(author, {
+                ...base,
+                goalAmount: usdc(post.goal),
+                bondAmount: usdc((post.goal * post.bondPercent) / 100),
+                deliverySecs: BigInt(post.deliveryDays * DAY),
+                reviewSecs: BigInt(post.reviewDays * DAY),
+              })
+            : await actions.createAuction(author, {
+                ...base,
+                mode: post.mode,
+                options: post.options,
+                allowViewerOptions: post.viewerOptions,
+                minContribution: usdc(1),
+                newOptionMin: usdc(5),
+              });
+      await sendAndConfirm(clientFor(author), built.instructions);
+      log(post.kind, `@${name}: ${post.title} (with a picture)`);
+    }
+
+    for (const [supporter, amount, option] of entry.backers) {
+      const contribution = await fetchMaybeContribution(rpc, await contributionPda(address, wallet(supporter).address));
+      if (contribution.exists) continue;
+      const state = await fetchMaybePost(rpc, address);
+      if (!state.exists || state.data.status !== PostStatus.Active) break;
+      await sendAndConfirm(
+        clientFor(wallet(supporter)),
+        await actions.contribute(
+          wallet(supporter),
+          { address, creator: author.address },
+          usdc(amount),
+          option === undefined ? undefined : { index: option },
+        ),
+      );
+      log("backed", `@${supporter} -> ${entry.post.title}: $${amount}`);
+    }
+
+    if (entry.stage === "inReview" || entry.stage === "kept") {
+      let state = await fetchMaybePost(rpc, address);
+      const proven = state.exists && /[1-9a-f]/.test(Buffer.from(state.data.proofHash).toString("hex"));
+      if (state.exists && !proven && entry.proofNote) {
+        const hash = createHash("sha256").update(entry.proofNote.trim()).digest();
+        await session(name).request("POST", `/api/proofs/${address}`, {
+          note: entry.proofNote.trim(),
+          sha256: hash.toString("hex"),
+        });
+        await sendAndConfirm(clientFor(author), await actions.submitProof(author, address, new Uint8Array(hash)));
+        log("proof", `@${name}: ${entry.post.title}`);
+      }
+      if (entry.stage === "kept") {
+        for (const [supporter] of entry.backers) {
+          const contribution = await fetchMaybeContribution(rpc, await contributionPda(address, wallet(supporter).address));
+          if (!contribution.exists || contribution.data.approved) continue;
+          await sendAndConfirm(clientFor(wallet(supporter)), await actions.approveProof(wallet(supporter), address));
+          log("approved", `@${supporter}: ${entry.post.title}`);
+        }
+        state = await fetchMaybePost(rpc, address);
+        if (state.exists && state.data.status !== PostStatus.Paid) {
+          await sendAndConfirm(clientFor(author), await actions.claim(author, address)).catch((error: unknown) =>
+            log("claim later", String(error).slice(0, 80)),
+          );
+          log("paid out", `@${name}: ${entry.post.title}`);
+        }
+      }
+    }
+
+    if (entry.stage === "spun") {
+      let state = await fetchMaybePost(rpc, address);
+      if (state.exists && state.data.status === PostStatus.Active) {
+        await sendAndConfirm(clientFor(author), await actions.spinWheel(author, address));
+        log("spin", `@${name}: waiting for the VRF oracle`);
+      }
+      for (let attempt = 0; attempt < 45; attempt++) {
+        state = await fetchMaybePost(rpc, address);
+        if (!state.exists || state.data.status !== PostStatus.Spinning) break;
+        await sleep(2_000);
+      }
+      if (state.exists && state.data.status === PostStatus.Succeeded) {
+        await sendAndConfirm(clientFor(author), await actions.claim(author, address)).catch(() => undefined);
+        log("wheel", `@${name}: settled and paid out`);
+      } else if (state.exists && state.data.status === PostStatus.Spinning) {
+        log("wheel", "the oracle has not answered yet; run the showcase again later");
+      }
+    }
+  }
+}
+
 async function main(): Promise<void> {
   const wallets = await loadWallets();
   const wallet = (name: string) => wallets.get(name)!;
@@ -533,6 +813,11 @@ async function main(): Promise<void> {
     sessions.set(creator.username, session);
   }
   const session = (name: string) => sessions.get(name)!;
+
+  if (showcaseOnly) {
+    await showcase({ wallet, session, deployer });
+    return;
+  }
 
   if (!storiesOnly) {
     // -- 1. what exists already ------------------------------------------------
@@ -716,6 +1001,8 @@ async function main(): Promise<void> {
       await session(author).request("POST", `/api/posts/${post}/comments`, { body });
     }
     log("social", "follows, likes and comments are in place");
+
+    await showcase({ wallet, session, deployer });
   }
 
   // -- 7. stories (they live for 24 hours, so this part is worth re-running) -----
