@@ -513,34 +513,43 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 
 ## Android app (branch `mobile`, folder `mobile/`)
 
-Native Android client for the Solana Mobile track ("Best Seeker Mobile App"). Started 28 Nov, 22:15 UTC,
-on its own branch and worktree; the web app (`app/`) and the program are untouched. Hard stop for a signed
-APK that installs and pays through Mobile Wallet Adapter: 29 Nov, 04:00 UTC.
+Native Android client for the Solana Mobile track ("Best Seeker Mobile App"). Built on 28–29 Nov on its
+own branch and worktree (`../vouch-mobile`); the web app (`app/`) and the program are untouched. Nothing is
+pushed.
 
-**State (28 Nov, 22:50 UTC):** the app is written and builds into a release APK on this machine. Typecheck,
-lint, formatting and 10 unit tests pass; the transactions it builds (a contribution to an open ask, promise
-and auction, and a tip) pass `simulateTransaction` against the deployed program on devnet. **Not yet run on a
-phone**: this machine has no Android device attached and no hardware virtualisation for an emulator.
+**State (29 Nov, 00:15 UTC):** the app is written and builds into a release-signed APK on this machine
+(`mobile/dist/vouch.apk`, arm64-v8a, 56.7 MB, built from the commit "the back gesture returns to the feed";
+SHA-256 `68ad70114e0ae567acffe38756d97e7ac14d9c9a5c1120f603f066e0b6ab476e`, also in `mobile/dist/vouch.apk.sha256`).
+Typecheck, lint and formatting are clean and 103 tests pass.
 
-**Stopped at about 22:50 UTC on 28 Nov, well before the hard stop, because the working session ran out,
-not because of a blocker.** Left to do, in order:
+**What is verified, and what is not.**
 
-1. Build the final APK: `cd mobile && npm run apk` → `mobile/dist/vouch.apk` and `vouch.apk.sha256`
-   (JDK 17 and the SDK are installed, see M8). A signed arm64 + x86_64 build
-   (`dist/vouch-universal.apk`) was running when work stopped; check whether it finished.
-2. Install it on a phone and run connect → faucet → support → Explorer → tip. Nothing has run on a
-   device yet. An emulator without hardware acceleration was started but had not finished booting.
-3. Root README: the "Android app (Solana Mobile)" section and the line in "built during the hackathon".
-4. `docs/mobile-app.md`: the 30–60 s phone video script and the text for the Solana Mobile track.
-5. Screenshots for the README.
+- Verified here: every screen renders and behaves in tests that run React Native's real JavaScript in
+  Node (feed, post with the whole payment, profile and tip, wallet, people, home tabs, the wheel); the
+  wallet provider; sign / send / confirm against a fake cluster; the transactions the phone builds (a
+  contribution to an open ask, promise and auction, and a tip) pass `simulateTransaction` against the
+  deployed program on devnet; address derivation equals Solana Kit's; the wheel replay reaches the stored
+  result for three wheels settled on devnet by the live VRF oracle; the APK is signed with the release
+  certificate and its bundle is Hermes bytecode with the expected program, mint and API addresses.
+- Looked at with my own eyes, in a browser: the same React Native code runs through Expo Web, so every
+  screen was opened at phone size against the deployed API with a stand-in wallet (feed, a post, the
+  payment from the amount to "Confirmed", an auction's options, the wheel replay of a wheel settled on
+  devnet, a profile, people, the wallet). That pass found one real bug and a few layout details, all
+  fixed (see M17). It shows layout and behaviour, not Android's own rendering or fonts.
+- **Not verified: the app has not run on a phone or an emulator.** No Android device was attached, and
+  the emulator cannot start on this machine: there is no hypervisor driver (installing one needs
+  administrator rights) and software emulation crashes or hangs (emulator 37.3.10, Android 15 image).
+  So the native side is untested: start-up, fonts and icons, layout on a real screen, and the Mobile
+  Wallet Adapter hand-off to Phantom / Solflare. This is the first thing to do with a phone.
 
 What is in it:
 
 - Scaffold: `npx solana-mobile@latest create mobile -t gh:solana-mobile/templates/mobile/expo-kit-minimal`
   (Expo SDK 58, React Native 0.88, Solana Kit 8.6, Seeker Connect 0.2 over Mobile Wallet Adapter).
 - Screens: Feed (kind filters, pull to refresh, endless scroll), Post (media, terms, raised figure,
-  supporters, auction options, Support), Profile by `@username` (reputation figures, posts, Tip), People
-  (search by username or name), Wallet (connect / disconnect, SOL and test USDC, faucet, Explorer).
+  supporters, auction options, Support, the wheel replay), Profile by `@username` (reputation figures,
+  posts, the viewer's on-chain support total, Tip), People (search by username or name), Wallet (connect /
+  disconnect, SOL and test USDC, faucet, Explorer).
 - Payments: `supporter_contribute` and `supporter_tip_creator` built on the phone with the generated
   client (a copy of `app/src/generated/vouch`), simulated, signed by the wallet app, confirmed by polling.
 
@@ -563,6 +572,7 @@ Decisions (mobile):
   could not be tried on a device here.
 - **M7. Own tab bar on one screen** instead of a tabs navigator: three panes kept mounted, so the feed is
   where it was left; pushed screens (post, profile) are the native stack with the system back gesture.
+  The open tab lives in a small store, so the payment sheet's "Get test USDC" can open the wallet.
 - **M8. Local Gradle build, not EAS** (nobody was signed in to Expo). JDK 17 as a zip in `~/.jdks/temurin-17`
   (the system JDK 25 and `JAVA_HOME` are untouched), Android SDK in `%LOCALAPPDATA%\Android\Sdk`.
 - **M9. Windows path limit.** The NDK build failed in `ninja` 1.10 (bundled with the SDK's CMake 3.22.1) on
@@ -579,17 +589,53 @@ Decisions (mobile):
   checked on a device here.
 - **M12. arm64-v8a only** in `dist/vouch.apk` (every current phone and the Seeker);
   `--archs=arm64-v8a,x86_64` adds emulators.
+- **M13. The payment sheet is drawn inside the screen, not in a system modal.** Seeker Connect shows its
+  own cards in the activity's window; a modal would cover them. The back button closes the sheet first.
+- **M14. Addresses are derived with the app's own SHA-256** (`@noble/hashes`) and every account is named
+  explicitly in the synchronous builders. Solana Kit's helper hashes through WebCrypto, which on a phone
+  is a native module that could not be exercised here; a payment must not depend on it. Tests hold the
+  derivation to Kit's for random seeds, to the generated client and to the associated token account.
+- **M15. Tests on real React Native instead of a device.** With no phone and no emulator, the screens are
+  rendered and driven in Node by `vitest-native` (React Native's own JavaScript, native modules stubbed in
+  `mobile/test/setup.tsx`). It cannot see layout or native code, but it does catch a screen that throws.
+- **M16. The wheel on the phone is a replay only.** `mobile/solana/wheel.ts` is the web app's port of
+  `programs/vouch/src/wheel.rs` with the same Rust vectors; the page of a settled wheel auction spins
+  through the rounds and says "Verified on this phone" when its result equals the stored one. Spinning a
+  wheel (the creator's `creator_spin_wheel`) stays on the web.
+
+- **M17. A browser as a stand-in for a phone.** Expo Web renders the app's own components, so with a
+  temporary stand-in for the wallet module and a read-only proxy to the API the whole app could be walked
+  through at 375 x 812. Found there: a wallet that connected in the middle of a payment reset the payment
+  sheet while the payment went on behind it (the post was cached under a key that included the viewer, so
+  connecting blanked the screen and remounted the sheet). The post now loads under its own key; a test
+  reproduces the case. Also from that pass: a scrim under the floating buttons, larger wheel numbers,
+  "People" lists the creators who have something open. The stand-in files are not in the repository.
 
 Build: `cd mobile && npm install && npm run apk` with `JAVA_HOME=C:\Users\bobx\.jdks\temurin-17` and
-`ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk` → `mobile/dist/vouch.apk` and its `.sha256`.
+`ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk` → `mobile/dist/vouch.apk` and its `.sha256` (about four minutes;
+`npm run apk -- --no-prebuild` after a change in JavaScript only, about two). For an emulator add x86_64:
+`npm run apk -- --archs=arm64-v8a,x86_64`.
+
+If something is wrong on the phone: `adb logcat -s ReactNativeJS:V AndroidRuntime:E` while reproducing it
+shows a JavaScript error or a native crash with its reason.
+
+Left on the machine by this work, safe to remove: the emulator, the Android 15 system image and the
+virtual device `vouch` (`%LOCALAPPDATA%\Android\Sdk\emulator`, `...\system-images`, `~/.android/avd/vouch.avd`,
+about 4 GB), and `%TEMP%\vouch-dl` (downloads and build logs).
+
+Not built (listed in `docs/mobile-app.md`): creating posts, claims and refunds, the promise review,
+stories, sign-in for likes and comments.
 
 Needs user (mobile):
 
 - [ ] **Install `mobile/dist/vouch.apk` on an Android phone and run the flow** (connect → faucet → support
-      → Explorer → tip). Until that is done the app counts as untested on a device.
+      → Explorer → tip → the wheel replay on `@nova`'s finished auction). Until that is done the app
+      counts as untested on a device.
 - [ ] Say "yes" to: pushing the branch `mobile`, a GitHub Release with the APK, merging into `main`.
-- [ ] Add the Solana Mobile track to the submission and record the 30–60 s phone video (the track text
-      and the video script are not written yet, see the list above).
+      The code link in the track entry (`docs/mobile-app.md`) points at `main`, so it works after the merge.
+- [ ] Add the Solana Mobile track to the submission (text in `docs/mobile-app.md`) and record the phone
+      video (script in the same file).
+- [ ] Screenshots of the app for the README, taken on the phone.
 - [ ] Optional, for cloud builds later: `npx eas-cli login` (not needed for the local build).
 
 ## Hackathon rules checked (hack.dev3pack.xyz/faq, 26 Nov)
