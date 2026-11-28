@@ -1,9 +1,11 @@
-import { StyleSheet, View } from 'react-native'
+import { useFocusEffect } from 'expo-router'
+import { useCallback } from 'react'
+import { BackHandler, StyleSheet, View } from 'react-native'
 
 import { TabBar } from '@/components/ui/tab-bar'
 import { colors } from '@/constants/theme'
 import { FeedScreen } from '@/features/feed/feed-screen'
-import { setTab, useTab } from '@/features/home/tab-store'
+import { getTab, setTab, useTab } from '@/features/home/tab-store'
 import { PeopleScreen } from '@/features/people/people-screen'
 import { WalletScreen } from '@/features/wallet/wallet-screen'
 
@@ -13,6 +15,19 @@ import { WalletScreen } from '@/features/wallet/wallet-screen'
  */
 export default function HomeScreen() {
   const tab = useTab()
+
+  // The system back gesture returns to the feed before it leaves the app. Only while home is
+  // the screen in front: a post or a profile pushed over it handles back itself.
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (getTab() === 'feed') return false
+        setTab('feed')
+        return true
+      })
+      return () => subscription.remove()
+    }, []),
+  )
 
   return (
     <View style={styles.root}>

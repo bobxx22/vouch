@@ -9,6 +9,10 @@ export type TabName = 'feed' | 'people' | 'wallet'
 let current: TabName = 'feed'
 const listeners = new Set<() => void>()
 
+export function getTab(): TabName {
+  return current
+}
+
 export function setTab(next: TabName): void {
   if (next === current) return
   current = next

@@ -1,4 +1,5 @@
-import { fireEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { DeviceEventEmitter } from 'react-native'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { api } from '@/api/client'
@@ -7,7 +8,14 @@ import { setTab } from '@/features/home/tab-store'
 import { ASK } from '@/test/fixtures'
 import { renderScreen, walletMock } from '@/test/render'
 
-vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('expo-router', async () => {
+  const { useEffect } = await import('react')
+  return {
+    // In the tests home is always the screen in front.
+    useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
+    useRouter: () => ({ push: vi.fn() }),
+  }
+})
 vi.mock('@/components/seeker-wallet-provider', () => ({ useSeekerWallet: () => walletMock({ connected: false }) }))
 vi.mock('@/api/client', async (original) => {
   const actual = await original<typeof import('@/api/client')>()
@@ -64,5 +72,19 @@ describe('HomeScreen', () => {
     // What the payment sheet's "Get test USDC" does before it pops back to home.
     setTab('wallet')
     await waitFor(() => expect(screen.queryByTestId('wallet-connect')).not.toBeNull())
+  })
+
+  it('goes back to the feed on the system back gesture before leaving the app', async () => {
+    const screen = await renderScreen(<HomeScreen />)
+    await waitFor(() => expect(screen.getByTestId('tab-people')).toBeTruthy())
+    await fireEvent.press(screen.getByTestId('tab-people'))
+    expect(screen.queryByTestId('people-search')).not.toBeNull()
+
+    await act(async () => {
+      DeviceEventEmitter.emit('hardwareBackPress')
+    })
+
+    await waitFor(() => expect(screen.queryByTestId('feed-list')).not.toBeNull())
+    expect(screen.queryByTestId('people-search')).toBeNull()
   })
 })

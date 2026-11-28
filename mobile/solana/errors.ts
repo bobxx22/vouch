@@ -88,7 +88,7 @@ export function describeError(error: unknown): string {
       case 'no-activity':
         return 'The app was not ready. Try again.'
       default:
-        return error.message || 'The wallet reported an error.'
+        return `${error.message || 'The wallet reported an error.'} Check that the wallet is set to devnet.`
     }
   }
   if (error instanceof TransactionRejectedError || error instanceof TransactionExpiredError) return error.message
