@@ -11,6 +11,7 @@ export const SETTINGS_SECTIONS = [
   "preferences",
   "activity",
   "data",
+  "help",
 ] as const;
 
 export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number];

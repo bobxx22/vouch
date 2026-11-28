@@ -1,4 +1,4 @@
-import { Database, EyeOff, History, SlidersHorizontal, UserRound } from "lucide-react";
+import { Database, EyeOff, History, LifeBuoy, SlidersHorizontal, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Dictionary } from "@/lib/i18n";
@@ -12,6 +12,7 @@ export const SECTION_ICONS: Record<SettingsSectionId, (className: string) => Rea
   preferences: (className) => <SlidersHorizontal className={className} aria-hidden />,
   activity: (className) => <History className={className} aria-hidden />,
   data: (className) => <Database className={className} aria-hidden />,
+  help: (className) => <LifeBuoy className={className} aria-hidden />,
 };
 
 /** One entry of the settings search: a setting, the section it lives in, its anchor there. */
@@ -50,6 +51,12 @@ export function settingsIndex(t: Dictionary): SettingEntry[] {
     { section: "activity", anchor: "likes", label: n.likes, keywords: "like" },
     { section: "activity", anchor: "following", label: n.following, keywords: `${t.activity.unfollow} follow` },
     { section: "activity", anchor: "stories", label: n.stories, keywords: "story" },
+    { section: "help", anchor: "faq", label: n.faq, keywords: `faq ${t.help.faqItems.map((item) => item.q).join(" ")}` },
+    { section: "help", anchor: "whats-new", label: n.whatsNew, keywords: "changelog news" },
+    { section: "help", anchor: "support", label: n.support, keywords: "github issue bug help" },
+    { section: "help", anchor: "terms", label: n.terms, keywords: "terms legal" },
+    { section: "help", anchor: "privacy-policy", label: n.privacyPolicy, keywords: "privacy policy gdpr" },
+    { section: "help", anchor: "about", label: n.about, keywords: `${t.help.program} ${t.help.mint} mit license open source` },
   ];
   // Every section is a result of its own, found by its title and its hint.
   for (const section of SETTINGS_SECTIONS) {

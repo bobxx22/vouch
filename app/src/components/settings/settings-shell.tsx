@@ -135,7 +135,7 @@ function SettingsNav({ open }: { open: SettingsSectionId | null }) {
                     aria-current={current ? "page" : undefined}
                     className={clsx(
                       "pressable flex w-full items-center gap-4 border-b border-line py-4 text-left focus-visible:-outline-offset-2",
-                      "lg:h-11 lg:gap-3 lg:rounded-lg lg:border-0 lg:px-3 lg:py-0",
+                      "lg:min-h-11 lg:gap-3 lg:rounded-lg lg:border-0 lg:px-3 lg:py-2.5",
                       shown
                         ? "lg:bg-white/8 lg:text-ink"
                         : "lg:text-muted lg:hover:bg-white/5 lg:hover:text-ink",
@@ -145,7 +145,7 @@ function SettingsNav({ open }: { open: SettingsSectionId | null }) {
                       {SECTION_ICONS[id]("size-5 lg:size-[18px]")}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[16px] font-medium lg:truncate lg:text-[15px]">
+                      <span className="block text-[16px] font-medium lg:text-[15px] lg:leading-snug">
                         {section.title}
                       </span>
                       <span className="block text-[13px] leading-snug text-muted lg:hidden">
@@ -168,6 +168,8 @@ function SettingsNav({ open }: { open: SettingsSectionId | null }) {
 function highlightSetting(id: string): void {
   const element = document.getElementById(id);
   if (!element?.hasAttribute("data-setting")) return;
+  // A question or a policy that folds opens when a search result points at it.
+  if (element instanceof HTMLDetailsElement) element.open = true;
   element.scrollIntoView({ block: "start" });
   element.removeAttribute("data-highlight");
   // A frame without the mark restarts its animation when the same row is picked twice.

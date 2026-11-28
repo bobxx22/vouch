@@ -1040,6 +1040,11 @@ export const en = {
         hint: "Download it, delete it, close the account",
         description: "What Vouch keeps about you, where, and how to take it or delete it.",
       },
+      help: {
+        title: "Help and about",
+        hint: "FAQ, what's new, support, terms",
+        description: "Short answers, the changelog, where to report a problem, and the fine print.",
+      },
     },
     profile: "Profile",
     profileHint: "Name, bio, picture and links. Your @username is on-chain and cannot be renamed.",
@@ -1056,6 +1061,12 @@ export const en = {
     download: "Download my data",
     delete: "Delete my data",
     close: "Close my account",
+    faq: "Questions",
+    whatsNew: "What's new",
+    support: "Support",
+    terms: "Terms of use",
+    privacyPolicy: "Privacy policy",
+    about: "About",
     payments: "Payments",
     comments: "Comments",
     likes: "Likes",
@@ -1101,6 +1112,92 @@ export const en = {
     viewTx: "Open the transaction on Solana Explorer",
     offChainNote:
       "Comments, likes, follows and stories are off-chain: removing one here deletes it for good.",
+  },
+
+  help: {
+    faq: "Questions",
+    faqItems: [
+      {
+        id: "escrow",
+        q: "What is escrow here?",
+        a: "Every post has its own vault: a token account owned by the post's program address. Money you give goes into it, not to the creator. Only the Vouch program can move it out, and only by the post's rules: to the creator when the post succeeds, or back to you when it fails or is cancelled. Nobody, including us, can take it any other way.",
+      },
+      {
+        id: "bond",
+        q: "What is a bond?",
+        a: "A creator who makes a promise locks some of their own money (at least 10% of the goal) in the same vault. If supporters accept the proof, the bond comes back with the payout. If the promise is broken, supporters get their money back plus a share of the bond.",
+      },
+      {
+        id: "vrf",
+        q: "How is the wheel fair?",
+        a: "The randomness comes from a verifiable random function (MagicBlock VRF). An oracle produces it with a proof, the VRF program checks the proof on-chain and delivers 32 random bytes to Vouch, which computes the result itself. The page replays the same math in your browser and shows “verified” only if it gets the same winner. Backers never win money: an auction is a paid vote.",
+      },
+      {
+        id: "faucet",
+        q: "Where does the money come from?",
+        a: "From the Faucet page. It gives 1,000 test USDC (a devnet token with six decimals, minted by the program) and a little SOL for fees. None of it is worth anything.",
+      },
+      {
+        id: "devnet",
+        q: "What is devnet?",
+        a: "Solana's public test network. It works like the real one, transactions and Explorer included, but its tokens are free. Vouch runs only there; a mainnet launch would need an audit first.",
+      },
+      {
+        id: "signin",
+        q: "Why sign a message to sign in?",
+        a: "Signing proves the wallet is yours without a password. The message says it sends no transaction and costs nothing; the server checks the signature and gives this browser a session.",
+      },
+    ],
+    whatsNew: "What's new",
+    changes: [
+      {
+        date: "28 Nov",
+        items: [
+          "Settings became a page with sections, search, Your activity, closing the account, and this help.",
+          "Profiles show reliability and track record, each explaining how it is counted.",
+          "Search, streamer mode, a full-screen story editor and a feed of full cards.",
+        ],
+      },
+      {
+        date: "27 Nov",
+        items: [
+          "A redesign after solana.com: black stage, hairline grids, one white action per screen.",
+          "Russian, a Dimmed theme, wheel sound, the grid feed, download and delete your data.",
+        ],
+      },
+      {
+        date: "26 Nov",
+        items: [
+          "The program on devnet: asks, bonded promises, wheel auctions with VRF, tips, supporter-only stories, Blinks.",
+        ],
+      },
+    ],
+    support: "Support",
+    supportBody:
+      "Something broken or unclear? Open an issue on GitHub: what you did, what you expected, and the transaction signature if there is one.",
+    openIssue: "Open an issue on GitHub",
+    legal: "Terms and privacy",
+    terms: "Terms of use",
+    termsItems: [
+      "Vouch is a hackathon demo on Solana devnet. Its tokens are test tokens with no value; do not send real funds to any address you see here.",
+      "You are responsible for what you post. Posts, proofs and comments must not break the law or other people's rights; content that does may be removed from the app (what is on-chain stays on-chain).",
+      "Promises are judged by their supporters and, in a dispute, by one arbiter wallet. The program decides who gets the money; we cannot reverse a transaction.",
+      "The software is provided as is, without warranty, under the MIT license.",
+    ],
+    privacy: "Privacy policy",
+    privacyItems: [
+      "On-chain: your wallet address, username, posts, contributions, tips and reputation are public on Solana, like any transaction.",
+      "Off-chain, in the app's database: your display name, bio, avatar and links, comments, likes, follows, stories, story views, and uploaded files. You can download or delete them in Your data.",
+      "We keep no email, password or phone number. Sign-in is a signature; the session is one HTTP-only cookie. The faucet stores a keyed hash of your network address to limit abuse, never the address itself.",
+      "Preferences such as language, theme and streamer mode stay in your browser.",
+    ],
+    about: "About",
+    aboutBody:
+      "Vouch: asks, bonded promises, wheel auctions and supporter-only stories, with every dollar in escrow on Solana. Built for the Dev3pack Global Hackathon.",
+    program: "Program",
+    mint: "Test USDC mint",
+    sourceCode: "Source code",
+    license: "Open source under the MIT license.",
   },
 
   closeAccount: {

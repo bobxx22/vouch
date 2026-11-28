@@ -5,6 +5,7 @@ import type { SettingsSectionId } from "@/lib/shared/settings";
 import { AccountSettings } from "./account";
 import { ActivitySettings } from "./activity";
 import { DataSettings } from "./data";
+import { HelpSettings } from "./help";
 import { PreferencesSettings } from "./preferences";
 import { PrivacySettings } from "./privacy";
 
@@ -21,5 +22,7 @@ export function SettingsSectionView({ id }: { id: SettingsSectionId }) {
       return <ActivitySettings />;
     case "data":
       return <DataSettings />;
+    case "help":
+      return <HelpSettings />;
   }
 }
