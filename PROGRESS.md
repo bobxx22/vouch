@@ -12,8 +12,12 @@ can resume after an interruption: read this file first, then `git status` and `g
   save / hide / mute / copy / Blink / report and a moderator list), no devnet marks outside the
   wallet panel, faucet and "Test USDC"; the right column on wide screens (profile checklist, live
   on-chain money, ending soon, who to follow); the 30-second tour card; production seeded
-  (avatars, 17 posts, five of them with generated pictures at every stage, stories). Next: Solana
-  Pay QR, then Supabase Realtime.
+  (avatars, 17 posts, five of them with generated pictures at every stage, stories); Solana Pay QR
+  codes (checked on production like a wallet does: GET label/icon, POST transaction, simulation
+  succeeds); Supabase Realtime Broadcast (checked on production: a reported transaction made the open
+  post refetch in under 0.3 s). Production fixes found on the way: JSON parameters double-encoded by
+  the Postgres driver, a deadlock of concurrent cold starts on the schema, the pooler's connection
+  limit. 182 tests.
 - **Earlier on 28 Nov (afternoon): settings page and profile reputation.** Done and committed:
   `/settings` with sections, search and phone subpages (replaces the settings sheet); the profile's
   reputation line (received, followers, reliability, track record, each with an explanation);
@@ -421,6 +425,18 @@ Stories expire after 24 hours: `pnpm script seed stories` refreshes them (run it
     profile links, failing `jsonb_array_elements_text` filters). A migration unwraps old rows. Row
     level security is only enabled where it is off, which stopped cold starts from deadlocking.
 
+86. **Solana Pay reuses the Blink endpoints.** A transaction request (`solana:<https link>`) is GET
+    label/icon + POST `{account}` -> `{transaction, message}`, which is what the Action routes already
+    answer; the QR only percent-encodes the link with `amount` (and `option`). One code path builds
+    the transaction for the app, Blinks and phones.
+87. **Realtime is Broadcast with hints only.** The server posts to `/realtime/v1/api/broadcast` with
+    the service key (`vouch:post:*`, `vouch:feed`, `vouch:wallet:*`); browsers listen with the
+    anonymous key and refetch. `postgres_changes` is not used, so no table is published, and a hint
+    carries no data. The feed refetches at most every 4 s. Without public Supabase keys the client
+    does not connect (local development keeps polling).
+88. **Two database connections per serverless instance**, idle ones closed after 5 s: the pooler
+    counts clients across all instances (200 on the free plan).
+
 ## Plan
 
 | Phase | Scope | State |
@@ -460,6 +476,14 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - [ ] **Dedicated faucet keypair** for the cloud: `solana-keygen new -o faucet.json`, send it 5 devnet SOL
       (every new wallet costs it about 0.023 SOL), paste the file's contents as `FAUCET_SECRET_KEY`. Do not use
       the deployer key there. On the judging day raise `FAUCET_DAILY_SOL` if the default of 3 is not enough.
+- [ ] **Scan a Solana Pay QR with a phone** (could not be done here): on https://vouch-psi-six.vercel.app
+      open a profile (e.g. `/u/nova`) and press **Pay with phone** (or an open post's **Pay with phone**
+      in its action row), pick $1. On an Android phone with Phantom (Settings -> Developer settings ->
+      Testnet mode -> Solana devnet) or Solflare (network: devnet), fund the wallet with devnet SOL and
+      test USDC first (open the site in the wallet's browser -> Faucet -> Claim with my wallet), then use
+      the wallet's QR scanner on the code. Expected: the wallet shows "Tip" with the Vouch icon, then a
+      transaction "$1 tip to @nova"; after approving, `/u/nova` shows the new support and the payment
+      appears in **Live on-chain** on the feed. The same endpoint already passed a simulated run.
 - [ ] **Test with real wallets** on the deployed URL: Phantom or Solflare on devnet (desktop), and a wallet through
       Mobile Wallet Adapter on Android / Seeker. Open a Blink through the Share sheet → "Preview the Blink".
 - [ ] **Confirm the exact submission deadline hour (UTC)** from the hackathon dashboard.

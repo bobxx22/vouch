@@ -16,6 +16,8 @@ moment, how the wheel is fair, and how supporter-only stories are gated.
 - [Preferences](#preferences)
 - [Languages](#languages)
 - [Blinks](#blinks)
+- [Solana Pay](#solana-pay)
+- [Live updates](#live-updates)
 - [Security notes](#security-notes)
 - [Known limits](#known-limits)
 
@@ -468,6 +470,28 @@ Every post and every profile is also a [Solana Action](https://solana.com/develo
 - `POST` with `{ "account": "<wallet>" }` returns an **unsigned** transaction built by the same instruction
   builders the app uses. The wallet that pressed the button signs it; the server signs nothing.
 - `/actions.json` maps `/p/*` and `/u/*` pages to their actions, so a pasted link can be unfurled into buttons.
+
+## Solana Pay
+
+"Pay with phone" on an open post or a profile shows a Solana Pay **transaction request**: a QR with
+`solana:<percent-encoded https link>` (`app/src/lib/shared/solana-pay.ts`). A wallet app that scans it
+sends GET to the link (label and icon) and POST `{ "account": "<wallet>" }`, and receives a base64
+transaction to sign. The link is the post's or the profile's Blink endpoint
+(`/api/actions/contribute/<post>?amount=5[&option=n]`, `/api/actions/tip/<username>?amount=5`), which
+already answers that shape, so the transaction is built by the same instruction builders as the app:
+`supporter_contribute` (escrow, and the option's weight in an auction) or `supporter_tip_creator`. The
+payment therefore counts in `SupporterStats` and can unlock supporter-only stories like any other.
+
+## Live updates
+
+Supabase Realtime **Broadcast**, never `postgres_changes`: after a confirmed action (a reported
+transaction read back from the chain, a comment, a new notification) the server posts a hint to
+`/realtime/v1/api/broadcast` with the service key, on public channels: `vouch:post:<address>` (money,
+comment, status), `vouch:feed` (money anywhere), `vouch:wallet:<address>` (notification). The browser
+listens with the anonymous key and refetches the queries the hint names (the post, its supporters and
+comments; the feed and the live column, at most every 4 s; the bell). A hint carries no data. Without the
+public Supabase keys (local development) the client does not connect and the pages keep refetching
+periodically.
 
 ## Security notes
 
