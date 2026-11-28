@@ -265,7 +265,7 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
 - [x] **Top up devnet SOL**: done by the user on 26 Nov, deployer now holds 12.18 SOL (a program upgrade is possible again).
 - [x] **Decide on the redesign:** kept (28 Nov). Merged into `main`, the branch deleted. Record the demo
       video on the new look.
-- [ ] **Push** the redesign (`git push`); CI then checks it.
+- [x] **Push** of the redesign: done 28 Nov (`0000c03..23b8055`), CI green (run 46116787768).
 - [ ] **Supabase project** (free tier). Put `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the pooled
       connection string `DATABASE_URL` (Connect → Transaction pooler) into `.env.local` to test the cloud drivers
       locally first, then into Vercel. The app creates its tables and buckets itself.
@@ -411,4 +411,5 @@ Things that cannot be scripted (accounts, logins, approvals), in the order they 
   - Screenshots of every screen before and after are in `shots.local/` (not in git).
   Deployer balance unchanged: 11.90 SOL (the redesign sent no transaction).
 - **28 Nov** — The redesign is kept: merged into `main` (`--no-ff`, so the steps stay readable in the
-  history) and the branch deleted. Not pushed yet.
+  history) and the branch deleted. Pushed (`0000c03..23b8055`); CI on the pushed head is green
+  (run 46116787768): program build, tests and IDL check, app typecheck, lint, tests and build.
