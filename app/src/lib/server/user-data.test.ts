@@ -429,6 +429,7 @@ describe("DELETE /api/me/data", () => {
       storyViews: 2,
       // Avatar, story picture and the unused upload.
       files: 3,
+      blocks: 0,
     });
 
     // Gone: everything social that Alice wrote, plus the files behind it.
@@ -489,6 +490,7 @@ describe("DELETE /api/me/data", () => {
       stories: 0,
       storyViews: 0,
       files: 0,
+      blocks: 0,
     });
   });
 

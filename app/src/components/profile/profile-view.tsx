@@ -3,6 +3,8 @@
 import { address as toAddress } from "@solana/kit";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  Ban,
+  Ellipsis,
   HandCoins,
   Link2,
   Menu,
@@ -45,6 +47,7 @@ import { useStreamer } from "@/lib/client/streamer";
 import type { PostDto, ProfileDto } from "@/lib/shared/types";
 import { refund } from "@/lib/solana/actions";
 
+import { BlockSheet } from "./block-sheet";
 import { ClaimUsername } from "./claim-username";
 import { EditProfileSheet } from "./edit-profile-sheet";
 import { ProfileMetrics } from "./reputation";
@@ -109,7 +112,13 @@ export function ProfileView({ handle: given }: { handle?: string } = {}) {
     );
   }
 
-  return <Profile profile={query.data.profile} following={query.data.following} />;
+  return (
+    <Profile
+      profile={query.data.profile}
+      following={query.data.following}
+      blocked={query.data.blocked === true}
+    />
+  );
 }
 
 function ProfileSkeleton() {
@@ -128,7 +137,16 @@ function ProfileSkeleton() {
   );
 }
 
-function Profile({ profile, following }: { profile: ProfileDto; following: boolean }) {
+function Profile({
+  profile,
+  following,
+  blocked,
+}: {
+  profile: ProfileDto;
+  following: boolean;
+  /** The viewer blocked this profile. */
+  blocked: boolean;
+}) {
   const navigate = useAppNavigate();
   const queryClient = useQueryClient();
   const { address: wallet } = useWallet();
@@ -147,6 +165,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
   const [tipOpen, setTipOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [storiesOpen, setStoriesOpen] = useState(false);
   const [composing, setComposing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
@@ -296,7 +315,7 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
                   {t.profile.edit}
                 </Button>
               </>
-            ) : profile.closed ? null : (
+            ) : profile.closed || blocked ? null : (
               <>
                 <Button icon={<HandCoins className="size-4" aria-hidden />} onClick={() => setTipOpen(true)}>
                   {t.profile.sendTip}
@@ -328,7 +347,23 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
             >
               <span className="max-sm:sr-only">{t.common.share}</span>
             </Button>
+            {isOwn ? null : (
+              <Button
+                variant="ghost"
+                aria-label={t.blocking.more(handleOf(profile))}
+                icon={<Ellipsis className="size-4" aria-hidden />}
+                className="!px-3.5"
+                onClick={() => setMoreOpen(true)}
+              />
+            )}
           </div>
+
+          {blocked ? (
+            <p className="mt-4 flex max-w-xl gap-2.5 text-[14px] leading-relaxed text-muted">
+              <Ban className="mt-[3px] size-4 shrink-0 text-danger" aria-hidden />
+              <span>{t.blocking.notice(handleOf(profile))}</span>
+            </p>
+          ) : null}
         </div>
       </header>
 
@@ -423,6 +458,9 @@ function Profile({ profile, following }: { profile: ProfileDto; following: boole
         </>
       ) : null}
       <StoryViewer creators={[profile]} open={storiesOpen} onClose={() => setStoriesOpen(false)} />
+      {isOwn ? null : (
+        <BlockSheet person={profile} blocked={blocked} open={moreOpen} onOpenChange={setMoreOpen} />
+      )}
     </div>
   );
 }

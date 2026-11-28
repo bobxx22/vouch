@@ -1,6 +1,7 @@
 import { isAddress } from "@solana/kit";
 
 import { fail, route } from "@/lib/server/api";
+import { hasBlocked } from "@/lib/server/blocks";
 import { resolveUsername } from "@/lib/server/chain";
 import { getProfileDto, isFollowing } from "@/lib/server/profiles";
 import { getSessionWallet } from "@/lib/server/session";
@@ -12,9 +13,11 @@ export const GET = route(async (_request: Request, ctx: RouteContext<"/api/profi
   if (!wallet) fail(404, "No such profile.");
 
   const viewer = await getSessionWallet();
-  const [profile, following] = await Promise.all([
+  const other = Boolean(viewer && viewer !== wallet);
+  const [profile, following, blocked] = await Promise.all([
     getProfileDto(wallet),
-    viewer && viewer !== wallet ? isFollowing(viewer, wallet) : Promise.resolve(false),
+    other ? isFollowing(viewer!, wallet) : Promise.resolve(false),
+    other ? hasBlocked(viewer!, wallet) : Promise.resolve(false),
   ]);
-  return Response.json({ profile, following });
+  return Response.json({ profile, following, blocked });
 });

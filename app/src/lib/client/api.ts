@@ -1,5 +1,6 @@
 import type {
   ActivityDto,
+  AuthorDto,
   CommentDto,
   FeedPageDto,
   MoneyEntryDto,
@@ -168,7 +169,12 @@ export const api = {
   // -- profiles --------------------------------------------------------------
 
   profile: (handle: string) =>
-    get<{ profile: ProfileDto; following: boolean }>(`/api/profiles/${encodeURIComponent(handle)}`),
+    get<{ profile: ProfileDto; following: boolean; blocked?: boolean }>(
+      `/api/profiles/${encodeURIComponent(handle)}`,
+    ),
+  block: (wallet: string, block: boolean) =>
+    send<{ blocked: boolean }>("POST", "/api/blocks", { wallet, block }),
+  myBlocks: () => get<{ blocked: (AuthorDto & { since: string })[] }>("/api/me/blocks"),
   searchPeople: (q: string) =>
     get<{ people: PersonDto[] }>(`/api/search/people?${new URLSearchParams({ q })}`),
   follow: (wallet: string, follow: boolean) =>

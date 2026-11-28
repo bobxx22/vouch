@@ -53,6 +53,7 @@ export async function exportUserData(wallet: Address): Promise<UserDataExport> {
     proofs,
     disputeNotes,
     faucetGrants,
+    blocks,
   ] = await Promise.all([
     queryOne<{
       username: string | null;
@@ -136,6 +137,10 @@ export async function exportUserData(wallet: Address): Promise<UserDataExport> {
       "select client, lamports, created_at from faucet_grants where wallet = $1 order by created_at",
       [wallet],
     ),
+    query<{ blocked: string; created_at: Timestamp }>(
+      "select blocked, created_at from blocks where blocker = $1 order by created_at",
+      [wallet],
+    ),
   ]);
 
   const linkExpiry = new Date(Date.now() + PRIVATE_LINK_TTL_SECS * 1000).toISOString();
@@ -216,6 +221,7 @@ export async function exportUserData(wallet: Address): Promise<UserDataExport> {
       expiresAt: iso(row.expires_at),
     })),
     storyViews: storyViews.map((row) => ({ story: row.story_id, at: iso(row.viewed_at) })),
+    blocks: blocks.map((row) => ({ wallet: row.blocked, since: iso(row.created_at) })),
     files,
     posts: posts.map((row) => ({
       contentHash: row.content_hash,
@@ -289,6 +295,7 @@ const DELETE_ROWS_SQL = /* sql */ `
     gone_likes as (delete from likes where wallet = $1 returning 1),
     gone_follows as (delete from follows where follower = $1 returning 1),
     gone_profile as (delete from profiles where wallet = $1 returning 1),
+    gone_blocks as (delete from blocks where blocker = $1 returning 1),
     gone_files as (
       delete from media
       where owner = $1 and key in (select jsonb_array_elements_text($2::jsonb))
@@ -301,7 +308,8 @@ const DELETE_ROWS_SQL = /* sql */ `
     (select count(*) from gone_follows)::int as following,
     (select count(*) from gone_stories)::int as stories,
     (select count(*) from gone_views)::int as story_views,
-    (select count(*) from gone_files)::int as files`;
+    (select count(*) from gone_files)::int as files,
+    (select count(*) from gone_blocks)::int as blocks`;
 
 /**
  * Deletes the off-chain data of one wallet: profile details and avatar, comments, likes, the
@@ -327,6 +335,7 @@ export async function deleteUserData(wallet: Address): Promise<DeletionSummary> 
     stories: number;
     story_views: number;
     files: number;
+    blocks: number;
   }>(DELETE_ROWS_SQL, [wallet, JSON.stringify(files.map((file) => file.key))]);
 
   return {
@@ -337,5 +346,6 @@ export async function deleteUserData(wallet: Address): Promise<DeletionSummary> 
     stories: Number(row?.stories ?? 0),
     storyViews: Number(row?.story_views ?? 0),
     files: Number(row?.files ?? 0),
+    blocks: Number(row?.blocks ?? 0),
   };
 }

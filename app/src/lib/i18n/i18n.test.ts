@@ -131,6 +131,7 @@ describe("Russian forms", () => {
       stories: 0,
       storyViews: 0,
       files: 0,
+      blocks: 0,
     };
     expect(ru.settings.removed(nothing)).toBe("Удалять было нечего.");
     expect(ru.settings.removed({ ...nothing, profile: true, comments: 3, likes: 1, files: 5 })).toBe(

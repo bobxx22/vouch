@@ -69,6 +69,8 @@ vi.mock("@/lib/server/chain", () => ({
       data: { title: post.title, creator: post.creator },
     })),
   invalidateChainCache: () => undefined,
+  getPost: async (address: string) =>
+    posts.has(address) ? { address, post: { creator: posts.get(address)!.creator } } : undefined,
 }));
 vi.mock("@/lib/server/tx-events", () => ({
   walletMoneyEvents: async (wallet: string) => {
@@ -92,12 +94,15 @@ vi.mock("@/lib/server/tx-events", () => ({
   },
 }));
 
+import { POST as blockRoute } from "@/app/api/blocks/route";
 import { DELETE as closeAccountRoute, POST as reopenAccountRoute } from "@/app/api/me/account/route";
+import { GET as myBlocksRoute } from "@/app/api/me/blocks/route";
 import { GET as activityRoute } from "@/app/api/me/activity/route";
 import { GET as historyRoute } from "@/app/api/me/history/route";
 import { POST as followRoute } from "@/app/api/follow/route";
 import {
   DELETE as deleteCommentRoute,
+  GET as commentsRoute,
   POST as addCommentRoute,
 } from "@/app/api/posts/[address]/comments/route";
 import { query } from "@/lib/server/db";
@@ -383,5 +388,78 @@ describe("closing an account", () => {
     ).toBe(401);
     expect((await reopenAccountRoute(request("/api/me/account", { method: "POST" }))).status).toBe(401);
     expect(await count("closed_accounts", "true", [])).toBe(0);
+  });
+});
+
+describe("blocking", () => {
+  const block = (wallet: TestWallet, on: boolean) =>
+    blockRoute(request("/api/blocks", { method: "POST", body: { wallet: wallet.address, block: on } }));
+  const follow = (wallet: TestWallet) =>
+    followRoute(request("/api/follow", { method: "POST", body: { wallet: wallet.address, follow: true } }));
+  const comment = (post: string, body: string) =>
+    addCommentRoute(request(`/api/posts/${post}/comments`, { method: "POST", body: { body } }), params({ address: post }));
+  const commentsOn = async (post: string) =>
+    ((await (await commentsRoute(request(`/api/posts/${post}/comments`), params({ address: post }))).json()) as {
+      comments: { body: string; author: { wallet: string } }[];
+    }).comments;
+
+  it("needs a session, and nobody can block themselves", async () => {
+    browseAs(null);
+    expect((await block(bob, true)).status).toBe(401);
+    browseAs(alice);
+    expect((await block(alice, true)).status).toBe(400);
+    expect(await count("blocks", "true", [])).toBe(0);
+  });
+
+  it("ends the follows between the two, both ways", async () => {
+    browseAs(bob);
+    expect((await follow(alice)).status).toBe(200);
+    expect(await count("follows", "(follower = $1 and followee = $2) or (follower = $2 and followee = $1)", [alice.address, bob.address])).toBe(2);
+    browseAs(alice);
+    expect((await block(bob, true)).status).toBe(200);
+    expect(await count("follows", "(follower = $1 and followee = $2) or (follower = $2 and followee = $1)", [alice.address, bob.address])).toBe(0);
+  });
+
+  it("keeps the blocked wallet from following or commenting", async () => {
+    browseAs(bob);
+    expect((await follow(alice)).status).toBe(403);
+    expect((await comment(POST_OF_ALICE, "let me in")).status).toBe(403);
+    // Bob can still comment where Alice is not the creator.
+    expect((await comment(POST_OF_BOB, "my own post")).status).toBe(200);
+    // And Alice cannot follow someone she blocked until she unblocks.
+    browseAs(alice);
+    expect((await follow(bob)).status).toBe(403);
+  });
+
+  it("hides the blocked wallet's comments from the one who blocked it, and only from her", async () => {
+    browseAs(alice);
+    expect((await commentsOn(POST_OF_BOB)).map((row) => row.author.wallet)).not.toContain(bob.address);
+    browseAs(carol);
+    expect((await commentsOn(POST_OF_BOB)).map((row) => row.author.wallet)).toContain(bob.address);
+    browseAs(null);
+    expect((await commentsOn(POST_OF_BOB)).map((row) => row.author.wallet)).toContain(bob.address);
+  });
+
+  it("lists the signed-in wallet's own blocks only", async () => {
+    browseAs(alice);
+    const mine = (await (await myBlocksRoute(request("/api/me/blocks"))).json()) as {
+      blocked: { wallet: string }[];
+    };
+    expect(mine.blocked.map((row) => row.wallet)).toEqual([bob.address]);
+    browseAs(bob);
+    const his = (await (await myBlocksRoute(request("/api/me/blocks"))).json()) as {
+      blocked: { wallet: string }[];
+    };
+    expect(his.blocked).toEqual([]);
+    browseAs(null);
+    expect((await myBlocksRoute(request("/api/me/blocks"))).status).toBe(401);
+  });
+
+  it("lifts everything when unblocked", async () => {
+    browseAs(alice);
+    expect((await block(bob, false)).status).toBe(200);
+    browseAs(bob);
+    expect((await follow(alice)).status).toBe(200);
+    expect((await comment(POST_OF_ALICE, "thanks for unblocking")).status).toBe(200);
   });
 });

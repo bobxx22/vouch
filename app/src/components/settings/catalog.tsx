@@ -38,6 +38,7 @@ export function settingsIndex(t: Dictionary): SettingEntry[] {
     { section: "account", anchor: "session", label: n.session, keywords: `${s.signOut} ${t.common.signIn} logout` },
     { section: "account", anchor: "disconnect", label: n.disconnect, keywords: t.wallet.disconnect },
     { section: "privacy", anchor: "streamer", label: n.streamer, keywords: `${t.streamer.section} stream obs twitch` },
+    { section: "privacy", anchor: "blocked", label: n.blocked, keywords: `${t.blocking.unblockShort} block ban` },
     { section: "preferences", anchor: "language", label: n.language, keywords: "english русский locale" },
     { section: "preferences", anchor: "theme", label: n.theme, keywords: `${s.dark} ${s.dimmed} dark` },
     { section: "preferences", anchor: "motion", label: n.motion, keywords: "animation motion" },

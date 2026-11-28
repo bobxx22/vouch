@@ -7,6 +7,7 @@ import { type Address, isAddress } from "@solana/kit";
 import { OverlaySchema, type StoryOverlay } from "@/lib/shared/story-overlay";
 import type { StoryAccess, StoryDto, StoryTrayItem } from "@/lib/shared/types";
 
+import { blockedBy } from "./blocks";
 import { getContribution, getSupportTotal } from "./chain";
 import { query, queryOne } from "./db";
 import { loadAuthors } from "./mappers";
@@ -202,9 +203,11 @@ export async function storyTray(viewer: string | undefined): Promise<StoryTrayIt
     : [];
   const seen = new Set(seenRows.map((row) => row.story_id));
   const following = new Set(viewer ? await listFollowing(viewer) : []);
+  const blocked = await blockedBy(viewer);
 
   const byCreator = new Map<string, { count: number; hasUnseen: boolean; hasLocked: boolean }>();
   for (const row of rows) {
+    if (blocked.has(row.creator)) continue;
     const entry = byCreator.get(row.creator) ?? { count: 0, hasUnseen: false, hasLocked: false };
     entry.count += 1;
     entry.hasUnseen ||= !seen.has(row.id);

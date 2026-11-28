@@ -233,4 +233,16 @@ alter table streamer_links enable row level security;`,
 );
 alter table closed_accounts enable row level security;`,
   },
+  {
+    // Blocking (see lib/server/blocks.ts): who blocked whom. Off-chain only.
+    id: "2026-11-28-blocks",
+    sql: `create table if not exists blocks (
+  blocker     text not null,
+  blocked     text not null,
+  created_at  timestamptz not null default now(),
+  primary key (blocker, blocked)
+);
+create index if not exists blocks_blocked_idx on blocks (blocked);
+alter table blocks enable row level security;`,
+  },
 ];

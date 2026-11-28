@@ -1,6 +1,7 @@
 import { isAddress } from "@solana/kit";
 
 import { closedWallets } from "@/lib/server/accounts";
+import { blockedBy } from "@/lib/server/blocks";
 import { fail, route } from "@/lib/server/api";
 import { getFeedPage, matchPosts } from "@/lib/server/posts";
 import { listFollowing } from "@/lib/server/profiles";
@@ -62,8 +63,13 @@ export const GET = route(async (request: Request) => {
     creators = viewer ? await listFollowing(viewer) : [];
   }
 
-  // A creator's own page lists everything; the feed and the search leave closed accounts out.
-  const hideCreators = creators && creator ? undefined : await closedWallets();
+  // A creator's own page lists everything; the feed and the search leave out closed accounts
+  // and the creators the viewer blocked.
+  let hideCreators: Set<string> | undefined;
+  if (!(creators && creator)) {
+    const [closed, blocked] = await Promise.all([closedWallets(), blockedBy(viewer)]);
+    hideCreators = new Set([...closed, ...blocked]);
+  }
 
   const page = await getFeedPage({
     kind: kind && KINDS.has(kind) ? (kind as PostKindName) : undefined,

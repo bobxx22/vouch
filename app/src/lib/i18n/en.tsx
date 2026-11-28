@@ -989,6 +989,7 @@ export const en = {
       stories: number;
       storyViews: number;
       files: number;
+      blocks: number;
     }) => {
       const count = (value: number, one: string, many: string) =>
         value === 0 ? null : `${value} ${plural(value, one, many)}`;
@@ -1000,6 +1001,7 @@ export const en = {
         count(parts.stories, "story", "stories"),
         count(parts.storyViews, "story view", "story views"),
         count(parts.files, "file", "files"),
+        count(parts.blocks, "block", "blocks"),
       ].filter((part): part is string => part !== null);
       return list.length > 0 ? `Removed: ${list.join(", ")}.` : "There was nothing stored to remove.";
     },
@@ -1021,8 +1023,8 @@ export const en = {
       },
       privacy: {
         title: "Privacy and safety",
-        hint: "Streamer mode",
-        description: "What this screen shows while you stream or share it.",
+        hint: "Streamer mode, blocked accounts",
+        description: "What this screen shows while you stream, and whom you keep away.",
       },
       preferences: {
         title: "Preferences",
@@ -1056,6 +1058,7 @@ export const en = {
     feed: "Feed layout",
     sound: "Wheel sound",
     streamer: "Streamer mode",
+    blocked: "Blocked accounts",
     session: "Session",
     disconnect: "Disconnect wallet",
     download: "Download my data",
@@ -1198,6 +1201,29 @@ export const en = {
     mint: "Test USDC mint",
     sourceCode: "Source code",
     license: "Open source under the MIT license.",
+  },
+
+  blocking: {
+    more: (handle: string) => `More about ${handle}: block`,
+    block: (handle: string) => `Block ${handle}`,
+    unblock: (handle: string) => `Unblock ${handle}`,
+    unblockShort: "Unblock",
+    blockHint:
+      "Blocking stops them from following you or commenting on your posts, and hides their posts, comments and stories from you. They are not told.",
+    confirmTitle: (handle: string) => `Block ${handle}?`,
+    confirmBody:
+      "They can't follow you or comment on your posts. Their posts, comments and stories disappear from your feed, and follows between you end. Tips and contributions are on-chain and can't be refused. You can unblock at any time.",
+    confirm: "Block",
+    blocked: (handle: string) => `${handle} is blocked`,
+    unblocked: (handle: string) => `${handle} is unblocked`,
+    failed: "That did not work",
+    notice: (handle: string) =>
+      `You blocked ${handle}. Their posts and stories are hidden from your feed, and they can't follow you or comment on your posts.`,
+    listTitle: "Blocked accounts",
+    listEmpty:
+      "You have not blocked anyone. To block someone, open their profile and press the ⋯ button.",
+    since: (when: string) => `Blocked ${when}`,
+    signIn: "Sign in to see the accounts you blocked.",
   },
 
   closeAccount: {

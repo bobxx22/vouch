@@ -27,6 +27,8 @@ export type DeletionSummary = {
   stories: number;
   storyViews: number;
   files: number;
+  /** Accounts this wallet had blocked. */
+  blocks: number;
 };
 
 /** The file a person downloads: every row the database holds under their wallet. */
@@ -70,6 +72,8 @@ export type UserDataExport = {
     expiresAt: string;
   }[];
   storyViews: { story: string; at: string }[];
+  /** Accounts this wallet blocked. */
+  blocks: { wallet: string; since: string }[];
   files: {
     key: string;
     contentType: string;

@@ -9,6 +9,9 @@ import {
   route,
 } from "@/lib/server/api";
 import { assertOpen } from "@/lib/server/accounts";
+import { blockedBy, hasBlocked } from "@/lib/server/blocks";
+import { getPost } from "@/lib/server/chain";
+import { getSessionWallet } from "@/lib/server/session";
 import { query, queryOne } from "@/lib/server/db";
 import { loadAuthors } from "@/lib/server/mappers";
 import type { CommentDto } from "@/lib/shared/types";
@@ -35,11 +38,15 @@ async function toDtos(rows: CommentRow[]): Promise<CommentDto[]> {
 export const GET = route(
   async (_request: Request, ctx: RouteContext<"/api/posts/[address]/comments">) => {
     const post = parseAddress((await ctx.params).address, "post address");
-    const rows = await query<CommentRow>(
-      "select id, post, wallet, body, created_at from comments where post = $1 order by created_at desc limit 100",
-      [post],
-    );
-    return Response.json({ comments: await toDtos(rows) });
+    const [rows, hidden] = await Promise.all([
+      query<CommentRow>(
+        "select id, post, wallet, body, created_at from comments where post = $1 order by created_at desc limit 100",
+        [post],
+      ),
+      // Comments by people the viewer blocked are not shown to the viewer.
+      getSessionWallet().then(blockedBy),
+    ]);
+    return Response.json({ comments: await toDtos(rows.filter((row) => !hidden.has(row.wallet))) });
   },
 );
 
@@ -52,6 +59,10 @@ export const POST = route(
     await assertOpen(wallet);
     const post = parseAddress((await ctx.params).address, "post address");
     const { body } = await readBody(request, Body);
+    const creator = (await getPost(post))?.post.creator;
+    if (creator && (await hasBlocked(creator, wallet))) {
+      fail(403, "You can't comment on this post.");
+    }
     const recent = await queryOne<{ total: number | string }>(
       "select count(*) as total from comments where wallet = $1 and created_at > now() - interval '10 minutes'",
       [wallet],
