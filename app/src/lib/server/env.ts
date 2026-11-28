@@ -28,8 +28,11 @@ function heliusUrl(): string | undefined {
 export const SERVER_RPC_URL =
   process.env.SOLANA_RPC_URL ?? heliusUrl() ?? "https://api.devnet.solana.com";
 
-/** Postgres connection string (Supabase pooler). Absent in local development. */
-export const DATABASE_URL = process.env.DATABASE_URL || undefined;
+/**
+ * Postgres connection string (Supabase pooler). Absent in local development. The Supabase
+ * integration on Vercel provides the pooled URL as POSTGRES_URL.
+ */
+export const DATABASE_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || undefined;
 
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || undefined;
 export const SUPABASE_SERVICE_KEY =
