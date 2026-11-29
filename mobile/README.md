@@ -100,7 +100,7 @@ npm run typecheck && npm run lint:check && npm test
 # a development build on a connected phone or emulator
 npm run android
 
-# the release APK → dist/vouch.apk (+ dist/vouch.apk.sha256)
+# the release APK → dist/vouch.apk (+ dist/vouch.apk.sha256), for 64-bit and 32-bit ARM phones
 npm run apk
 npm run apk -- --archs=arm64-v8a,x86_64   # add x86_64 for an emulator
 ```

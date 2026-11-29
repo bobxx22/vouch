@@ -517,9 +517,9 @@ Native Android client for the Solana Mobile track ("Best Seeker Mobile App"). Bu
 own branch and worktree (`../vouch-mobile`); the web app (`app/`) and the program are untouched. Nothing is
 pushed.
 
-**State (29 Nov, 00:15 UTC):** the app is written and builds into a release-signed APK on this machine
-(`mobile/dist/vouch.apk`, arm64-v8a, 56.7 MB, built from the commit "the back gesture returns to the feed";
-SHA-256 `68ad70114e0ae567acffe38756d97e7ac14d9c9a5c1120f603f066e0b6ab476e`, also in `mobile/dist/vouch.apk.sha256`).
+**State (29 Nov, 00:05 UTC):** the app is written and builds into a release-signed APK on this machine
+(`mobile/dist/vouch.apk`, arm64-v8a and armeabi-v7a, 80.3 MB; SHA-256
+`e8f6f1dc7f354a403194066d4bf76306b57ed1ec471a4611fb6d1a2d232d51d1`, also in `mobile/dist/vouch.apk.sha256`).
 Typecheck, lint and formatting are clean and 103 tests pass.
 
 **What is verified, and what is not.**
@@ -587,8 +587,9 @@ Decisions (mobile):
 - **M11. R8 minification is off** for the APK (`npm run apk -- --minify` turns it on): the unminified
   build is larger but cannot lose a class that a native module looks up by name, which could not be
   checked on a device here.
-- **M12. arm64-v8a only** in `dist/vouch.apk` (every current phone and the Seeker);
-  `--archs=arm64-v8a,x86_64` adds emulators.
+- **M12. arm64-v8a and armeabi-v7a** in `dist/vouch.apk`: every current phone and the Seeker are 64-bit
+  ARM, and some budget phones still run a 32-bit Android, on which a 64-bit-only APK does not install.
+  `--archs=arm64-v8a` makes the smaller 64-bit build, `--archs=arm64-v8a,x86_64` adds emulators.
 - **M13. The payment sheet is drawn inside the screen, not in a system modal.** Seeker Connect shows its
   own cards in the activity's window; a modal would cover them. The back button closes the sheet first.
 - **M14. Addresses are derived with the app's own SHA-256** (`@noble/hashes`) and every account is named

@@ -3,7 +3,8 @@
 /**
  * Builds the release APK and puts it at `dist/vouch.apk`, with its SHA-256 next to it.
  *
- *   npm run apk                                   # arm64-v8a, what phones and the Seeker need
+ *   npm run apk                                   # arm64-v8a and armeabi-v7a: every phone
+ *   npm run apk -- --archs=arm64-v8a              # 64-bit phones only (smaller)
  *   npm run apk -- --archs=arm64-v8a,x86_64       # add x86_64 for an emulator
  *   npm run apk -- --clean                        # regenerate the native project from scratch
  *   npm run apk -- --minify                       # shrink the code with R8 (smaller download)
@@ -32,7 +33,8 @@ const args = process.argv.slice(2)
 const flag = (name) => args.includes(`--${name}`)
 const option = (name, fallback) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
 
-const archs = option('archs', 'arm64-v8a')
+// Phones are 64-bit ARM; a few budget ones still run a 32-bit Android, which needs armeabi-v7a.
+const archs = option('archs', 'arm64-v8a,armeabi-v7a')
 const output = path.join(root, 'dist', option('out', 'vouch.apk'))
 
 function run(command, commandArgs, options = {}) {
