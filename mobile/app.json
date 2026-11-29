@@ -49,7 +49,8 @@
         }
       ],
       "expo-web-browser",
-      "./plugins/with-release-signing"
+      "./plugins/with-release-signing",
+      "./plugins/with-asset-statements"
     ],
     "experiments": {
       "reactCompiler": true,
