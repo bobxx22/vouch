@@ -155,9 +155,17 @@ web app, simulated before the wallet opens (so a refusal is a sentence, not a fa
 signed through MWA and confirmed by polling. The app runs on devnet against the program and the mint
 listed above.
 
-**Install:** copy `vouch.apk` (attached to the GitHub release) to an Android phone and open it. Put the
-wallet on devnet first (Phantom: Settings → Developer Settings → Testnet Mode → Solana Devnet), then in
-Vouch: Wallet → Connect wallet → Get test USDC → Feed → a post → Support → View on Solana Explorer.
+**Install:** download `vouch-android.apk` from the
+[GitHub release](https://github.com/bobxx22/vouch/releases/tag/android-v1.0) to an Android phone and open
+it. Use a Mobile Wallet Adapter wallet set to devnet; the payment flow was verified end to end with
+**Jupiter Mobile** (devnet). Then in Vouch: Wallet → Connect wallet → Get test USDC → Feed → a post →
+Support → approve in the wallet → View on Solana Explorer.
+
+Wallets warn about apps they do not know yet: Jupiter shows a warning that can be dismissed; Phantom
+and Solflare currently refuse to sign for an app installed outside a store, whatever the app does (the
+app links itself to the site with Digital Asset Links and verified App Links, and Android verifies both
+domains, but these wallets keep their own allow-lists). A store listing, or the Seeker's own wallet,
+removes that step.
 
 How it is built, how to build the APK and how a payment travels: [mobile/README.md](mobile/README.md).
 A 45-second script for the phone video and the track entry: [docs/mobile-app.md](docs/mobile-app.md).
