@@ -3,7 +3,7 @@
  *
  *   pnpm script devnet-setup
  *
- * 1. Creates the test token "USDC (devnet)" (6 decimals) with on-chain metadata.
+ * 1. Creates the test token "Vouch Test Dollar (devnet)" (6 decimals) with on-chain metadata.
  * 2. Hands the mint authority to the program's config PDA, so only the faucet instruction can mint.
  * 3. Initializes the program config (admin = deployer, arbiter = deployer unless ARBITER is set).
  */
@@ -45,8 +45,8 @@ import { sendAndConfirm } from "../src/lib/solana/send";
 const TOKEN_METADATA_PROGRAM = address("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s");
 const SYSTEM_PROGRAM = address("11111111111111111111111111111111");
 
-const TOKEN_NAME = "USDC (devnet)";
-const TOKEN_SYMBOL = "USDC";
+const TOKEN_NAME = "Vouch Test Dollar (devnet)";
+const TOKEN_SYMBOL = "VTD";
 /** Off-chain JSON with the icon; can be updated later by the metadata update authority. */
 const TOKEN_URI = process.env.TOKEN_METADATA_URI ?? "";
 
