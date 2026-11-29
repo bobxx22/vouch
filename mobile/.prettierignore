@@ -1,0 +1,7 @@
+/.expo
+/android
+/coverage
+/dist
+/ios
+/generated
+package-lock.json
