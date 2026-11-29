@@ -123,14 +123,33 @@ export function SeekerWalletProvider({
         }
         const address = toAccount(current)!.address
         const client = await seeker()
+        const options = { commitment: 'confirmed' as const, skipPreflight: true }
+        /**
+         * One wallet launch that authorizes and signs. Wallets that cannot verify the app's
+         * identity (Phantom for an app installed outside a store) refuse to re-authorize a
+         * stored session, so the stored authorization is dropped first and the wallet is asked
+         * to authorize afresh in the same session as the transaction. The transaction is built
+         * and simulated before the wallet opens, so the session is never held open by RPC calls.
+         */
+        async function inOneLaunch(method: 'signTransactions' | 'signAndSendTransactions', payloads: Uint8Array[]) {
+          await client.disconnect()
+          try {
+            const [results] = await client.transact([
+              method === 'signAndSendTransactions' ? { method, options, payloads } : { method, payloads },
+            ])
+            return results
+          } finally {
+            // Whatever happened, show the connection the wallet left behind (or none).
+            await setAuthorization(await client.restore().then((restored) => (restored?.chain === chain ? restored : null)))
+          }
+        }
         return sendWithWallet(
           {
             address,
             // The person can make the wallet send (Wallet tab), whatever the wallet offers.
             canSignOnly: getSendMode() === 'app' && canSignOnly(current),
-            signAndSendTransactions: (payloads) =>
-              client.signAndSendTransactions(payloads, { commitment: 'confirmed', skipPreflight: true }),
-            signTransactions: (payloads) => client.signTransactions(payloads),
+            signAndSendTransactions: (payloads) => inOneLaunch('signAndSendTransactions', payloads),
+            signTransactions: (payloads) => inOneLaunch('signTransactions', payloads),
           },
           await build(address),
           onStage,
