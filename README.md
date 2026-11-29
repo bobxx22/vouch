@@ -155,6 +155,9 @@ web app, simulated before the wallet opens (so a refusal is a sentence, not a fa
 signed through MWA and confirmed by polling. The app runs on devnet against the program and the mint
 listed above.
 
+**Phone demo** of the wallet flow, recorded on a real Android phone (60 s):
+[vouch-android-demo.mp4](https://github.com/bobxx22/vouch/releases/download/android-v1.0/vouch-android-demo.mp4).
+
 **Install:** download `vouch-android.apk` from the
 [GitHub release](https://github.com/bobxx22/vouch/releases/tag/android-v1.0) to an Android phone and open
 it. Use a Mobile Wallet Adapter wallet set to devnet; the payment flow was verified end to end with
