@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vouch.mobile",
+      "sha256_cert_fingerprints": [
+        "57:6D:21:F6:B4:7C:BF:AD:3B:2B:56:70:87:26:27:82:C2:3E:E8:B5:BD:47:6D:06:81:21:AB:00:D3:63:74:FC"
+      ]
+    }
+  }
+]
