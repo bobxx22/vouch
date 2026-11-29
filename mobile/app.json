@@ -15,7 +15,27 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.vouch.mobile",
-      "versionCode": 1
+      "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "vouchsupport.vercel.app"
+            },
+            {
+              "scheme": "https",
+              "host": "vouch-psi-six.vercel.app"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "plugins": [
       [

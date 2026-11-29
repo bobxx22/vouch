@@ -9,7 +9,7 @@ const { AndroidConfig, withAndroidManifest, withStringsXml } = require('expo/con
  * `asset_statements` meta-data. Without it the wallet reports "Could not verify package" and
  * declines every reconnection.
  */
-const SITE = 'https://vouch-psi-six.vercel.app'
+const SITE = 'https://vouchsupport.vercel.app'
 
 module.exports = function withAssetStatements(config) {
   config = withStringsXml(config, (cfg) => {

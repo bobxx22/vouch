@@ -2,7 +2,7 @@ import { DappIdentity } from '@solana-mobile/seeker-connect-react-native'
 import { createSolanaDevnet, SolanaCluster } from '@wallet-ui/react-native-kit'
 
 /** The deployed Vouch web app: its JSON API serves the feed, profiles and the sponsored faucet. */
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://vouch-psi-six.vercel.app').replace(/\/+$/, '')
+const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://vouchsupport.vercel.app').replace(/\/+$/, '')
 
 /**
  * JSON-RPC endpoint. By default the app's own proxy (a keyed endpoint that never ships in a
