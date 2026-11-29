@@ -3,7 +3,7 @@
 /**
  * Builds the release APK and puts it at `dist/vouch.apk`, with its SHA-256 next to it.
  *
- *   npm run apk                                   # arm64-v8a and armeabi-v7a: every phone
+ *   npm run apk                                   # arm64-v8a, armeabi-v7a, x86_64: phones and emulators
  *   npm run apk -- --archs=arm64-v8a              # 64-bit phones only (smaller)
  *   npm run apk -- --archs=arm64-v8a,x86_64       # add x86_64 for an emulator
  *   npm run apk -- --clean                        # regenerate the native project from scratch
@@ -33,8 +33,10 @@ const args = process.argv.slice(2)
 const flag = (name) => args.includes(`--${name}`)
 const option = (name, fallback) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
 
-// Phones are 64-bit ARM; a few budget ones still run a 32-bit Android, which needs armeabi-v7a.
-const archs = option('archs', 'arm64-v8a,armeabi-v7a')
+// Phones are 64-bit ARM; a few budget ones still run a 32-bit Android (armeabi-v7a). Emulators on a
+// PC (Android Studio, MuMu, BlueStacks, LDPlayer) are x86_64: without their own libraries they fall
+// back to translating ARM code, and React Native then looks for its libraries in the wrong folder.
+const archs = option('archs', 'arm64-v8a,armeabi-v7a,x86_64')
 const output = path.join(root, 'dist', option('out', 'vouch.apk'))
 
 function run(command, commandArgs, options = {}) {
@@ -83,6 +85,10 @@ run(
     `-PreactNativeArchitectures=${archs}`,
     `-Pandroid.enableMinifyInReleaseBuilds=${minify}`,
     `-Pandroid.enableShrinkResourcesInReleaseBuilds=${minify}`,
+    // Native libraries are extracted at install time instead of being loaded from inside the APK.
+    // Loading from the APK needs the ABI folder of the device's primary ABI; an emulator that runs
+    // ARM code through a translator has none, and the app would close at start-up.
+    '-Pexpo.useLegacyPackaging=true',
     '-Dorg.gradle.jvmargs=-Xmx6g',
     '--console=plain',
   ],

@@ -518,8 +518,8 @@ own branch and worktree (`../vouch-mobile`); the web app (`app/`) and the progra
 pushed.
 
 **State (29 Nov, 00:05 UTC):** the app is written and builds into a release-signed APK on this machine
-(`mobile/dist/vouch.apk`, arm64-v8a and armeabi-v7a, 80.3 MB; SHA-256
-`815002cd02778c6afefee265720bbb3601598d9b0a76fa22eee359534221ed97`, also in `mobile/dist/vouch.apk.sha256`).
+(`mobile/dist/vouch.apk`, arm64-v8a, armeabi-v7a and x86_64, 55.4 MB; SHA-256
+`97df628bd0a04707f1561a5a0e8f974361799ba32e1d039abbcb9d4ccca3db65`, also in `mobile/dist/vouch.apk.sha256`).
 Typecheck, lint and formatting are clean and 105 tests pass.
 
 **What is verified, and what is not.**
@@ -536,7 +536,7 @@ Typecheck, lint and formatting are clean and 105 tests pass.
   payment from the amount to "Confirmed", an auction's options, the wheel replay of a wheel settled on
   devnet, a profile, people, the wallet). That pass found one real bug and a few layout details, all
   fixed (see M17). It shows layout and behaviour, not Android's own rendering or fonts.
-- **Not verified: the app has not run on a phone or an emulator.** No Android device was attached, and
+- **Not verified on a phone yet; runs on the MuMu emulator (M18).** Earlier note: No Android device was attached, and
   the emulator cannot start on this machine: there is no hypervisor driver (installing one needs
   administrator rights) and software emulation crashes or hangs (emulator 37.3.10, Android 15 image).
   So the native side is untested: start-up, fonts and icons, layout on a real screen, and the Mobile
@@ -613,6 +613,16 @@ Decisions (mobile):
   connecting blanked the screen and remounted the sheet). The post now loads under its own key; a test
   reproduces the case. Also from that pass: a scrim under the floating buttons, larger wheel numbers,
   "People" lists the creators who have something open. The stand-in files are not in the repository.
+
+- **M18. First run on an emulator (MuMu Player, Android 12, 29 Nov 00:15 UTC): it closed at start-up**
+  with `SoLoaderDSONotFoundError: libreactnative.so`. MuMu is x86_64 and ran our ARM-only APK through
+  its ARM translator; native libraries were stored uncompressed inside the APK and loaded from there, and
+  React Native looked for them in `lib/x86_64`, which did not exist. Fix: the APK now carries x86_64 as
+  well, and libraries are extracted at install time (`expo.useLegacyPackaging=true`, which also
+  compresses them: 55 MB for three ABIs instead of 80 MB for two). After the fix, on MuMu: the feed, a
+  post, the payment sheet, "no wallet installed" handled with the Seeker Connect card and our sentence,
+  a deep link, the wheel replay with "Verified on this phone". A payment needs a wallet app in the
+  emulator (Phantom or Solflare from Play Store), which is not installed there yet.
 
 Build: `cd mobile && npm install && npm run apk` with `JAVA_HOME=C:\Users\bobx\.jdks\temurin-17` and
 `ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk` → `mobile/dist/vouch.apk` and its `.sha256` (about four minutes;
