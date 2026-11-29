@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { api, ApiError } from '@/api/client'
 import type { SeekerWalletContextValue } from '@/components/seeker-wallet-provider'
+import { getSendMode, setSendMode } from '@/features/wallet/send-mode'
 import { WalletScreen } from '@/features/wallet/wallet-screen'
 import { SUPPORTER } from '@/test/fixtures'
 import { renderScreen, TEST_SIGNATURE, walletMock } from '@/test/render'
@@ -30,6 +31,7 @@ vi.mock('@/api/queries', async (original) => ({
 describe('WalletScreen', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    setSendMode('app')
     wallet = walletMock()
   })
 
@@ -103,6 +105,18 @@ describe('WalletScreen', () => {
 
     await waitFor(() => expect(screen.getByTestId('faucet-error')).toBeTruthy())
     expect(screen.getByText('This wallet claimed recently. Try again in 7 min.')).toBeTruthy()
+  })
+
+  it('lets the person hand the sending over to the wallet, and back', async () => {
+    const screen = await renderScreen(<WalletScreen />)
+    expect(screen.getByText(/Vouch sends the transaction to devnet itself/)).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId('send-mode-wallet'))
+    expect(getSendMode()).toBe('wallet')
+    expect(screen.getByText(/It has to be set to devnet/)).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId('send-mode-app'))
+    expect(getSendMode()).toBe('app')
   })
 
   it('disconnects', async () => {

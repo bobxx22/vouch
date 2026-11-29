@@ -520,7 +520,7 @@ pushed.
 **State (29 Nov, 00:05 UTC):** the app is written and builds into a release-signed APK on this machine
 (`mobile/dist/vouch.apk`, arm64-v8a and armeabi-v7a, 80.3 MB; SHA-256
 `e8f6f1dc7f354a403194066d4bf76306b57ed1ec471a4611fb6d1a2d232d51d1`, also in `mobile/dist/vouch.apk.sha256`).
-Typecheck, lint and formatting are clean and 103 tests pass.
+Typecheck, lint and formatting are clean and 105 tests pass.
 
 **What is verified, and what is not.**
 
@@ -562,6 +562,8 @@ Decisions (mobile):
 - **M3. Sign in the wallet, broadcast from the app.** `signTransactions` when the wallet offers it, then
   our own send / re-send / poll loop (the same as `app/src/lib/solana/send.ts`); `signAndSendTransactions`
   as the fallback. A wallet left on mainnet therefore cannot send the payment to the wrong cluster.
+  Because no wallet could be tried here, the Wallet tab also has a switch ("Who sends a signed
+  transaction": Vouch / The wallet) that forces the fallback without a rebuild.
 - **M4. Simulate before opening the wallet**, so the program's refusals and an empty wallet are sentences in
   the sheet. The generated client drops its messages in production bundles, so the ones a supporter can
   meet are spelled out in `mobile/solana/errors.ts`.

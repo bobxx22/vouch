@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SeekerWalletProvider, useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { AppConfig } from '@/constants/app-config'
+import { setSendMode } from '@/features/wallet/send-mode'
 import { sendWithWallet } from '@/solana/send'
 import { SUPPORTER } from '@/test/fixtures'
 import { renderScreen } from '@/test/render'
@@ -63,6 +64,7 @@ function renderProbe() {
 describe('SeekerWalletProvider', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    setSendMode('app')
     vi.mocked(SeekerConnect.restore).mockResolvedValue(null)
     vi.mocked(SeekerConnect.connect).mockResolvedValue(authorization(['solana:signTransactions']))
   })
@@ -119,6 +121,18 @@ describe('SeekerWalletProvider', () => {
       undefined,
     )
     await waitFor(() => expect(screen.getByTestId('state').props.children).toBe(`connected ${SUPPORTER}`))
+  })
+
+  it('lets the wallet send when the person chose that, even if it could sign only', async () => {
+    vi.mocked(SeekerConnect.restore).mockResolvedValue(authorization(['solana:signTransactions']))
+    setSendMode('wallet')
+    const screen = await renderProbe()
+    await waitFor(() => expect(screen.getByTestId('state').props.children).toBe(`connected ${SUPPORTER}`))
+
+    await fireEvent.press(screen.getByTestId('send'))
+
+    await waitFor(() => expect(sendWithWallet).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(sendWithWallet).mock.calls[0][0].canSignOnly).toBe(false)
   })
 
   it('uses sign-and-send for a wallet that lists its features without sign-only', async () => {

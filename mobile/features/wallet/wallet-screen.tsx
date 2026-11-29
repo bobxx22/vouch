@@ -14,10 +14,16 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/kind-tag'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { colors, fonts, radius, type } from '@/constants/theme'
+import { type SendMode, setSendMode, useSendMode } from '@/features/wallet/send-mode'
 import { describeError, isCancelled } from '@/solana/errors'
 import { formatSol, formatUsd, shortAddress } from '@/utils/format'
 import { haptics } from '@/utils/haptics'
 import { openExplorerAddress, openExplorerTx } from '@/utils/links'
+
+const SEND_MODES: [SendMode, string][] = [
+  ['app', 'Vouch'],
+  ['wallet', 'The wallet'],
+]
 
 const STEPS = [
   ['Connect', 'Phantom, Solflare, Backpack or the Seeker wallet, set to devnet.'],
@@ -46,6 +52,7 @@ export function WalletScreen() {
   const [connectError, setConnectError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [pulled, setPulled] = useState(false)
+  const sendMode = useSendMode()
 
   const faucet = useMutation({
     mutationFn: (address: string) => api.faucet(address),
@@ -162,6 +169,33 @@ export function WalletScreen() {
               title="Disconnect"
               variant="ghost"
             />
+          </View>
+
+          <View style={styles.mode}>
+            <Text style={type.eyebrow}>Who sends a signed transaction</Text>
+            <View accessibilityRole="radiogroup" style={styles.modeTrack}>
+              {SEND_MODES.map(([mode, label]) => {
+                const selected = sendMode === mode
+                return (
+                  <PressableScale
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    feedback="select"
+                    key={mode}
+                    onPress={() => setSendMode(mode)}
+                    style={[styles.modeOption, selected ? styles.modeOptionSelected : null]}
+                    testID={`send-mode-${mode}`}
+                  >
+                    <Text style={[styles.modeLabel, selected ? styles.modeLabelSelected : null]}>{label}</Text>
+                  </PressableScale>
+                )
+              })}
+            </View>
+            <Text style={type.small}>
+              {sendMode === 'app'
+                ? 'The wallet signs and Vouch sends the transaction to devnet itself. If a payment does not go through with your wallet, switch to "The wallet".'
+                : 'The wallet signs and sends. It has to be set to devnet, or the payment goes to another network and never confirms here.'}
+            </Text>
           </View>
         </>
       ) : (
@@ -319,6 +353,37 @@ const styles = StyleSheet.create({
   stepText: {
     flex: 1,
     gap: 2,
+  },
+  mode: {
+    gap: 10,
+    marginTop: 32,
+  },
+  modeLabel: {
+    color: colors.muted,
+    fontFamily: fonts.medium,
+    fontSize: 14,
+  },
+  modeLabelSelected: {
+    color: colors.ink,
+  },
+  modeOption: {
+    alignItems: 'center',
+    borderRadius: radius.pill,
+    flex: 1,
+    height: 36,
+    justifyContent: 'center',
+  },
+  modeOptionSelected: {
+    backgroundColor: colors.elev3,
+  },
+  modeTrack: {
+    backgroundColor: colors.elev,
+    borderColor: colors.line,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
   },
   steps: {
     gap: 12,

@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { SolanaCluster } from '@wallet-ui/react-native-kit'
 import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
 
+import { getSendMode } from '@/features/wallet/send-mode'
 import { SendStage, sendWithWallet } from '@/solana/send'
 
 export interface SeekerWalletAccount {
@@ -125,7 +126,8 @@ export function SeekerWalletProvider({
         return sendWithWallet(
           {
             address,
-            canSignOnly: canSignOnly(current),
+            // The person can make the wallet send (Wallet tab), whatever the wallet offers.
+            canSignOnly: getSendMode() === 'app' && canSignOnly(current),
             signAndSendTransactions: (payloads) =>
               client.signAndSendTransactions(payloads, { commitment: 'confirmed', skipPreflight: true }),
             signTransactions: (payloads) => client.signTransactions(payloads),

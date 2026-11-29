@@ -63,7 +63,8 @@ sequenceDiagram
 - **Signing** goes through [`components/seeker-wallet-provider.tsx`](components/seeker-wallet-provider.tsx),
   a React provider over `@solana-mobile/seeker-connect-react-native`. When the wallet can sign without
   sending, the app broadcasts the signed transaction itself and keeps re-sending until it lands; a wallet
-  that only offers "sign and send" does that part, and the app only watches for the signature.
+  that only offers "sign and send" does that part, and the app only watches for the signature. The Wallet
+  tab has a switch for it ("Who sends a signed transaction"), in case a wallet behaves differently.
 - **Confirmation** is polling over HTTP, never a WebSocket: the wait always ends with "confirmed", the
   program's error, or "expired, nothing was charged".
 - **RPC** is the Vouch API's proxy with the public devnet endpoint as a fallback
@@ -123,7 +124,7 @@ one bundled with the SDK's CMake 3.22.1 is 1.10 and cannot create the deep objec
 
 ### Tests
 
-`npm test` runs 99 tests in Node against real React Native (only the native modules are stubbed):
+`npm test` runs 101 tests in Node against real React Native (only the native modules are stubbed):
 
 - every screen rendered and driven: the feed and its filters, a post with the whole payment (amount pad,
   presets, minimum, wallet stages, the confirmed state, the Explorer link, a refusal in words), the profile
