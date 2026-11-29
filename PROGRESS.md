@@ -519,7 +519,7 @@ pushed.
 
 **State (29 Nov, 00:05 UTC):** the app is written and builds into a release-signed APK on this machine
 (`mobile/dist/vouch.apk`, arm64-v8a and armeabi-v7a, 80.3 MB; SHA-256
-`e8f6f1dc7f354a403194066d4bf76306b57ed1ec471a4611fb6d1a2d232d51d1`, also in `mobile/dist/vouch.apk.sha256`).
+`815002cd02778c6afefee265720bbb3601598d9b0a76fa22eee359534221ed97`, also in `mobile/dist/vouch.apk.sha256`).
 Typecheck, lint and formatting are clean and 105 tests pass.
 
 **What is verified, and what is not.**
