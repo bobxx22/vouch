@@ -6,9 +6,9 @@ width for the wheel and the Explorer.
 
 ## Before recording
 
-0. Record on the live app: **https://vouch-psi-six.vercel.app**. A fresh browser profile shows the
+0. Record on the live app: **https://vouchsupport.vercel.app**. A fresh browser profile shows the
    "Try Vouch in 30 seconds" card with the demo wallet already connected; that card is the opening shot.
-1. Fresh demo content: `SEED_APP_URL=https://vouch-psi-six.vercel.app pnpm script seed stories` on the day
+1. Fresh demo content: `SEED_APP_URL=https://vouchsupport.vercel.app pnpm script seed stories` on the day
    (stories live 24 hours; the rest of the seed is already on production).
 2. Accounts. The demo wallet carries three accounts ("Demo 1" to "Demo 3"); switch between them in the
    wallet panel, or keep two browsers side by side for cleaner cuts (each browser gets its own three).

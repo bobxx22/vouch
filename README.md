@@ -1,15 +1,18 @@
 # Vouch
 
-**Support people, not promises.** Asks, bonded promises, streamer wheel auctions and supporter-only stories on
-Solana. Every dollar sits in escrow, every promise has a bond behind it, and every spin of the wheel can be
-re-computed by anyone from on-chain data.
+**Promises with money behind them.** "I'll run a marathon if we raise $500": on Vouch the $500 waits in a Solana
+escrow and the creator locks a bond of at least 10% of the goal. Promise kept: the creator is paid and gets the
+bond back. Promise broken: supporters take their money back and share the bond.
+
+The same escrow also runs all-or-nothing fundraisers, streamer wheel auctions decided by verifiable randomness,
+and supporter-only stories.
 
 [![CI](https://github.com/bobxx22/vouch/actions/workflows/ci.yml/badge.svg)](https://github.com/bobxx22/vouch/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14F195.svg)](LICENSE)
 
 | | |
 |---|---|
-| Live app | **https://vouch-psi-six.vercel.app** (devnet; a demo wallet is connected on the first visit) |
+| Live app | **https://vouchsupport.vercel.app** (devnet; a demo wallet is connected on the first visit) |
 | Demo video | **https://www.youtube.com/watch?v=gqX3gJ8Ng-Y** (2:20, real footage of the live app on devnet, with voice-over) |
 | Program (devnet) | [`BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk`](https://explorer.solana.com/address/BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk?cluster=devnet) |
 | Test USDC mint (devnet) | [`75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc`](https://explorer.solana.com/address/75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc?cluster=devnet) |
@@ -29,6 +32,12 @@ next. It happens in fiat apps and donation widgets, where:
 - "supporters only" content is whatever a platform's database says it is.
 
 Everything rests on trust in the person asking and in the platform in the middle.
+
+**Who it is for first: Ukraine.** Here, sending money to a stranger's fundraiser is an everyday habit: a link to a
+collection jar in a chat or under a stream, and a report at the end if the organiser posts one. The supporter has
+no way to take the money back if the goal is missed or the report never comes. Vouch adds that missing half: a
+deadline, an escrow, a bond and a proof. It runs on devnet with test money today; real use needs an audit and
+mainnet USDC (see [Roadmap](#roadmap)).
 
 ## What Vouch does about it
 
@@ -391,6 +400,11 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
     for at most a day; reload and the back button still work. A development scanner checks every
     screen for leftover addresses, handles and amounts.
   - Cloud deployment, testing on real phones and wallets, the demo video. _Updated at submission._
+
+- **After the hackathon (from 3 December 2026):** the version submitted to Dev3pack is commit
+  [`677deb7`](https://github.com/bobxx22/vouch/tree/677deb7). Since then, only this README and
+  bug fixes: a new introduction, the shorter live address in the docs, and the 30-second tour no longer
+  offers a supporter-only story when none is live. The program is unchanged.
 
 Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and
 `create-next-app`, and the Android app from the Solana Mobile template named above.

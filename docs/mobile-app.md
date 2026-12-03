@@ -37,7 +37,7 @@ Wallet Adapter.
 5. **Feed** → open a post → **Support** → `$5` → approve in the wallet → **View on Solana Explorer**.
 6. **People** → `@nova` → **Tip** → `$1` → approve.
 
-The same posts and profiles are on the web at https://vouch-psi-six.vercel.app: a contribution made on the
+The same posts and profiles are on the web at https://vouchsupport.vercel.app: a contribution made on the
 phone shows up there at once.
 
 ## Phone video, 45 to 55 seconds

@@ -172,6 +172,7 @@ export function TryCard() {
         wheel: wheel ? `/p/${wheel.address}` : "/?kind=auction",
         tip: gated ? `/u/${gated.username ?? gated.wallet}` : "/",
         unlock: gated ? `/u/${gated.username ?? gated.wallet}` : "/",
+        hasLockedStory: tray.tray.some((item) => item.hasLocked),
       };
     },
     enabled: state !== "closed",
@@ -204,8 +205,13 @@ export function TryCard() {
   if (!IS_TEST_NETWORK || streamer || state === "closed") return null;
   const done = steps.data;
   const usdc = balances.data?.usdc ?? 0n;
-  const onChainDone = ONBOARDING_STEPS.filter((step) => done && done[step] !== null).length;
-  const total = ONBOARDING_STEPS.length + 2;
+  // Stories live for 24 hours. With no locked one to open, that step is left out instead of
+  // sending the visitor to a page where it cannot be done.
+  const onChainSteps = ONBOARDING_STEPS.filter(
+    (step) => step !== "unlock" || Boolean(done && done.unlock !== null) || targets.data?.hasLockedStory !== false,
+  );
+  const onChainDone = onChainSteps.filter((step) => done && done[step] !== null).length;
+  const total = onChainSteps.length + 2;
   const completed = (address ? 1 : 0) + (usdc > 0n ? 1 : 0) + onChainDone;
   if (completed === total) return null;
   const collapsed = state === "collapsed";
@@ -263,7 +269,7 @@ export function TryCard() {
           </Button>
         ),
     },
-    ...ONBOARDING_STEPS.map((step): StepItem => {
+    ...onChainSteps.map((step): StepItem => {
       const signature = done?.[step] ?? null;
       return {
         key: step,

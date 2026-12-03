@@ -119,7 +119,7 @@ one bundled with the SDK's CMake 3.22.1 is 1.10 and cannot create the deep objec
 
 | Variable              | Default                            | What it is                                                            |
 | --------------------- | ---------------------------------- | --------------------------------------------------------------------- |
-| `EXPO_PUBLIC_API_URL` | `https://vouch-psi-six.vercel.app` | The Vouch web app, whose API serves the feed, profiles and the faucet |
+| `EXPO_PUBLIC_API_URL` | `https://vouchsupport.vercel.app` | The Vouch web app, whose API serves the feed, profiles and the faucet |
 | `EXPO_PUBLIC_RPC_URL` | `<API URL>/api/rpc`                | JSON-RPC endpoint; the public devnet endpoint is the fallback         |
 
 ### Tests
