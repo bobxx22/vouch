@@ -13,7 +13,7 @@ and supporter-only stories.
 | | |
 |---|---|
 | Live app | **https://vouchsupport.vercel.app** (devnet; a demo wallet is connected on the first visit) |
-| Demo video | **https://www.youtube.com/watch?v=gqX3gJ8Ng-Y** (2:20, real footage of the live app on devnet, with voice-over) |
+| Demo video | **https://www.youtube.com/watch?v=iG_6sQ23CD0** (2:16, the live app on devnet) |
 | Program (devnet) | [`BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk`](https://explorer.solana.com/address/BtDABTrFMY6h2XjnbdcLVLfmTBM9CrCs8Hw6T6L4iCtk?cluster=devnet) |
 | Test USDC mint (devnet) | [`75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc`](https://explorer.solana.com/address/75UvCoSERRgfJknKe7rMgw4DgsS5fba6dVMh1aEPj3Wc?cluster=devnet) |
 | Android app | [mobile/](mobile): native, signs through Mobile Wallet Adapter ([notes for the Solana Mobile track](docs/mobile-app.md)) |
@@ -402,9 +402,9 @@ The hackathon rules allow starting early and ask for transparency. The commit hi
   - Cloud deployment, testing on real phones and wallets, the demo video. _Updated at submission._
 
 - **After the hackathon (from 3 December 2026):** the version submitted to Dev3pack is commit
-  [`677deb7`](https://github.com/bobxx22/vouch/tree/677deb7). Since then, only this README and
-  bug fixes: a new introduction, the shorter live address in the docs, and the 30-second tour no longer
-  offers a supporter-only story when none is live. The program is unchanged.
+  [`677deb7`](https://github.com/bobxx22/vouch/tree/677deb7). Since then, only this README, the demo
+  video and bug fixes: a new introduction, the shorter live address in the docs, a new demo video (4 December), and
+  the 30-second tour no longer offers a supporter-only story when none is live. The program is unchanged.
 
 Nothing from earlier projects was reused: the repository starts from an empty `anchor init` and
 `create-next-app`, and the Android app from the Solana Mobile template named above.
